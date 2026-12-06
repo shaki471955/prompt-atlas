@@ -1,0 +1,7 @@
+node_modules/
+dist/
+tsconfig.tsbuildinfo
+public/skills-bundle/
+.DS_Store
+*.log
+.env.local

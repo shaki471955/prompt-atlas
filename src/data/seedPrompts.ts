@@ -1,0 +1,10 @@
+import { PROMPTS_PART_1 } from './promptsPart1';
+import { PROMPTS_PART_2 } from './promptsPart2';
+import { PROMPTS_PART_3 } from './promptsPart3';
+import type { PromptItem } from '../types/prompt';
+
+export const SEED_PROMPTS: PromptItem[] = [
+  ...PROMPTS_PART_1,
+  ...PROMPTS_PART_2,
+  ...PROMPTS_PART_3,
+];

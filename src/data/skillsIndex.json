@@ -1,0 +1,853 @@
+{
+  "generatedAt": "2026-12-06T01:33:04.164Z",
+  "totalSkills": 20,
+  "totalFiles": 350,
+  "totalBytes": 5751082,
+  "allZipBytes": 1870045,
+  "allZipUrl": "/skills-bundle/promptatlas-all-20-skills-vi.zip",
+  "skills": {
+    "academic-paper-vi": {
+      "slug": "academic-paper-vi",
+      "fileCount": 6,
+      "folderCount": 1,
+      "folders": [
+        "templates"
+      ],
+      "totalBytes": 18717,
+      "zipBytes": 10410,
+      "zipUrl": "/skills-bundle/zips/academic-paper-vi.zip",
+      "detailUrl": "/skills-bundle/skills/academic-paper-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 5491,
+          "lines": 97
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 3743,
+          "lines": 89
+        },
+        {
+          "path": "_meta.json",
+          "name": "_meta.json",
+          "sizeBytes": 143,
+          "lines": 6
+        },
+        {
+          "path": "README.md",
+          "name": "README.md",
+          "sizeBytes": 1958,
+          "lines": 48
+        },
+        {
+          "path": "templates/sop_templates.ts",
+          "name": "sop_templates.ts",
+          "sizeBytes": 3722,
+          "lines": 42
+        },
+        {
+          "path": "USAGE_EXAMPLE.md",
+          "name": "USAGE_EXAMPLE.md",
+          "sizeBytes": 3660,
+          "lines": 95
+        }
+      ]
+    },
+    "browser-agent-safety-vi": {
+      "slug": "browser-agent-safety-vi",
+      "fileCount": 16,
+      "folderCount": 1,
+      "folders": [
+        "references"
+      ],
+      "totalBytes": 137598,
+      "zipBytes": 55384,
+      "zipUrl": "/skills-bundle/zips/browser-agent-safety-vi.zip",
+      "detailUrl": "/skills-bundle/skills/browser-agent-safety-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 3074,
+          "lines": 35
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 2085,
+          "lines": 32
+        },
+        {
+          "path": "_meta.json",
+          "name": "_meta.json",
+          "sizeBytes": 106,
+          "lines": 6
+        },
+        {
+          "path": "references/cooperation.md",
+          "name": "cooperation.md",
+          "sizeBytes": 17685,
+          "lines": 172
+        },
+        {
+          "path": "references/debugging.md",
+          "name": "debugging.md",
+          "sizeBytes": 13471,
+          "lines": 79
+        },
+        {
+          "path": "references/environment.md",
+          "name": "environment.md",
+          "sizeBytes": 11594,
+          "lines": 153
+        }
+      ]
+    },
+    "copywriting-growth-vi": {
+      "slug": "copywriting-growth-vi",
+      "fileCount": 3,
+      "folderCount": 0,
+      "folders": [],
+      "totalBytes": 25010,
+      "zipBytes": 11298,
+      "zipUrl": "/skills-bundle/zips/copywriting-growth-vi.zip",
+      "detailUrl": "/skills-bundle/skills/copywriting-growth-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 14876,
+          "lines": 231
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 10004,
+          "lines": 225
+        },
+        {
+          "path": "_meta.json",
+          "name": "_meta.json",
+          "sizeBytes": 130,
+          "lines": 6
+        }
+      ]
+    },
+    "data-evidence-analyst-vi": {
+      "slug": "data-evidence-analyst-vi",
+      "fileCount": 8,
+      "folderCount": 0,
+      "folders": [],
+      "totalBytes": 34057,
+      "zipBytes": 16066,
+      "zipUrl": "/skills-bundle/zips/data-evidence-analyst-vi.zip",
+      "detailUrl": "/skills-bundle/skills/data-evidence-analyst-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 3789,
+          "lines": 43
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 7910,
+          "lines": 166
+        },
+        {
+          "path": "_meta.json",
+          "name": "_meta.json",
+          "sizeBytes": 132,
+          "lines": 6
+        },
+        {
+          "path": "chart-selection.md",
+          "name": "chart-selection.md",
+          "sizeBytes": 2921,
+          "lines": 41
+        },
+        {
+          "path": "decision-briefs.md",
+          "name": "decision-briefs.md",
+          "sizeBytes": 2050,
+          "lines": 46
+        },
+        {
+          "path": "metric-contracts.md",
+          "name": "metric-contracts.md",
+          "sizeBytes": 2522,
+          "lines": 49
+        }
+      ]
+    },
+    "dev-expert-loop-vi": {
+      "slug": "dev-expert-loop-vi",
+      "fileCount": 102,
+      "folderCount": 3,
+      "folders": [
+        "hooks",
+        "references",
+        "scripts"
+      ],
+      "totalBytes": 2016562,
+      "zipBytes": 710700,
+      "zipUrl": "/skills-bundle/zips/dev-expert-loop-vi.zip",
+      "detailUrl": "/skills-bundle/skills/dev-expert-loop-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 1373,
+          "lines": 24
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 15886,
+          "lines": 79
+        },
+        {
+          "path": "_meta.json",
+          "name": "_meta.json",
+          "sizeBytes": 103,
+          "lines": 6
+        },
+        {
+          "path": "CHANGELOG.md",
+          "name": "CHANGELOG.md",
+          "sizeBytes": 18172,
+          "lines": 120
+        },
+        {
+          "path": "FAQ.md",
+          "name": "FAQ.md",
+          "sizeBytes": 114861,
+          "lines": 643
+        },
+        {
+          "path": "hooks/backup_on_write.py",
+          "name": "backup_on_write.py",
+          "sizeBytes": 7046,
+          "lines": 138
+        }
+      ]
+    },
+    "dev-god-vi": {
+      "slug": "dev-god-vi",
+      "fileCount": 74,
+      "folderCount": 9,
+      "folders": [
+        "agents",
+        "references",
+        "references/harmonyos",
+        "references/harmonyos/arkui",
+        "references/harmonyos/arkui/quick-apis",
+        "references/harmonyos/arkui/quick-rules",
+        "references/harmonyos/runtime",
+        "references/wechat-devtools",
+        "scripts"
+      ],
+      "totalBytes": 537378,
+      "zipBytes": 193065,
+      "zipUrl": "/skills-bundle/zips/dev-god-vi.zip",
+      "detailUrl": "/skills-bundle/skills/dev-god-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 3122,
+          "lines": 39
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 7953,
+          "lines": 79
+        },
+        {
+          "path": "_meta.json",
+          "name": "_meta.json",
+          "sizeBytes": 100,
+          "lines": 6
+        },
+        {
+          "path": "agents/openai.yaml",
+          "name": "openai.yaml",
+          "sizeBytes": 417,
+          "lines": 5
+        },
+        {
+          "path": "references/architecture-performance.md",
+          "name": "architecture-performance.md",
+          "sizeBytes": 5117,
+          "lines": 25
+        },
+        {
+          "path": "references/backend-data.md",
+          "name": "backend-data.md",
+          "sizeBytes": 5502,
+          "lines": 24
+        }
+      ]
+    },
+    "docker-devops-vi": {
+      "slug": "docker-devops-vi",
+      "fileCount": 8,
+      "folderCount": 0,
+      "folders": [],
+      "totalBytes": 23755,
+      "zipBytes": 12227,
+      "zipUrl": "/skills-bundle/zips/docker-devops-vi.zip",
+      "detailUrl": "/skills-bundle/skills/docker-devops-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 6779,
+          "lines": 118
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 4803,
+          "lines": 112
+        },
+        {
+          "path": "_meta.json",
+          "name": "_meta.json",
+          "sizeBytes": 125,
+          "lines": 6
+        },
+        {
+          "path": "commands.md",
+          "name": "commands.md",
+          "sizeBytes": 1515,
+          "lines": 44
+        },
+        {
+          "path": "compose.md",
+          "name": "compose.md",
+          "sizeBytes": 2611,
+          "lines": 44
+        },
+        {
+          "path": "images.md",
+          "name": "images.md",
+          "sizeBytes": 2576,
+          "lines": 44
+        }
+      ]
+    },
+    "excel-xlsx-pro-vi": {
+      "slug": "excel-xlsx-pro-vi",
+      "fileCount": 8,
+      "folderCount": 1,
+      "folders": [
+        "scripts"
+      ],
+      "totalBytes": 78251,
+      "zipBytes": 32339,
+      "zipUrl": "/skills-bundle/zips/excel-xlsx-pro-vi.zip",
+      "detailUrl": "/skills-bundle/skills/excel-xlsx-pro-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 24403,
+          "lines": 335
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 17907,
+          "lines": 325
+        },
+        {
+          "path": "_meta.json",
+          "name": "_meta.json",
+          "sizeBytes": 131,
+          "lines": 6
+        },
+        {
+          "path": "charts.md",
+          "name": "charts.md",
+          "sizeBytes": 6952,
+          "lines": 188
+        },
+        {
+          "path": "pivot.md",
+          "name": "pivot.md",
+          "sizeBytes": 7160,
+          "lines": 165
+        },
+        {
+          "path": "scripts/recalc.py",
+          "name": "recalc.py",
+          "sizeBytes": 6210,
+          "lines": 172
+        }
+      ]
+    },
+    "find-skills-vi": {
+      "slug": "find-skills-vi",
+      "fileCount": 4,
+      "folderCount": 0,
+      "folders": [],
+      "totalBytes": 18713,
+      "zipBytes": 8593,
+      "zipUrl": "/skills-bundle/zips/find-skills-vi.zip",
+      "detailUrl": "/skills-bundle/skills/find-skills-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 7882,
+          "lines": 164
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 6208,
+          "lines": 160
+        },
+        {
+          "path": "_meta.json",
+          "name": "_meta.json",
+          "sizeBytes": 104,
+          "lines": 6
+        },
+        {
+          "path": "README.md",
+          "name": "README.md",
+          "sizeBytes": 4519,
+          "lines": 80
+        }
+      ]
+    },
+    "frontend-design": {
+      "slug": "frontend-design",
+      "fileCount": 2,
+      "folderCount": 1,
+      "folders": [
+        "references"
+      ],
+      "totalBytes": 4061,
+      "zipBytes": 2936,
+      "zipUrl": "/skills-bundle/zips/frontend-design.zip",
+      "detailUrl": "/skills-bundle/skills/frontend-design.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 3045,
+          "lines": 45
+        },
+        {
+          "path": "references/design-tokens-reference.md",
+          "name": "design-tokens-reference.md",
+          "sizeBytes": 1016,
+          "lines": 23
+        }
+      ]
+    },
+    "humanizer-vi": {
+      "slug": "humanizer-vi",
+      "fileCount": 6,
+      "folderCount": 1,
+      "folders": [
+        "references"
+      ],
+      "totalBytes": 112785,
+      "zipBytes": 46269,
+      "zipUrl": "/skills-bundle/zips/humanizer-vi.zip",
+      "detailUrl": "/skills-bundle/skills/humanizer-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 4337,
+          "lines": 46
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 37021,
+          "lines": 550
+        },
+        {
+          "path": "_meta.json",
+          "name": "_meta.json",
+          "sizeBytes": 127,
+          "lines": 6
+        },
+        {
+          "path": "references/banned-words.md",
+          "name": "banned-words.md",
+          "sizeBytes": 38217,
+          "lines": 416
+        },
+        {
+          "path": "references/examples.md",
+          "name": "examples.md",
+          "sizeBytes": 24445,
+          "lines": 313
+        },
+        {
+          "path": "references/structures.md",
+          "name": "structures.md",
+          "sizeBytes": 8638,
+          "lines": 153
+        }
+      ]
+    },
+    "multi-search-verify-vi": {
+      "slug": "multi-search-verify-vi",
+      "fileCount": 6,
+      "folderCount": 2,
+      "folders": [
+        "references",
+        "scripts"
+      ],
+      "totalBytes": 77426,
+      "zipBytes": 30426,
+      "zipUrl": "/skills-bundle/zips/multi-search-verify-vi.zip",
+      "detailUrl": "/skills-bundle/skills/multi-search-verify-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 967,
+          "lines": 18
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 22864,
+          "lines": 357
+        },
+        {
+          "path": "_meta.json",
+          "name": "_meta.json",
+          "sizeBytes": 112,
+          "lines": 6
+        },
+        {
+          "path": "references/engines.md",
+          "name": "engines.md",
+          "sizeBytes": 9725,
+          "lines": 91
+        },
+        {
+          "path": "references/operators.md",
+          "name": "operators.md",
+          "sizeBytes": 5239,
+          "lines": 74
+        },
+        {
+          "path": "scripts/multi_search.py",
+          "name": "multi_search.py",
+          "sizeBytes": 38519,
+          "lines": 839
+        }
+      ]
+    },
+    "multimodal-creative-director-vi": {
+      "slug": "multimodal-creative-director-vi",
+      "fileCount": 32,
+      "folderCount": 3,
+      "folders": [
+        "agents",
+        "references",
+        "scripts"
+      ],
+      "totalBytes": 482307,
+      "zipBytes": 159695,
+      "zipUrl": "/skills-bundle/zips/multimodal-creative-director-vi.zip",
+      "detailUrl": "/skills-bundle/skills/multimodal-creative-director-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 3605,
+          "lines": 37
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 30928,
+          "lines": 178
+        },
+        {
+          "path": "_meta.json",
+          "name": "_meta.json",
+          "sizeBytes": 99,
+          "lines": 6
+        },
+        {
+          "path": "agents/openai.yaml",
+          "name": "openai.yaml",
+          "sizeBytes": 217,
+          "lines": 5
+        },
+        {
+          "path": "install-source.json",
+          "name": "install-source.json",
+          "sizeBytes": 41,
+          "lines": 2
+        },
+        {
+          "path": "manifest.json",
+          "name": "manifest.json",
+          "sizeBytes": 9356,
+          "lines": 124
+        }
+      ]
+    },
+    "pdf-extract-vi": {
+      "slug": "pdf-extract-vi",
+      "fileCount": 3,
+      "folderCount": 0,
+      "folders": [],
+      "totalBytes": 1857,
+      "zipBytes": 1517,
+      "zipUrl": "/skills-bundle/zips/pdf-extract-vi.zip",
+      "detailUrl": "/skills-bundle/skills/pdf-extract-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 898,
+          "lines": 31
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 829,
+          "lines": 43
+        },
+        {
+          "path": "_meta.json",
+          "name": "_meta.json",
+          "sizeBytes": 130,
+          "lines": 6
+        }
+      ]
+    },
+    "pm-master-vi": {
+      "slug": "pm-master-vi",
+      "fileCount": 3,
+      "folderCount": 0,
+      "folders": [],
+      "totalBytes": 140239,
+      "zipBytes": 51109,
+      "zipUrl": "/skills-bundle/zips/pm-master-vi.zip",
+      "detailUrl": "/skills-bundle/skills/pm-master-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 85500,
+          "lines": 1315
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 54639,
+          "lines": 1344
+        },
+        {
+          "path": "_meta.json",
+          "name": "_meta.json",
+          "sizeBytes": 100,
+          "lines": 6
+        }
+      ]
+    },
+    "ppt-architect-vi": {
+      "slug": "ppt-architect-vi",
+      "fileCount": 19,
+      "folderCount": 2,
+      "folders": [
+        "references",
+        "scripts"
+      ],
+      "totalBytes": 241904,
+      "zipBytes": 79976,
+      "zipUrl": "/skills-bundle/zips/ppt-architect-vi.zip",
+      "detailUrl": "/skills-bundle/skills/ppt-architect-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 3367,
+          "lines": 44
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 14079,
+          "lines": 415
+        },
+        {
+          "path": "references/7套新增风格规范.md",
+          "name": "7套新增风格规范.md",
+          "sizeBytes": 8204,
+          "lines": 145
+        },
+        {
+          "path": "references/9套新增风格规范.md",
+          "name": "9套新增风格规范.md",
+          "sizeBytes": 15208,
+          "lines": 269
+        },
+        {
+          "path": "references/MBE插画风格规范.md",
+          "name": "MBE插画风格规范.md",
+          "sizeBytes": 10703,
+          "lines": 244
+        },
+        {
+          "path": "references/复古卡通风格规范.md",
+          "name": "复古卡通风格规范.md",
+          "sizeBytes": 10602,
+          "lines": 251
+        }
+      ]
+    },
+    "ui-ux-pro-max-vi": {
+      "slug": "ui-ux-pro-max-vi",
+      "fileCount": 44,
+      "folderCount": 4,
+      "folders": [
+        "data",
+        "data/stacks",
+        "references",
+        "scripts"
+      ],
+      "totalBytes": 1791907,
+      "zipBytes": 425253,
+      "zipUrl": "/skills-bundle/zips/ui-ux-pro-max-vi.zip",
+      "detailUrl": "/skills-bundle/skills/ui-ux-pro-max-vi.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 23302,
+          "lines": 268
+        },
+        {
+          "path": "SKILL.upstream.md",
+          "name": "SKILL.upstream.md",
+          "sizeBytes": 17293,
+          "lines": 270
+        },
+        {
+          "path": "_meta.json",
+          "name": "_meta.json",
+          "sizeBytes": 106,
+          "lines": 6
+        },
+        {
+          "path": "data/app-interface.csv",
+          "name": "app-interface.csv",
+          "sizeBytes": 9743,
+          "lines": 31
+        },
+        {
+          "path": "data/charts.csv",
+          "name": "charts.csv",
+          "sizeBytes": 19365,
+          "lines": 27
+        },
+        {
+          "path": "data/colors.csv",
+          "name": "colors.csv",
+          "sizeBytes": 38668,
+          "lines": 194
+        }
+      ]
+    },
+    "ui-visual-audit": {
+      "slug": "ui-visual-audit",
+      "fileCount": 2,
+      "folderCount": 1,
+      "folders": [
+        "references"
+      ],
+      "totalBytes": 2760,
+      "zipBytes": 2210,
+      "zipUrl": "/skills-bundle/zips/ui-visual-audit.zip",
+      "detailUrl": "/skills-bundle/skills/ui-visual-audit.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 1689,
+          "lines": 32
+        },
+        {
+          "path": "references/audit-scorecard.md",
+          "name": "audit-scorecard.md",
+          "sizeBytes": 1071,
+          "lines": 14
+        }
+      ]
+    },
+    "vibe-coding-workflow": {
+      "slug": "vibe-coding-workflow",
+      "fileCount": 2,
+      "folderCount": 1,
+      "folders": [
+        "templates"
+      ],
+      "totalBytes": 2285,
+      "zipBytes": 1952,
+      "zipUrl": "/skills-bundle/zips/vibe-coding-workflow.zip",
+      "detailUrl": "/skills-bundle/skills/vibe-coding-workflow.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 1856,
+          "lines": 37
+        },
+        {
+          "path": "templates/vibe-spec-template.md",
+          "name": "vibe-spec-template.md",
+          "sizeBytes": 429,
+          "lines": 14
+        }
+      ]
+    },
+    "webgl-motion-graphics": {
+      "slug": "webgl-motion-graphics",
+      "fileCount": 2,
+      "folderCount": 1,
+      "folders": [
+        "references"
+      ],
+      "totalBytes": 3510,
+      "zipBytes": 2653,
+      "zipUrl": "/skills-bundle/zips/webgl-motion-graphics.zip",
+      "detailUrl": "/skills-bundle/skills/webgl-motion-graphics.json",
+      "previewFiles": [
+        {
+          "path": "SKILL.md",
+          "name": "SKILL.md",
+          "sizeBytes": 2595,
+          "lines": 36
+        },
+        {
+          "path": "references/shader-performance-patterns.md",
+          "name": "shader-performance-patterns.md",
+          "sizeBytes": 915,
+          "lines": 17
+        }
+      ]
+    }
+  }
+}
