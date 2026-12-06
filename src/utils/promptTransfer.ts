@@ -233,8 +233,8 @@ function validateAndRebuildPrompt(
   if (typeof raw.title !== 'string' || raw.title.trim().length === 0) {
     return { ok: false, error: `Mục #${index + 1} (${id}) thiếu title hợp lệ.` };
   }
-  if (typeof raw.summary !== 'string') {
-    return { ok: false, error: `Mục #${index + 1} (${id}) thiếu summary dạng chuỗi.` };
+  if (typeof raw.summary !== 'string' || raw.summary.trim().length === 0) {
+    return { ok: false, error: `Mục #${index + 1} (${id}) thiếu summary hợp lệ.` };
   }
   if (
     typeof raw.category !== 'string' ||
@@ -266,10 +266,10 @@ function validateAndRebuildPrompt(
   if (typeof raw.author !== 'string' || raw.author.trim().length === 0) {
     return { ok: false, error: `Mục #${index + 1} (${id}) thiếu author hợp lệ.` };
   }
-  if (typeof raw.authorRole !== 'string') {
+  if (typeof raw.authorRole !== 'string' || raw.authorRole.trim().length === 0) {
     return {
       ok: false,
-      error: `Mục #${index + 1} (${id}) thiếu authorRole dạng chuỗi.`,
+      error: `Mục #${index + 1} (${id}) thiếu authorRole hợp lệ.`,
     };
   }
   if (typeof raw.content !== 'string' || raw.content.trim().length === 0) {
@@ -280,11 +280,11 @@ function validateAndRebuildPrompt(
   }
   if (
     !Array.isArray(raw.tags) ||
-    !raw.tags.every((t) => typeof t === 'string')
+    !raw.tags.every((t) => typeof t === 'string' && normalizeTag(t).length > 0)
   ) {
     return {
       ok: false,
-      error: `Mục #${index + 1} (${id}) có tags không phải mảng chuỗi.`,
+      error: `Mục #${index + 1} (${id}) có tags phải là mảng chuỗi không rỗng.`,
     };
   }
 

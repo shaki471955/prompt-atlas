@@ -10,10 +10,12 @@ export interface CommandPaletteSearchLimits {
 }
 
 function scorePrompt(prompt: PromptItem, query: string): number {
+  const id = prompt.id.toLowerCase();
   const title = prompt.title.toLowerCase();
   const summary = prompt.summary.toLowerCase();
   const category = prompt.category.toLowerCase();
   const model = prompt.model.toLowerCase();
+  const framework = prompt.framework?.toLowerCase();
   const author = prompt.author.toLowerCase();
   const tags = prompt.tags.map((t) => t.toLowerCase());
   const content = prompt.content.toLowerCase();
@@ -23,10 +25,16 @@ function scorePrompt(prompt: PromptItem, query: string): number {
   else if (title.startsWith(query)) score += 90;
   else if (title.includes(query)) score += 65;
 
+  if (id === query) score += 100;
+  else if (id.includes(query)) score += 50;
+
   if (tags.some((t) => t === query)) score += 70;
   else if (tags.some((t) => t.includes(query))) score += 45;
 
-  if (model === query || category.includes(query)) score += 35;
+  if (framework?.includes(query)) score += 40;
+  if (model === query) score += 45;
+  else if (model.includes(query)) score += 35;
+  if (category.includes(query)) score += 35;
   if (summary.includes(query)) score += 30;
   if (author.includes(query)) score += 20;
   if (content.includes(query)) score += 15;

@@ -43,10 +43,6 @@ jobs:
           test "$(find dist/skills-bundle/skills -name '*.json' | wc -l)" -eq 20
           test "$(find dist/skills-bundle -name '*.zip' | wc -l)" -eq 21
 
-      - name: Configure GitHub Pages
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
-        uses: actions/configure-pages@v5
-
       - name: Upload Pages artifact
         if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
         uses: actions/upload-pages-artifact@v3
@@ -65,6 +61,9 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

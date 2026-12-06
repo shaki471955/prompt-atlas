@@ -235,4 +235,22 @@ describe('promptTransfer (TC-XFR-01..07)', () => {
     ).toBe(false);
     expect(clean.title).toContain('<script>');
   });
+
+  it('CR-03 regression: rejects whitespace-only summary/authorRole and tags normalizing to empty string', () => {
+    const res = validateAndMergeImport(
+      [
+        makeValidPrompt({ id: 'blank-summary', summary: '   ' }),
+        makeValidPrompt({ id: 'empty-author-role', authorRole: '' }),
+        makeValidPrompt({ id: 'whitespace-author-role', authorRole: ' \t\n ' }),
+        makeValidPrompt({ id: 'empty-tag-item', tags: ['valid', '   '] }),
+        makeValidPrompt({ id: 'hash-only-tag', tags: ['###', 'devops'] }),
+      ],
+      new Set()
+    );
+
+    expect(res.fatalError).toBeUndefined();
+    expect(res.addedCount).toBe(0);
+    expect(res.invalidCount).toBe(5);
+    expect(res.errors).toHaveLength(5);
+  });
 });

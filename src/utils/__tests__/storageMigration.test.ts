@@ -190,4 +190,35 @@ describe('storageMigration', () => {
       },
     ]);
   });
+
+  it('CR-04 regression: rejects stored prompts with non-string framework or non-boolean featured', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      STORAGE_KEYS.prompts,
+      JSON.stringify([
+        {
+          ...makePrompt({ id: 'corrupt-framework-obj' }),
+          framework: { nested: true },
+        },
+        {
+          ...makePrompt({ id: 'corrupt-framework-num' }),
+          framework: 123,
+        },
+        {
+          ...makePrompt({ id: 'corrupt-featured-str' }),
+          featured: 'yes',
+        },
+        {
+          ...makePrompt({ id: 'valid-optional-fields' }),
+          framework: 'CRAFT',
+          featured: true,
+        },
+      ])
+    );
+
+    const loaded = loadInitialPrompts(storage, SEEDS);
+    expect(loaded.map((p) => p.id)).toEqual(['valid-optional-fields']);
+    expect(loaded[0].framework).toBe('CRAFT');
+    expect(loaded[0].featured).toBe(true);
+  });
 });

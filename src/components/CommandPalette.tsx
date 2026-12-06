@@ -87,6 +87,8 @@ export function CommandPalette({
     if (!isOpen) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -109,6 +111,9 @@ export function CommandPalette({
       }
 
       if (e.key === 'Enter') {
+        if (e.target instanceof HTMLButtonElement) {
+          return;
+        }
         if (items.length === 0 || activeIndex < 0 || activeIndex >= items.length) {
           return;
         }

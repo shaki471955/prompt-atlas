@@ -131,6 +131,12 @@ function isStoredPromptItem(value: unknown): value is PromptItem {
     return false;
   }
   if (typeof value.createdAt !== 'string') return false;
+  if (value.framework !== undefined && typeof value.framework !== 'string') {
+    return false;
+  }
+  if (value.featured !== undefined && typeof value.featured !== 'boolean') {
+    return false;
+  }
   return true;
 }
 
