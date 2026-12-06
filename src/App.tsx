@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import {
   ArrowDownWideNarrow,
@@ -7,6 +7,7 @@ import {
   Filter,
   RotateCcw,
   Sparkles,
+  X,
 } from 'lucide-react';
 import { ShaderBackdrop } from './graphics/ShaderBackdrop';
 import { Navbar } from './components/Navbar';
@@ -15,25 +16,47 @@ import { PromptCard } from './components/PromptCard';
 import { PlaygroundModal } from './components/PlaygroundModal';
 import { ComposeModal } from './components/ComposeModal';
 import { SkillsVaultSection } from './components/SkillsVaultSection';
+import { CollectionTagBar } from './components/CollectionTagBar';
+import { CommandPalette } from './components/CommandPalette';
+import { TransferModal } from './components/TransferModal';
 import { SEED_PROMPTS } from './data/seedPrompts';
 import { SKILLS_CATALOG } from './data/skillsCatalog';
+import {
+  STORAGE_KEYS,
+  loadCollections,
+  loadGraphicsMode,
+  loadInitialPrompts,
+  loadStringArray,
+  saveJsonSafe,
+} from './utils/storageMigration';
+import {
+  createCollection,
+  deleteCollection,
+  getPromptCollectionIds,
+  renameCollection,
+  togglePromptInCollection,
+} from './utils/collections';
+import {
+  filterAndSortPrompts,
+  getTopSuggestedTags,
+  toggleTag,
+} from './utils/promptFilters';
 import type {
   GraphicsMode,
+  ImportValidationResult,
   PromptCategory,
+  PromptCollection,
   PromptItem,
+  SkillCatalogItem,
   SortOption,
   TargetModel,
   WorkspaceTab,
 } from './types/prompt';
 
-const STORAGE_KEYS = {
-  prompts: 'promptatlas_prompts_v3',
-  legacyV2: 'promptatlas_prompts_v2',
-  legacyPrompts: 'promptatlas_prompts_v1',
-  upvoted: 'promptatlas_upvoted_v1',
-  bookmarked: 'promptatlas_bookmarked_v1',
-  mode: 'promptatlas_graphics_mode_v1',
-};
+interface ToastState {
+  message: string;
+  variant: 'info' | 'success' | 'error';
+}
 
 const ALL_CATEGORIES: ('All' | PromptCategory)[] = [
   'All',
@@ -56,44 +79,30 @@ const ALL_MODELS: ('All' | TargetModel)[] = [
   'DeepSeek',
 ];
 
-function loadJson<T>(key: string, fallback: T): T {
+function getBrowserStorage(): Storage | null {
+  if (typeof window === 'undefined') return null;
   try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
+    return window.localStorage;
   } catch {
-    return fallback;
+    return null;
   }
-}
-
-function loadInitialPrompts(): PromptItem[] {
-  const existingV3 = loadJson<PromptItem[] | null>(STORAGE_KEYS.prompts, null);
-  if (existingV3 && existingV3.length > 0) {
-    return existingV3;
-  }
-  // Preserve any user-authored custom-* prompts from v2 / v1 while upgrading seed library
-  const legacyV2 = loadJson<PromptItem[]>(STORAGE_KEYS.legacyV2, []);
-  const legacyV1 = loadJson<PromptItem[]>(STORAGE_KEYS.legacyPrompts, []);
-  const seenCustom = new Set<string>();
-  const customOnes: PromptItem[] = [];
-  for (const item of [...legacyV2, ...legacyV1]) {
-    if (item.id.startsWith('custom-') && !seenCustom.has(item.id)) {
-      seenCustom.add(item.id);
-      customOnes.push(item);
-    }
-  }
-  return [...customOnes, ...SEED_PROMPTS];
 }
 
 export function App() {
-  const [prompts, setPrompts] = useState<PromptItem[]>(loadInitialPrompts);
+  const [prompts, setPrompts] = useState<PromptItem[]>(() =>
+    loadInitialPrompts(getBrowserStorage(), SEED_PROMPTS)
+  );
   const [upvotedIds, setUpvotedIds] = useState<string[]>(() =>
-    loadJson<string[]>(STORAGE_KEYS.upvoted, [])
+    loadStringArray(getBrowserStorage(), STORAGE_KEYS.upvoted)
   );
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>(() =>
-    loadJson<string[]>(STORAGE_KEYS.bookmarked, [])
+    loadStringArray(getBrowserStorage(), STORAGE_KEYS.bookmarked)
+  );
+  const [collections, setCollections] = useState<PromptCollection[]>(() =>
+    loadCollections(getBrowserStorage(), STORAGE_KEYS.collections)
   );
   const [graphicsMode, setGraphicsMode] = useState<GraphicsMode>(() =>
-    loadJson<GraphicsMode>(STORAGE_KEYS.mode, 'prism')
+    loadGraphicsMode(getBrowserStorage(), STORAGE_KEYS.mode)
   );
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -106,33 +115,116 @@ export function App() {
   const [activeModel, setActiveModel] = useState<'All' | TargetModel>('All');
   const [sortBy, setSortBy] = useState<SortOption>('trending');
   const [onlySaved, setOnlySaved] = useState(false);
+  const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   const [selectedPrompt, setSelectedPrompt] = useState<PromptItem | null>(null);
   const [isComposeOpen, setIsComposeOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [isTransferOpen, setIsTransferOpen] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [requestedSkillSlug, setRequestedSkillSlug] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
+  }, []);
+
+  const showToast = useCallback(
+    (
+      message: string,
+      options?: { variant?: ToastState['variant']; durationMs?: number }
+    ) => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      const variant = options?.variant ?? 'info';
+      const durationMs =
+        options?.durationMs ?? (variant === 'error' ? 5000 : 2600);
+      setToast({ message, variant });
+      toastTimerRef.current = window.setTimeout(() => {
+        toastTimerRef.current = null;
+        setToast(null);
+      }, durationMs);
+    },
+    []
+  );
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.prompts, JSON.stringify(prompts));
-  }, [prompts]);
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.upvoted, JSON.stringify(upvotedIds));
-  }, [upvotedIds]);
+    const res = saveJsonSafe(getBrowserStorage(), STORAGE_KEYS.prompts, prompts);
+    if (!res.ok) {
+      showToast(`Không thể lưu kho prompt: ${res.error}`, {
+        variant: 'error',
+        durationMs: 5000,
+      });
+    }
+  }, [prompts, showToast]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.bookmarked, JSON.stringify(bookmarkedIds));
-  }, [bookmarkedIds]);
+    const res = saveJsonSafe(getBrowserStorage(), STORAGE_KEYS.upvoted, upvotedIds);
+    if (!res.ok) {
+      showToast(`Không thể lưu lượt bình chọn: ${res.error}`, {
+        variant: 'error',
+        durationMs: 5000,
+      });
+    }
+  }, [upvotedIds, showToast]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.mode, JSON.stringify(graphicsMode));
+    const res = saveJsonSafe(
+      getBrowserStorage(),
+      STORAGE_KEYS.bookmarked,
+      bookmarkedIds
+    );
+    if (!res.ok) {
+      showToast(`Không thể lưu danh sách đánh dấu: ${res.error}`, {
+        variant: 'error',
+        durationMs: 5000,
+      });
+    }
+  }, [bookmarkedIds, showToast]);
+
+  useEffect(() => {
+    const res = saveJsonSafe(
+      getBrowserStorage(),
+      STORAGE_KEYS.collections,
+      collections
+    );
+    if (!res.ok) {
+      showToast(`Không thể lưu Collections: ${res.error}`, {
+        variant: 'error',
+        durationMs: 5000,
+      });
+    }
+  }, [collections, showToast]);
+
+  useEffect(() => {
+    saveJsonSafe(getBrowserStorage(), STORAGE_KEYS.mode, graphicsMode);
   }, [graphicsMode]);
 
-  const showToast = (message: string) => {
-    setToast(message);
-    window.setTimeout(() => {
-      setToast((curr) => (curr === message ? null : curr));
-    }, 2400);
-  };
+  // Single global Ctrl+K / Cmd+K shortcut for Command Palette (ADR-03 / F-02)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const handleUpvote = (id: string) => {
     const already = upvotedIds.includes(id);
@@ -154,19 +246,30 @@ export function App() {
     showToast(already ? 'Đã bỏ khỏi danh sách lưu' : 'Đã lưu vào kho cá nhân');
   };
 
-  const handleCopyPrompt = async (prompt: PromptItem) => {
+  const copyRawText = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(prompt.content);
+      await navigator.clipboard.writeText(text);
     } catch {
       const area = document.createElement('textarea');
-      area.value = prompt.content;
+      area.value = text;
       document.body.appendChild(area);
       area.select();
       document.execCommand('copy');
       document.body.removeChild(area);
     }
+  };
+
+  const handleCopyPrompt = async (prompt: PromptItem) => {
+    await copyRawText(prompt.content);
     incrementCopies(prompt.id);
-    showToast(`Đã sao chép "${prompt.title}"`);
+    showToast(`Đã sao chép "${prompt.title}"`, { variant: 'success' });
+  };
+
+  const handleCopySkill = async (skill: SkillCatalogItem) => {
+    await copyRawText(skill.activationExample);
+    showToast(`Đã chép lệnh kích hoạt skill ${skill.slug}`, {
+      variant: 'success',
+    });
   };
 
   const incrementCopies = (promptId: string) => {
@@ -182,25 +285,118 @@ export function App() {
     showToast('Đã xuất bản prompt mới lên PromptAtlas!');
   };
 
-  const handleExportVault = () => {
-    const payload = {
-      exportedAt: new Date().toISOString(),
-      promptsCount: prompts.length,
-      skillsCount: SKILLS_CATALOG.length,
-      prompts,
-      skills: SKILLS_CATALOG,
-    };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {
-      type: 'application/json',
+  const handleImportPrompts = (result: ImportValidationResult) => {
+    if (result.fatalError) {
+      showToast(`Nhập JSON thất bại: ${result.fatalError}`, {
+        variant: 'error',
+        durationMs: 5000,
+      });
+      return;
+    }
+
+    if (result.addedCount > 0) {
+      setPrompts((prev) => [...result.validPrompts, ...prev]);
+      setActiveTab('prompts');
+    }
+
+    const summary = `Nhập JSON: đã thêm ${result.addedCount}, bỏ qua trùng ${result.skippedDuplicateCount}, không hợp lệ ${result.invalidCount}.`;
+    showToast(summary, {
+      variant:
+        result.addedCount > 0
+          ? 'success'
+          : result.invalidCount > 0
+            ? 'error'
+            : 'info',
+      durationMs: 4800,
     });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `promptatlas-vault-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('Đã tải xuống bản sao lưu Prompts + Skills JSON');
   };
+
+  const handleCreateCollection = (name: string) => {
+    const res = createCollection(collections, name);
+    if (!res.ok) return { ok: false, error: res.error };
+    setCollections(res.collections);
+    showToast(`Đã tạo Collection "${res.collection?.name ?? name}"`, {
+      variant: 'success',
+    });
+    return { ok: true };
+  };
+
+  const handleCreateCollectionQuick = (name: string, promptId: string) => {
+    const res = createCollection(collections, name);
+    if (!res.ok) return { ok: false, error: res.error };
+    const createdId = res.collection?.id;
+    const nextCollections = createdId
+      ? togglePromptInCollection(res.collections, createdId, promptId)
+      : res.collections;
+    setCollections(nextCollections);
+    showToast(`Đã tạo & gán vào "${res.collection?.name ?? name}"`, {
+      variant: 'success',
+    });
+    return { ok: true };
+  };
+
+  const handleRenameCollection = (id: string, name: string) => {
+    const res = renameCollection(collections, id, name);
+    if (!res.ok) return { ok: false, error: res.error };
+    setCollections(res.collections);
+    showToast(`Đã đổi tên Collection thành "${res.collection?.name ?? name}"`);
+    return { ok: true };
+  };
+
+  const handleDeleteCollection = (id: string) => {
+    const target = collections.find((c) => c.id === id);
+    setCollections((prev) => deleteCollection(prev, id));
+    if (activeCollectionId === id) {
+      setActiveCollectionId(null);
+    }
+    if (target) {
+      showToast(`Đã xóa Collection "${target.name}" (prompt vẫn được giữ nguyên)`);
+    }
+  };
+
+  const handleTogglePromptCollection = (
+    collectionId: string,
+    promptId: string
+  ) => {
+    const col = collections.find((c) => c.id === collectionId);
+    const alreadyIn = col ? col.promptIds.includes(promptId) : false;
+    setCollections((prev) =>
+      togglePromptInCollection(prev, collectionId, promptId)
+    );
+    if (col) {
+      showToast(
+        alreadyIn
+          ? `Đã gỡ prompt khỏi "${col.name}"`
+          : `Đã thêm prompt vào "${col.name}"`
+      );
+    }
+  };
+
+  const handleToggleTag = (tag: string) => {
+    setSelectedTags((prev) => toggleTag(prev, tag));
+  };
+
+  // ENG-F04: Selecting an item via Command Palette cleanly closes underlying z-50 modals
+  const handleCommandSelectPrompt = (prompt: PromptItem) => {
+    setIsCommandPaletteOpen(false);
+    setIsComposeOpen(false);
+    setIsTransferOpen(false);
+    setActiveTab('prompts');
+    setSelectedPrompt(prompt);
+  };
+
+  const handleCommandSelectSkill = (skill: SkillCatalogItem) => {
+    setIsCommandPaletteOpen(false);
+    setSelectedPrompt(null);
+    setIsComposeOpen(false);
+    setIsTransferOpen(false);
+    setActiveTab('skills');
+    setRequestedSkillSlug(skill.slug);
+  };
+
+  const handleRequestedSkillHandled = useCallback(() => {
+    setRequestedSkillSlug(null);
+  }, []);
 
   const resetFilters = () => {
     setSearchQuery('');
@@ -208,41 +404,49 @@ export function App() {
     setActiveModel('All');
     setOnlySaved(false);
     setSortBy('trending');
+    setActiveCollectionId(null);
+    setSelectedTags([]);
   };
 
-  const filteredPrompts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    const list = prompts.filter((p) => {
-      if (onlySaved && !bookmarkedIds.includes(p.id)) return false;
-      if (activeCategory !== 'All' && p.category !== activeCategory) return false;
-      if (activeModel !== 'All' && p.model !== activeModel) return false;
-      if (!q) return true;
-      return (
-        p.title.toLowerCase().includes(q) ||
-        p.summary.toLowerCase().includes(q) ||
-        p.content.toLowerCase().includes(q) ||
-        p.author.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        p.tags.some((t) => t.toLowerCase().includes(q))
-      );
-    });
+  const validPromptIds = useMemo(
+    () => new Set(prompts.map((p) => p.id)),
+    [prompts]
+  );
 
-    return [...list].sort((a, b) => {
-      if (sortBy === 'votes') return b.votes - a.votes;
-      if (sortBy === 'newest') return b.createdAt.localeCompare(a.createdAt);
-      const scoreA = a.votes * 2 + a.copies * 0.4 + (a.featured ? 180 : 0);
-      const scoreB = b.votes * 2 + b.copies * 0.4 + (b.featured ? 180 : 0);
-      return scoreB - scoreA;
-    });
-  }, [
-    prompts,
-    searchQuery,
-    activeCategory,
-    activeModel,
-    sortBy,
-    onlySaved,
-    bookmarkedIds,
-  ]);
+  const suggestedTags = useMemo(
+    () => getTopSuggestedTags(prompts, 12),
+    [prompts]
+  );
+
+  const filteredPrompts = useMemo(
+    () =>
+      filterAndSortPrompts(
+        prompts,
+        {
+          searchQuery,
+          activeCategory,
+          activeModel,
+          sortBy,
+          onlySaved,
+          activeCollectionId,
+          selectedTags,
+        },
+        bookmarkedIds,
+        collections
+      ),
+    [
+      prompts,
+      searchQuery,
+      activeCategory,
+      activeModel,
+      sortBy,
+      onlySaved,
+      activeCollectionId,
+      selectedTags,
+      bookmarkedIds,
+      collections,
+    ]
+  );
 
   const totalCopies = useMemo(
     () => prompts.reduce((sum, p) => sum + p.copies, 0),
@@ -268,7 +472,8 @@ export function App() {
             setOnlySaved((v) => !v);
           }}
           onOpenCompose={() => setIsComposeOpen(true)}
-          onExportVault={handleExportVault}
+          onOpenTransfer={() => setIsTransferOpen(true)}
+          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
         />
 
         <main className="flex-1">
@@ -281,6 +486,7 @@ export function App() {
             graphicsMode={graphicsMode}
             onChangeGraphicsMode={setGraphicsMode}
             onOpenFeatured={() => setSelectedPrompt(prompts[0] ?? null)}
+            onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           />
 
           {/* Primary Workspace Mode Switcher: Prompts vs SkillHub Vietnamese */}
@@ -325,6 +531,8 @@ export function App() {
               skills={SKILLS_CATALOG}
               searchQuery={searchQuery}
               onNotify={showToast}
+              requestedSkillSlug={requestedSkillSlug}
+              onRequestedSkillHandled={handleRequestedSkillHandled}
             />
           ) : (
             <>
@@ -399,6 +607,21 @@ export function App() {
                 </div>
               </section>
 
+              {/* Collections & Multi-Tag AND Bar */}
+              <CollectionTagBar
+                collections={collections}
+                validPromptIds={validPromptIds}
+                activeCollectionId={activeCollectionId}
+                onSelectCollection={setActiveCollectionId}
+                onCreateCollection={handleCreateCollection}
+                onRenameCollection={handleRenameCollection}
+                onDeleteCollection={handleDeleteCollection}
+                suggestedTags={suggestedTags}
+                selectedTags={selectedTags}
+                onToggleTag={handleToggleTag}
+                onClearTags={() => setSelectedTags([])}
+              />
+
               {/* Prompt Grid */}
               <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
                 {filteredPrompts.length === 0 ? (
@@ -433,6 +656,15 @@ export function App() {
                           onBookmark={handleBookmark}
                           onCopy={handleCopyPrompt}
                           onOpenPlayground={setSelectedPrompt}
+                          selectedTags={selectedTags}
+                          onToggleTag={handleToggleTag}
+                          collections={collections}
+                          promptCollectionIds={getPromptCollectionIds(
+                            collections,
+                            prompt.id
+                          )}
+                          onTogglePromptCollection={handleTogglePromptCollection}
+                          onCreateCollectionQuick={handleCreateCollectionQuick}
                         />
                       ))}
                     </AnimatePresence>
@@ -482,11 +714,54 @@ export function App() {
         )}
       </AnimatePresence>
 
-      {/* Floating Toast */}
+      <AnimatePresence>
+        {isTransferOpen && (
+          <TransferModal
+            prompts={prompts}
+            filteredPrompts={filteredPrompts}
+            bookmarkedIds={bookmarkedIds}
+            onClose={() => setIsTransferOpen(false)}
+            onImportPrompts={handleImportPrompts}
+            onNotify={showToast}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Global Command Palette (z-[60], Capture-phase Esc) */}
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        prompts={prompts}
+        skills={SKILLS_CATALOG}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        onSelectPrompt={handleCommandSelectPrompt}
+        onSelectSkill={handleCommandSelectSkill}
+        onCopyPrompt={handleCopyPrompt}
+        onCopySkill={handleCopySkill}
+      />
+
+      {/* Floating Toast (z-[70] above CommandPalette z-[60]) */}
       <AnimatePresence>
         {toast && (
-          <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-amber-400/40 bg-[#0D101B]/95 px-4 py-2.5 text-xs font-medium text-amber-100 shadow-[0_14px_40px_-10px_rgba(0,0,0,0.85)] backdrop-blur-xl">
-            {toast}
+          <div
+            role="status"
+            aria-live="polite"
+            className={`fixed bottom-5 right-5 z-[70] flex max-w-md items-center gap-3 rounded-xl border px-4 py-2.5 text-xs font-medium shadow-[0_14px_40px_-10px_rgba(0,0,0,0.85)] backdrop-blur-xl ${
+              toast.variant === 'error'
+                ? 'border-rose-400/50 bg-[#1B0D14]/95 text-rose-100'
+                : toast.variant === 'success'
+                  ? 'border-emerald-400/45 bg-[#0C1915]/95 text-emerald-100'
+                  : 'border-amber-400/40 bg-[#0D101B]/95 text-amber-100'
+            }`}
+          >
+            <span className="leading-relaxed">{toast.message}</span>
+            <button
+              type="button"
+              onClick={dismissToast}
+              aria-label="Đóng thông báo"
+              className="shrink-0 rounded-md p-0.5 text-current/70 transition-colors hover:bg-white/10 hover:text-current"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
           </div>
         )}
       </AnimatePresence>

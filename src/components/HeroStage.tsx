@@ -1,4 +1,3 @@
-import { useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
   Command,
@@ -20,6 +19,7 @@ interface HeroStageProps {
   graphicsMode: GraphicsMode;
   onChangeGraphicsMode: (mode: GraphicsMode) => void;
   onOpenFeatured: () => void;
+  onOpenCommandPalette?: () => void;
 }
 
 export function HeroStage({
@@ -31,20 +31,8 @@ export function HeroStage({
   graphicsMode,
   onChangeGraphicsMode,
   onOpenFeatured,
+  onOpenCommandPalette,
 }: HeroStageProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        inputRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
   return (
     <section
       id="top"
@@ -85,7 +73,6 @@ export function HeroStage({
             <div className="glass-panel group relative flex items-center rounded-2xl p-1.5 transition-all focus-within:border-amber-400/50 focus-within:shadow-[0_0_32px_-10px_rgba(245,158,11,0.4)]">
               <Search className="ml-3.5 h-4 w-4 shrink-0 text-slate-400 transition-colors group-focus-within:text-amber-300" />
               <input
-                ref={inputRef}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
@@ -102,9 +89,15 @@ export function HeroStage({
                   <X className="h-4 w-4" />
                 </button>
               ) : (
-                <kbd className="mr-2.5 hidden items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 font-mono-code text-[11px] text-slate-400 sm:inline-flex">
+                <button
+                  type="button"
+                  onClick={onOpenCommandPalette}
+                  aria-label="Mở Command Palette (Ctrl+K)"
+                  title="Mở Command Palette (Ctrl+K / Cmd+K)"
+                  className="mr-2 inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 font-mono-code text-[11px] text-slate-300 transition-colors hover:border-amber-400/45 hover:bg-amber-400/12 hover:text-amber-200"
+                >
                   <Command className="h-3 w-3" />K
-                </kbd>
+                </button>
               )}
             </div>
           </div>

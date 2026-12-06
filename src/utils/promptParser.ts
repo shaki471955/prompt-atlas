@@ -28,7 +28,11 @@ export function compilePrompt(
   values: Record<string, string>
 ): string {
   return template.replace(TOKEN_REGEX, (raw, key: string) => {
-    const val = values[key]?.trim();
+    if (!Object.prototype.hasOwnProperty.call(values, key)) {
+      return raw;
+    }
+    const candidate = values[key];
+    const val = typeof candidate === 'string' ? candidate.trim() : '';
     return val ? val : raw;
   });
 }
