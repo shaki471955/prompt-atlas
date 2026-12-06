@@ -1,6 +1,7 @@
 import {
+  ArrowLeftRight,
   Bookmark,
-  Download,
+  Command,
   Grid2x2,
   Orbit,
   Pause,
@@ -19,7 +20,8 @@ interface NavbarProps {
   onlySaved: boolean;
   onToggleOnlySaved: () => void;
   onOpenCompose: () => void;
-  onExportVault: () => void;
+  onOpenTransfer: () => void;
+  onOpenCommandPalette?: () => void;
 }
 
 const MODE_ITEMS: { id: GraphicsMode; label: string; icon: typeof Sparkles }[] = [
@@ -37,7 +39,8 @@ export function Navbar({
   onlySaved,
   onToggleOnlySaved,
   onOpenCompose,
-  onExportVault,
+  onOpenTransfer,
+  onOpenCommandPalette,
 }: NavbarProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#07080D]/75 backdrop-blur-xl">
@@ -106,7 +109,20 @@ export function Navbar({
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {onOpenCommandPalette && (
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              title="Tìm nhanh Prompt & Skill (Ctrl+K / Cmd+K)"
+              aria-label="Mở Command Palette"
+              className="flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2 font-mono-code text-xs font-medium text-slate-300 transition-all hover:border-amber-400/45 hover:bg-amber-400/12 hover:text-amber-200"
+            >
+              <Command className="h-3.5 w-3.5" />
+              <span>K</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onToggleOnlySaved}
@@ -127,12 +143,13 @@ export function Navbar({
 
           <button
             type="button"
-            onClick={onExportVault}
-            title="Xuất kho prompt ra tệp JSON"
-            className="hidden items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-slate-300 transition-all hover:border-white/20 hover:text-white sm:flex"
+            onClick={onOpenTransfer}
+            title="Xuất / Nhập bộ Prompt (JSON & Markdown)"
+            aria-label="Xuất / Nhập bộ Prompt"
+            className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2 text-xs font-medium text-slate-300 transition-all hover:border-cyan-400/45 hover:bg-cyan-400/10 hover:text-cyan-100 sm:px-3"
           >
-            <Download className="h-3.5 w-3.5" />
-            <span>JSON</span>
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Xuất / Nhập</span>
           </button>
 
           <button

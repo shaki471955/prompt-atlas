@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Check,
@@ -27,6 +27,7 @@ import type {
   SkillsIndexPayload,
 } from '../types/prompt';
 import { formatBytes, triggerFileUrlDownload } from '../utils/skillZip';
+import { resolveAssetUrl } from '../utils/assetUrl';
 
 const SKILLS_INDEX = skillsIndexRaw as SkillsIndexPayload;
 
@@ -34,6 +35,8 @@ interface SkillsVaultSectionProps {
   skills: SkillCatalogItem[];
   searchQuery: string;
   onNotify: (msg: string) => void;
+  requestedSkillSlug?: string | null;
+  onRequestedSkillHandled?: () => void;
 }
 
 interface GroupedFolder {
@@ -63,6 +66,8 @@ export function SkillsVaultSection({
   skills,
   searchQuery,
   onNotify,
+  requestedSkillSlug,
+  onRequestedSkillHandled,
 }: SkillsVaultSectionProps) {
   const [activeDomain, setActiveDomain] = useState<'All' | PromptCategory>('All');
   const [inspectSkill, setInspectSkill] = useState<SkillCatalogItem | null>(null);
@@ -72,6 +77,7 @@ export function SkillsVaultSection({
   const [treeFilter, setTreeFilter] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const detailCacheRef = useRef<Map<string, SkillDetailPayload>>(new Map());
+  const latestRequestSlugRef = useRef<string | null>(null);
 
   const domains = useMemo(
     () => Array.from(new Set(skills.map((s) => s.domain))),
@@ -126,37 +132,55 @@ export function SkillsVaultSection({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [inspectSkill]);
 
-  const openSkillExplorer = async (
-    skill: SkillCatalogItem,
-    initialPath = 'SKILL.md'
-  ) => {
-    setInspectSkill(skill);
-    setSelectedFilePath(initialPath);
-    setTreeFilter('');
+  const openSkillExplorer = useCallback(
+    async (skill: SkillCatalogItem, initialPath = 'SKILL.md') => {
+      latestRequestSlugRef.current = skill.slug;
+      setInspectSkill(skill);
+      setSelectedFilePath(initialPath);
+      setTreeFilter('');
 
-    const cached = detailCacheRef.current.get(skill.slug);
-    if (cached) {
-      setInspectDetail(cached);
-      return;
+      const cached = detailCacheRef.current.get(skill.slug);
+      if (cached) {
+        setInspectDetail(cached);
+        setLoadingDetail(false);
+        return;
+      }
+
+      const meta = SKILLS_INDEX.skills[skill.slug];
+      if (!meta) return;
+
+      setInspectDetail(null);
+      setLoadingDetail(true);
+      try {
+        const res = await fetch(resolveAssetUrl(meta.detailUrl));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as SkillDetailPayload;
+        detailCacheRef.current.set(skill.slug, data);
+        if (latestRequestSlugRef.current === skill.slug) {
+          setInspectDetail(data);
+        }
+      } catch {
+        if (latestRequestSlugRef.current === skill.slug) {
+          onNotify(`Không tải được cây tệp của ${skill.slug}`);
+        }
+      } finally {
+        if (latestRequestSlugRef.current === skill.slug) {
+          setLoadingDetail(false);
+        }
+      }
+    },
+    [onNotify]
+  );
+
+  // Q2 / F-06 / ENG-F03: Allow Command Palette to open Skill Explorer directly
+  useEffect(() => {
+    if (!requestedSkillSlug) return;
+    const targetSkill = skills.find((s) => s.slug === requestedSkillSlug);
+    if (targetSkill) {
+      void openSkillExplorer(targetSkill, 'SKILL.md');
     }
-
-    const meta = SKILLS_INDEX.skills[skill.slug];
-    if (!meta) return;
-
-    setInspectDetail(null);
-    setLoadingDetail(true);
-    try {
-      const res = await fetch(meta.detailUrl);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as SkillDetailPayload;
-      detailCacheRef.current.set(skill.slug, data);
-      setInspectDetail(data);
-    } catch {
-      onNotify(`Không tải được cây tệp của ${skill.slug}`);
-    } finally {
-      setLoadingDetail(false);
-    }
-  };
+    onRequestedSkillHandled?.();
+  }, [requestedSkillSlug, skills, openSkillExplorer, onRequestedSkillHandled]);
 
   const copyText = async (text: string, id: string, label: string) => {
     try {
@@ -180,7 +204,7 @@ export function SkillsVaultSection({
   const handleDownloadOne = (skill: SkillCatalogItem) => {
     const meta = SKILLS_INDEX.skills[skill.slug];
     if (!meta) return;
-    triggerFileUrlDownload(meta.zipUrl, `${skill.slug}.zip`);
+    triggerFileUrlDownload(resolveAssetUrl(meta.zipUrl), `${skill.slug}.zip`);
     onNotify(
       `Đang tải ${skill.slug}.zip (${meta.fileCount} tệp · ${formatBytes(meta.zipBytes)})`
     );
@@ -188,7 +212,7 @@ export function SkillsVaultSection({
 
   const handleDownloadAll = () => {
     triggerFileUrlDownload(
-      SKILLS_INDEX.allZipUrl,
+      resolveAssetUrl(SKILLS_INDEX.allZipUrl),
       `promptatlas-all-${SKILLS_INDEX.totalSkills}-skills-vi.zip`
     );
     onNotify(

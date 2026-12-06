@@ -28,12 +28,12 @@ export function PlaygroundModal({
   onCopied,
 }: PlaygroundModalProps) {
   const initialValues = useMemo(() => {
-    const map: Record<string, string> = {};
+    const map = Object.create(null) as Record<string, string>;
     for (const v of prompt.variables) {
       map[v.key] = v.defaultValue;
     }
     for (const key of extractVariableKeys(prompt.content)) {
-      if (!(key in map)) {
+      if (!Object.prototype.hasOwnProperty.call(map, key)) {
         map[key] = '';
       }
     }
@@ -184,13 +184,23 @@ export function PlaygroundModal({
                     <textarea
                       id={`var-${v.key}`}
                       rows={2}
-                      value={values[v.key] ?? ''}
-                      onChange={(e) =>
-                        setValues((prev) => ({
-                          ...prev,
-                          [v.key]: e.target.value,
-                        }))
+                      value={
+                        Object.prototype.hasOwnProperty.call(values, v.key)
+                          ? values[v.key]
+                          : ''
                       }
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        setValues((prev) => {
+                          const next = Object.create(null) as Record<
+                            string,
+                            string
+                          >;
+                          Object.assign(next, prev);
+                          next[v.key] = nextVal;
+                          return next;
+                        });
+                      }}
                       placeholder={v.placeholder}
                       className="w-full resize-none rounded-xl border border-white/10 bg-[#06070C] px-3.5 py-2.5 text-xs leading-relaxed text-[#F4F2EC] placeholder:text-slate-600 focus:border-amber-400/50 focus:outline-none"
                     />

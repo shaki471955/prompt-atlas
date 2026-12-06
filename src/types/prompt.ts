@@ -112,3 +112,36 @@ export interface SkillCatalogItem {
   localPath: string;
   skillMarkdown: string;
 }
+
+export interface PromptCollection {
+  id: string;
+  name: string;
+  promptIds: string[];
+  createdAt: string;
+}
+
+export type ExportScope = 'all' | 'filtered' | 'saved';
+
+export type ExportFormat = 'json' | 'md';
+
+export interface PromptExportEnvelope {
+  schemaVersion: 1;
+  exportedAt: string;
+  scope: ExportScope;
+  promptsCount: number;
+  prompts: PromptItem[];
+}
+
+export interface ImportValidationResult {
+  validPrompts: PromptItem[];
+  addedCount: number;
+  skippedDuplicateCount: number;
+  invalidCount: number;
+  errors: string[];
+  fatalError?: string;
+}
+
+export type CommandPaletteItem =
+  | { kind: 'prompt'; id: string; prompt: PromptItem; score: number }
+  | { kind: 'skill'; id: string; skill: SkillCatalogItem; score: number };
+

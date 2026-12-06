@@ -60,11 +60,14 @@ export function ComposeModal({ onClose, onPublish }: ComposeModalProps) {
       return;
     }
 
-    const tags = tagsRaw
-      .split(',')
-      .map((t) => t.trim().toLowerCase().replace(/^#/, ''))
-      .filter(Boolean)
-      .slice(0, 6);
+    const tags = Array.from(
+      new Set(
+        tagsRaw
+          .split(',')
+          .map((t) => t.trim().toLowerCase().replace(/^#+/, '').trim())
+          .filter(Boolean)
+      )
+    ).slice(0, 6);
 
     const newPrompt: PromptItem = {
       id: `custom-${Date.now()}`,
