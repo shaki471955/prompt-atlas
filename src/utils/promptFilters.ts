@@ -35,6 +35,18 @@ export function normalizeTag(raw: string): string {
   return raw.trim().toLowerCase().replace(/^#+/, '').trim();
 }
 
+function matchesSearchQuery(prompt: PromptItem, query: string): boolean {
+  return (
+    prompt.title.toLowerCase().includes(query) ||
+    prompt.summary.toLowerCase().includes(query) ||
+    prompt.content.toLowerCase().includes(query) ||
+    prompt.author.toLowerCase().includes(query) ||
+    prompt.category.toLowerCase().includes(query) ||
+    prompt.model.toLowerCase().includes(query) ||
+    prompt.tags.some((tag) => normalizeTag(tag).includes(query))
+  );
+}
+
 export function toggleTag(
   selectedTags: readonly string[],
   rawTag: string
@@ -98,16 +110,7 @@ export function filterAndSortPrompts(
       if (!matchesAllTags) return false;
     }
 
-    if (!query) return true;
-    return (
-      p.title.toLowerCase().includes(query) ||
-      p.summary.toLowerCase().includes(query) ||
-      p.content.toLowerCase().includes(query) ||
-      p.author.toLowerCase().includes(query) ||
-      p.category.toLowerCase().includes(query) ||
-      p.model.toLowerCase().includes(query) ||
-      p.tags.some((t) => normalizeTag(t).includes(query))
-    );
+    return !query || matchesSearchQuery(p, query);
   });
 
   return [...filtered].sort((a, b) => {

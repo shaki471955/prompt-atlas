@@ -154,6 +154,55 @@ describe('promptFilters (TC-FLT-01..04)', () => {
     expect(SAMPLE_PROMPTS.map((p) => p.id)).toEqual(snapshot.map((p) => p.id));
   });
 
+  it('TC-FLT-05: search matches ordinary title text', () => {
+    const result = filterAndSortPrompts(
+      SAMPLE_PROMPTS,
+      { ...DEFAULT_FILTER_STATE, searchQuery: 'terraform' },
+      [],
+      SAMPLE_COLLECTIONS
+    );
+    expect(result.map((p) => p.id)).toEqual(['p1']);
+  });
+
+  it('TC-FLT-06: empty and whitespace-only queries do not filter prompts', () => {
+    for (const searchQuery of ['', '   ']) {
+      const result = filterAndSortPrompts(
+        SAMPLE_PROMPTS,
+        { ...DEFAULT_FILTER_STATE, searchQuery },
+        [],
+        SAMPLE_COLLECTIONS
+      );
+      expect(result.map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
+    }
+  });
+
+  it('TC-FLT-07: search matches case-insensitively', () => {
+    const result = filterAndSortPrompts(
+      SAMPLE_PROMPTS,
+      { ...DEFAULT_FILTER_STATE, searchQuery: 'tErRaFoRm' },
+      [],
+      SAMPLE_COLLECTIONS
+    );
+    expect(result.map((p) => p.id)).toEqual(['p1']);
+  });
+
+  it('TC-FLT-08: trims query edges without normalizing internal whitespace', () => {
+    const trimmed = filterAndSortPrompts(
+      SAMPLE_PROMPTS,
+      { ...DEFAULT_FILTER_STATE, searchQuery: '  data mart  ' },
+      [],
+      SAMPLE_COLLECTIONS
+    );
+    const internalWhitespace = filterAndSortPrompts(
+      SAMPLE_PROMPTS,
+      { ...DEFAULT_FILTER_STATE, searchQuery: 'data  mart' },
+      [],
+      SAMPLE_COLLECTIONS
+    );
+    expect(trimmed.map((p) => p.id)).toEqual(['p2']);
+    expect(internalWhitespace).toEqual([]);
+  });
+
   it('TC-FLT-04: computes dynamic top suggested tags sorted by frequency then alphabetically', () => {
     const top = getTopSuggestedTags(SAMPLE_PROMPTS, 3);
     expect(top).toEqual([
