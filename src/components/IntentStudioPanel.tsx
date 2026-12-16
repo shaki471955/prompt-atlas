@@ -58,7 +58,7 @@ export function IntentStudioPanel({
   onOpenPlaygroundWithDraft,
   onCopyCompiled,
 }: IntentStudioPanelProps) {
-  const [isExpanded, setIsExpanded] = useState(true);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [rawRequest, setRawRequest] = useState('');
   const [targetModel, setTargetModel] = useState<TargetModel>('Universal');
   const [showPreview, setShowPreview] = useState(false);
@@ -123,30 +123,37 @@ export function IntentStudioPanel({
     triggerCopiedBadge(`match:${prompt.id}`);
   };
 
+  const handleRequestInputChange = (nextValue: string) => {
+    setRawRequest(nextValue);
+    if (nextValue.trim().length > 0) {
+      setIsExpanded(true);
+    }
+  };
+
   return (
     <section
       aria-label="Intent Compiler Studio"
-      className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8"
+      className="mx-auto max-w-7xl px-4 pb-4 sm:px-6 lg:px-8"
     >
       <div className="glass-panel relative overflow-hidden rounded-2xl border border-amber-400/25 bg-[#0A0E18]/88">
         <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-amber-400/10 blur-3xl" />
 
         {/* Header Toggle Row */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-2.5 sm:px-5">
           <div className="flex items-center gap-2.5">
             <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-400/15 text-amber-300">
               <Wand2 className="h-3.5 w-3.5" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-sm font-bold text-[#F4F2EC] sm:text-base">
+                <h2 className="font-display text-sm font-bold text-[#F4F2EC]">
                   Intent Compiler · Hiểu ngôn ngữ tự nhiên &amp; Sửa lỗi gõ
                 </h2>
                 <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2 py-0.5 font-mono-code text-[10px] text-cyan-200">
                   Messy-Input Ready
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">
+              <p className="hidden text-[11px] text-slate-400 sm:block">
                 Gõ nhu cầu sơ sài, không dấu hoặc sai chính tả — tự định tuyến phương pháp, chọn mẫu chuẩn &amp; biên dịch theo mô hình AI.
               </p>
             </div>
@@ -158,7 +165,7 @@ export function IntentStudioPanel({
             aria-expanded={isExpanded}
             className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-white/25 hover:text-white"
           >
-            <span>{isExpanded ? 'Thu gọn' : 'Mở Studio'}</span>
+            <span>{isExpanded ? 'Thu gọn' : 'Mở rộng'}</span>
             {isExpanded ? (
               <ChevronUp className="h-3.5 w-3.5" />
             ) : (
@@ -166,6 +173,37 @@ export function IntentStudioPanel({
             )}
           </button>
         </div>
+
+        {/* Sleek Compact Bar when Idle */}
+        {!isExpanded && (
+          <div className="flex flex-col gap-2.5 px-4 py-2.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="relative flex-1">
+              <input
+                type="text"
+                value={rawRequest}
+                onChange={(e) => handleRequestInputChange(e.target.value)}
+                placeholder="Gõ nhanh nhu cầu thô (vd: code react lag, ban hang shopee, hop dong thue nha)..."
+                aria-label="Nhập nhanh yêu cầu tự nhiên vào Intent Compiler"
+                className="w-full rounded-xl border border-white/10 bg-[#06080F]/95 px-3 py-1.5 text-xs text-[#F4F2EC] placeholder:text-slate-500 focus:border-amber-400/50 focus:outline-none"
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-mono-code text-[10px] uppercase tracking-wider text-slate-500">
+                Mẫu nhanh:
+              </span>
+              {SAMPLE_REQUESTS.slice(0, 3).map((sample) => (
+                <button
+                  key={sample}
+                  type="button"
+                  onClick={() => handleRequestInputChange(sample)}
+                  className="rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1 text-[11px] text-slate-300 transition-colors hover:border-amber-400/40 hover:bg-amber-400/10 hover:text-amber-100"
+                >
+                  &ldquo;{sample}&rdquo;
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {isExpanded && (
           <div className="space-y-4 p-4 sm:p-5">
@@ -205,7 +243,7 @@ export function IntentStudioPanel({
                     <button
                       key={sample}
                       type="button"
-                      onClick={() => setRawRequest(sample)}
+                      onClick={() => handleRequestInputChange(sample)}
                       className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-slate-300 transition-colors hover:border-amber-400/40 hover:bg-amber-400/10 hover:text-amber-100"
                     >
                       &ldquo;{sample}&rdquo;
