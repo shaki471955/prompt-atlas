@@ -61,6 +61,15 @@ export default defineConfig({
           if (id.includes('/src/data/packs/graphicDesignPack')) {
             return 'pack-graphic-design';
           }
+          if (id.includes('/src/data/packs/gameAssetAiFreePack')) {
+            return 'pack-game-ai-free';
+          }
+          if (id.includes('/src/data/packs/gameVibesStylesPack')) {
+            return 'pack-game-vibes';
+          }
+          if (id.includes('/src/data/packs/gameVfxAnimCharPack')) {
+            return 'pack-game-vfx-anim';
+          }
           if (
             id.includes('/src/data/promptsPart1') ||
             id.includes('/src/data/promptsPart2') ||

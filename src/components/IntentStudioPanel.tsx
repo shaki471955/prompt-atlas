@@ -32,10 +32,10 @@ interface IntentStudioPanelProps {
 }
 
 const SAMPLE_REQUESTS = [
+  'lam boss va skill lua giong diablo 4 poe2 bang blender free',
+  've nhan vat 2.5d line boil giong dont starve trong godot krita',
+  'dung asset 3d hunyuan3d ve blender retopo va anim chem kiem',
   'code react lag qua khong biet sua sao',
-  'viet lai bai blog do bi mui ai',
-  'sep bat lam slide goi von gap',
-  'ghi chu hop roi ram thanh ke hoach hanh dong',
 ];
 
 const TARGET_MODELS: TargetModel[] = [

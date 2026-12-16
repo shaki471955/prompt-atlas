@@ -76,7 +76,7 @@ export function HeroStage({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Tìm prompt theo kỹ năng, mô hình, từ khóa (vd: glsl, sql, prd, refactor)..."
+                placeholder="Tìm prompt theo lĩnh vực, vibe, công cụ (vd: diablo 4, poe2, dst, blender, skill vfx, logo)..."
                 className="w-full bg-transparent px-3 py-2.5 text-sm text-[#F4F2EC] placeholder:text-slate-500 focus:outline-none"
               />
               {searchQuery ? (
