@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import { motion } from 'framer-motion';
 import {
   ArrowUp,
@@ -49,7 +49,7 @@ const CATEGORY_DOT: Record<PromptCategory, string> = {
   'Learning & Career': 'bg-rose-400 shadow-[0_0_8px_#FB7185]',
 };
 
-export function PromptCard({
+export const PromptCard = memo(function PromptCard({
   prompt,
   upvoted,
   bookmarked,
@@ -449,4 +449,4 @@ export function PromptCard({
       </div>
     </motion.article>
   );
-}
+});

@@ -139,4 +139,50 @@ describe('intentMatcher (Vietnamese diacritics, typo tolerance & messy-input rou
     );
     expect(res.matches).toEqual([]);
   });
+
+  it('routes v3.0 e-commerce, systems, BI/RAG, admin, study and wellness queries accurately across 510 prompts', () => {
+    const cases: Array<{ query: string; expectedIds: string[] }> = [
+      {
+        query: 'tinh gia ban shopee tru phi san lo lai',
+        expectedIds: ['marketplace-unit-margin-fee-calculator', 'shopee-tiktok-seo-product-listing'],
+      },
+      {
+        query: 'rust tokio async deadlock worker pool',
+        expectedIds: ['rust-tokio-async-concurrency-architect', 'go-worker-pool-graceful-shutdown'],
+      },
+      {
+        query: 'toi uu dax power bi cham ga4 tracking',
+        expectedIds: ['powerbi-dax-measure-optimizer', 'ga4-gtm-event-tracking-plan'],
+      },
+      {
+        query: 'xay dung langgraph multi agent voi hybrid rag rerank',
+        expectedIds: ['langgraph-stateful-multiagent-orchestrator', 'hybrid-rag-bm25-rerank-pipeline'],
+      },
+      {
+        query: 'soan cong van va ra soat hop dong thue nha mat bang',
+        expectedIds: ['vietnamese-formal-official-dispatch', 'lease-rental-contract-check', 'commercial-lease-negotiation-checklist'],
+      },
+      {
+        query: 'luyen viet ielts task 2 va tieng nhat jlpt keigo',
+        expectedIds: ['ielts-writing-task2-band-coach', 'japanese-jlpt-keigo-workplace-tutor'],
+      },
+      {
+        query: 'ke hoach tra no snowball vay mua nha',
+        expectedIds: ['personal-debt-snowball-avalanche-plan', 'home-buying-mortgage-readiness-audit'],
+      },
+      {
+        query: 'len thuc don com nha meal prep va sua thoi quen kho ngu mat ngu',
+        expectedIds: ['vietnamese-balanced-meal-prep-week', 'sleep-hygiene-circadian-reset-plan'],
+      },
+    ];
+
+    for (const tc of cases) {
+      const result = matchNaturalLanguageIntent(tc.query, SEED_PROMPTS);
+      expect(result.matches.length).toBeGreaterThan(0);
+      expect(
+        result.matches.some((m) => tc.expectedIds.includes(m.prompt.id)),
+        `Query "${tc.query}" did not surface any of [${tc.expectedIds.join(', ')}]; got [${result.matches.map((m) => m.prompt.id).join(', ')}]`
+      ).toBe(true);
+    }
+  });
 });

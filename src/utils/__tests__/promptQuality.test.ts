@@ -138,13 +138,23 @@ Tự kiểm định checklist các trường hợp biên (edge cases) trước k
     expect(report.unusedDeclaredVariables).toEqual(['unused_var']);
   });
 
-  it('verifies Batch 2 quality gates across the full 150-prompt SEED_PROMPTS library', () => {
+  it('verifies v3.0 quality gates across the full 510-prompt SEED_PROMPTS library', () => {
     const summary = benchmarkPromptLibrary(SEED_PROMPTS);
 
-    expect(summary.totalPrompts).toBe(150);
+    expect(summary.totalPrompts).toBe(510);
+    expect(summary.averageScore).toBeGreaterThanOrEqual(92);
     expect(summary.frameworkCoveragePct).toBe(100);
     expect(summary.variableParityPct).toBe(100);
-    expect(summary.averageScore).toBeGreaterThanOrEqual(84);
+
+    const packReports = summary.reports.slice(150);
+    expect(packReports).toHaveLength(360);
+    for (const report of packReports) {
+      expect(
+        report.totalScore,
+        `Pack prompt "${report.promptId}" scored ${report.totalScore}/100 (< 90 Grade S)`
+      ).toBeGreaterThanOrEqual(90);
+      expect(report.grade).toBe('S');
+    }
 
     // Every prompt in PROMPTS_PART_5..9 must be Grade S (>= 88)
     for (const p of [

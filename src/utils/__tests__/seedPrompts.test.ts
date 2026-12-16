@@ -40,25 +40,59 @@ const PROTOTYPE_KEYS = new Set([
 ]);
 
 describe('seedPrompts & PROMPTS_PART_1..9 integrity (TC-SEED-01..04)', () => {
-  it('TC-SEED-01: expands seed library across Parts 1..9 to 150 unique curated prompts', () => {
+  it('TC-SEED-01: expands seed library across Parts 1..9 and 8 domain packs to 510 unique curated prompts', () => {
+    expect(PROMPTS_PART_1.length).toBe(14);
+    expect(PROMPTS_PART_2.length).toBe(16);
+    expect(PROMPTS_PART_3.length).toBe(24);
     expect(PROMPTS_PART_4.length).toBe(20);
     expect(PROMPTS_PART_5.length).toBe(12);
     expect(PROMPTS_PART_6.length).toBe(16);
     expect(PROMPTS_PART_7.length).toBe(16);
     expect(PROMPTS_PART_8.length).toBe(16);
     expect(PROMPTS_PART_9.length).toBe(16);
-    expect(SEED_PROMPTS.length).toBe(
-      PROMPTS_PART_1.length +
-        PROMPTS_PART_2.length +
-        PROMPTS_PART_3.length +
-        PROMPTS_PART_4.length +
-        PROMPTS_PART_5.length +
-        PROMPTS_PART_6.length +
-        PROMPTS_PART_7.length +
-        PROMPTS_PART_8.length +
-        PROMPTS_PART_9.length
-    );
-    expect(SEED_PROMPTS.length).toBe(150);
+    expect(SEED_PROMPTS.length).toBe(510);
+
+    const categoryCounts = new Map<string, number>();
+    const modelCounts = new Map<string, number>();
+    for (const prompt of SEED_PROMPTS) {
+      categoryCounts.set(prompt.category, (categoryCounts.get(prompt.category) ?? 0) + 1);
+      modelCounts.set(prompt.model, (modelCounts.get(prompt.model) ?? 0) + 1);
+    }
+    expect(categoryCounts.size).toBe(8);
+    for (const [cat, count] of categoryCounts.entries()) {
+      expect(count, `Category "${cat}" below 60`).toBeGreaterThanOrEqual(60);
+    }
+    expect(modelCounts.size).toBe(5);
+    for (const [model, count] of modelCounts.entries()) {
+      expect(count, `Model "${model}" below 95`).toBeGreaterThanOrEqual(95);
+    }
+
+    const titles = SEED_PROMPTS.map((p) => p.title);
+    const contents = SEED_PROMPTS.map((p) => p.content);
+    expect(new Set(titles).size).toBe(510);
+    expect(new Set(contents).size).toBe(510);
+
+    const refDisclaimerIds = [
+      'pii-redaction-privacy-gateway-agent',
+      'fair-ats-resume-screening-rubric',
+      'lease-rental-contract-check',
+      'consumer-refund-complaint-letter',
+      'car-purchase-tco-comparison-sheet',
+      'insurance-policy-comparison-sheet',
+      'personal-debt-snowball-avalanche-plan',
+      'home-buying-mortgage-readiness-audit',
+      'family-zero-based-budget-coach',
+      'emergency-fund-6month-builder',
+      'sleep-hygiene-circadian-reset-plan',
+      'desk-ergonomics-stretch-microbreak',
+      'vietnamese-balanced-meal-prep-week',
+    ];
+    for (const id of refDisclaimerIds) {
+      const item = SEED_PROMPTS.find((p) => p.id === id);
+      expect(item, `Missing disclaimer prompt ${id}`).toBeDefined();
+      expect(item!.content.toLowerCase()).toContain('chỉ mang tính tham khảo');
+      expect(item!.content.toLowerCase()).toContain('không thay thế tư vấn');
+    }
 
     const ids = SEED_PROMPTS.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -140,14 +174,7 @@ describe('seedPrompts & PROMPTS_PART_1..9 integrity (TC-SEED-01..04)', () => {
     expect(fitnessLowered).toContain('chỉ mang tính tham khảo');
     expect(fitnessLowered).toContain('không thay thế tư vấn y tế/chuyên môn');
 
-    for (const prompt of [
-      ...PROMPTS_PART_4,
-      ...PROMPTS_PART_5,
-      ...PROMPTS_PART_6,
-      ...PROMPTS_PART_7,
-      ...PROMPTS_PART_8,
-      ...PROMPTS_PART_9,
-    ]) {
+    for (const prompt of SEED_PROMPTS.slice(30)) {
       expect(prompt.tags.length).toBeGreaterThanOrEqual(2);
       expect(prompt.tags.length).toBeLessThanOrEqual(5);
       expect(new Set(prompt.tags).size).toBe(prompt.tags.length);
