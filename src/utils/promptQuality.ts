@@ -328,7 +328,14 @@ function scoreVerification(content: string): QualityDimensionScore {
   };
 }
 
+const qualityReportCache = new WeakMap<PromptItem, PromptQualityReport>();
+
 export function evaluatePromptQuality(prompt: PromptItem): PromptQualityReport {
+  const cached = qualityReportCache.get(prompt);
+  if (cached) {
+    return cached;
+  }
+
   const role = scoreRole(prompt.content);
   const structure = scoreStructure(prompt.content);
   const vars = scoreVariables(prompt);
@@ -360,7 +367,7 @@ export function evaluatePromptQuality(prompt: PromptItem): PromptQualityReport {
     .filter((d) => !d.passed)
     .map((d) => `${d.label} (${d.score}/${d.maxScore}): ${d.feedback}`);
 
-  return {
+  const report: PromptQualityReport = {
     promptId: prompt.id,
     totalScore,
     maxScore: 100,
@@ -372,6 +379,9 @@ export function evaluatePromptQuality(prompt: PromptItem): PromptQualityReport {
     undeclaredVariables: vars.undeclared,
     unusedDeclaredVariables: vars.unusedDeclared,
   };
+
+  qualityReportCache.set(prompt, report);
+  return report;
 }
 
 export function benchmarkPromptLibrary(

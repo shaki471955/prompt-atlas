@@ -28,6 +28,30 @@ export default defineConfig({
           if (id.includes('node_modules/framer-motion/')) return 'motion';
           if (id.includes('node_modules/lucide-react/')) return 'lucide';
           if (id.includes('node_modules/jszip/')) return 'jszip';
+          if (id.includes('/src/data/packs/engineeringPack')) {
+            return 'pack-engineering';
+          }
+          if (id.includes('/src/data/packs/graphicsPack')) {
+            return 'pack-graphics';
+          }
+          if (id.includes('/src/data/packs/productBusinessPack')) {
+            return 'pack-product';
+          }
+          if (id.includes('/src/data/packs/writingContentPack')) {
+            return 'pack-writing';
+          }
+          if (id.includes('/src/data/packs/researchDataPack')) {
+            return 'pack-research';
+          }
+          if (id.includes('/src/data/packs/aiAgentsPack')) {
+            return 'pack-ai-agents';
+          }
+          if (id.includes('/src/data/packs/officeSlidesPack')) {
+            return 'pack-office';
+          }
+          if (id.includes('/src/data/packs/learningCareerPack')) {
+            return 'pack-learning';
+          }
           if (
             id.includes('/src/data/promptsPart1') ||
             id.includes('/src/data/promptsPart2') ||
@@ -38,6 +62,7 @@ export default defineConfig({
           }
           if (
             id.includes('/src/data/promptsPart') ||
+            id.includes('/src/data/packs/packBuilder') ||
             id.includes('/src/data/seedPrompts')
           ) {
             return 'prompts-extended';

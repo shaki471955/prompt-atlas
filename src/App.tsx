@@ -28,6 +28,7 @@ import {
   loadGraphicsMode,
   loadInitialPrompts,
   loadStringArray,
+  saveCompactPromptState,
   saveJsonSafe,
 } from './utils/storageMigration';
 import {
@@ -86,6 +87,8 @@ const ALL_MODELS: ('All' | TargetModel)[] = [
   'DeepSeek',
 ];
 
+const PAGE_SIZE = 24;
+
 function getBrowserStorage(): Storage | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -124,6 +127,7 @@ export function App() {
   const [onlySaved, setOnlySaved] = useState(false);
   const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
 
   const [playgroundState, setPlaygroundState] = useState<PlaygroundState | null>(null);
   const [isComposeOpen, setIsComposeOpen] = useState(false);
@@ -170,7 +174,19 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const res = saveJsonSafe(getBrowserStorage(), STORAGE_KEYS.prompts, prompts);
+    setVisibleCount(PAGE_SIZE);
+  }, [
+    searchQuery,
+    activeCategory,
+    activeModel,
+    sortBy,
+    onlySaved,
+    activeCollectionId,
+    selectedTags,
+  ]);
+
+  useEffect(() => {
+    const res = saveCompactPromptState(getBrowserStorage(), prompts, SEED_PROMPTS);
     if (!res.ok) {
       showToast(`Không thể lưu kho prompt: ${res.error}`, {
         variant: 'error',
@@ -479,6 +495,19 @@ export function App() {
     [prompts]
   );
 
+  const categoryCounts = useMemo(() => {
+    const counts: Partial<Record<PromptCategory, number>> = {};
+    for (const p of prompts) {
+      counts[p.category] = (counts[p.category] ?? 0) + 1;
+    }
+    return counts;
+  }, [prompts]);
+
+  const visiblePrompts = useMemo(
+    () => filteredPrompts.slice(0, visibleCount),
+    [filteredPrompts, visibleCount]
+  );
+
   return (
     <div className="relative min-h-screen text-[#F4F2EC]">
       {/* Layer 0 + 1: Real-time Three.js WebGL GLSL Backdrop */}
@@ -593,7 +622,9 @@ export function App() {
                               : 'bg-white/[0.03] text-slate-400 hover:bg-white/[0.07] hover:text-slate-100'
                           }`}
                         >
-                          {cat === 'All' ? 'Tất cả (8 lĩnh vực)' : cat}
+                          {cat === 'All'
+                            ? `Tất cả (8 lĩnh vực · ${prompts.length})`
+                            : `${cat} · ${categoryCounts[cat] ?? 0}`}
                         </button>
                       );
                     })}
@@ -683,31 +714,90 @@ export function App() {
                     </button>
                   </div>
                 ) : (
-                  <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                    <AnimatePresence mode="popLayout">
-                      {filteredPrompts.map((prompt) => (
-                        <PromptCard
-                          key={prompt.id}
-                          prompt={prompt}
-                          upvoted={upvotedIds.includes(prompt.id)}
-                          bookmarked={bookmarkedIds.includes(prompt.id)}
-                          onUpvote={handleUpvote}
-                          onBookmark={handleBookmark}
-                          onCopy={handleCopyPrompt}
-                          onOpenPlayground={handleOpenPlayground}
-                          selectedTags={selectedTags}
-                          onToggleTag={handleToggleTag}
-                          collections={collections}
-                          promptCollectionIds={getPromptCollectionIds(
-                            collections,
-                            prompt.id
+                  <>
+                    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                      <AnimatePresence mode="popLayout">
+                        {visiblePrompts.map((prompt) => (
+                          <PromptCard
+                            key={prompt.id}
+                            prompt={prompt}
+                            upvoted={upvotedIds.includes(prompt.id)}
+                            bookmarked={bookmarkedIds.includes(prompt.id)}
+                            onUpvote={handleUpvote}
+                            onBookmark={handleBookmark}
+                            onCopy={handleCopyPrompt}
+                            onOpenPlayground={handleOpenPlayground}
+                            selectedTags={selectedTags}
+                            onToggleTag={handleToggleTag}
+                            collections={collections}
+                            promptCollectionIds={getPromptCollectionIds(
+                              collections,
+                              prompt.id
+                            )}
+                            onTogglePromptCollection={handleTogglePromptCollection}
+                            onCreateCollectionQuick={handleCreateCollectionQuick}
+                          />
+                        ))}
+                      </AnimatePresence>
+                    </div>
+                    {filteredPrompts.length > visiblePrompts.length && (
+                      <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-amber-400/20 bg-[#111216]/90 px-5 py-4 backdrop-blur-md sm:flex-row">
+                        <p className="font-mono text-xs text-zinc-300">
+                          Đang hiển thị{' '}
+                          <span className="font-semibold text-amber-300">
+                            {visiblePrompts.length}
+                          </span>{' '}
+                          /{' '}
+                          <span className="font-semibold text-zinc-100">
+                            {filteredPrompts.length}
+                          </span>{' '}
+                          mẫu
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setVisibleCount((prev) =>
+                                Math.min(prev + PAGE_SIZE, filteredPrompts.length)
+                              )
+                            }
+                            className="cursor-pointer rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-2 text-xs font-semibold text-amber-200 transition hover:border-amber-300/70 hover:bg-amber-400/25"
+                          >
+                            Tải thêm +24 mẫu
+                          </button>
+                          {filteredPrompts.length - visiblePrompts.length >
+                            PAGE_SIZE && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setVisibleCount((prev) =>
+                                  Math.min(
+                                    prev + PAGE_SIZE * 3,
+                                    filteredPrompts.length
+                                  )
+                                )
+                              }
+                              className="cursor-pointer rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-zinc-200 transition hover:border-white/30 hover:bg-white/10"
+                            >
+                              +72 mẫu
+                            </button>
                           )}
-                          onTogglePromptCollection={handleTogglePromptCollection}
-                          onCreateCollectionQuick={handleCreateCollectionQuick}
-                        />
-                      ))}
-                    </AnimatePresence>
-                  </div>
+                          {filteredPrompts.length - visiblePrompts.length <=
+                            120 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setVisibleCount(filteredPrompts.length)
+                              }
+                              className="cursor-pointer rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-zinc-300 transition hover:border-amber-400/40 hover:text-amber-200"
+                            >
+                              Hiện tất cả
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
               </section>
             </>

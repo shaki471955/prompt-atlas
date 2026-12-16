@@ -1,11 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import type { PromptItem } from '../../types/prompt';
+import { SEED_PROMPTS } from '../../data/seedPrompts';
 import {
   STORAGE_KEYS,
   loadCollections,
   loadGraphicsMode,
   loadInitialPrompts,
   loadStringArray,
+  saveCompactPromptState,
   saveJsonSafe,
   type StorageLike,
 } from '../storageMigration';
@@ -58,13 +60,13 @@ const SEEDS: PromptItem[] = [
 ];
 
 describe('storageMigration', () => {
-  it('TC-MIG-01: returns existing valid promptatlas_prompts_v6 without overwriting', () => {
+  it('TC-MIG-01: returns existing valid promptatlas_prompts_v7 without overwriting', () => {
     const storage = new MemoryStorage();
-    const v6Prompts = [
-      makePrompt({ id: 'custom-v6', title: 'My V6 Custom' }),
+    const v7Prompts = [
+      makePrompt({ id: 'custom-v7', title: 'My V7 Custom' }),
       makePrompt({ id: 'seed-1', title: 'Seed 1 Modified Votes', votes: 999 }),
     ];
-    storage.setItem(STORAGE_KEYS.prompts, JSON.stringify(v6Prompts));
+    storage.setItem(STORAGE_KEYS.prompts, JSON.stringify(v7Prompts));
     storage.setItem(
       STORAGE_KEYS.legacyV5,
       JSON.stringify([makePrompt({ id: 'custom-v5', title: 'Ignored V5' })])
@@ -72,11 +74,11 @@ describe('storageMigration', () => {
 
     const loaded = loadInitialPrompts(storage, SEEDS);
     expect(loaded).toHaveLength(2);
-    expect(loaded[0].id).toBe('custom-v6');
+    expect(loaded[0].id).toBe('custom-v7');
     expect(loaded[1].votes).toBe(999);
   });
 
-  it('TC-MIG-02: migrates custom-* from v5 > v4 > v3 > v2 > v1 deduped by id and preserves legacy keys', () => {
+  it('TC-MIG-02: migrates custom-* from v6 > v5 > v4 > v3 > v2 > v1 deduped by id and preserves legacy keys', () => {
     const storage = new MemoryStorage();
     storage.setItem(
       STORAGE_KEYS.legacyV5,
@@ -242,5 +244,65 @@ describe('storageMigration', () => {
     expect(loaded.map((p) => p.id)).toEqual(['valid-optional-fields']);
     expect(loaded[0].framework).toBe('CRAFT');
     expect(loaded[0].featured).toBe(true);
+  });
+
+  it('TC-MIG-06: saveCompactPromptState persists only custom prompts + changed statOverrides under 20 KB at 510+ scale', () => {
+    const storage = new MemoryStorage();
+    const customPrompt = makePrompt({
+      id: 'custom-v7-compact',
+      title: 'Custom Compact Prompt',
+      votes: 42,
+      copies: 9,
+    });
+    const modifiedSeed: PromptItem = {
+      ...SEED_PROMPTS[0],
+      votes: SEED_PROMPTS[0].votes + 5,
+      copies: SEED_PROMPTS[0].copies + 2,
+    };
+    const allPrompts: PromptItem[] = [
+      customPrompt,
+      modifiedSeed,
+      ...SEED_PROMPTS.slice(1),
+    ];
+
+    const writeResult = saveCompactPromptState(storage, allPrompts, SEED_PROMPTS);
+    expect(writeResult.ok).toBe(true);
+
+    const rawSerialized = storage.getItem(STORAGE_KEYS.promptState);
+    expect(rawSerialized).not.toBeNull();
+    expect(rawSerialized!.length).toBeLessThan(20_000);
+
+    const hydrated = loadInitialPrompts(storage, SEED_PROMPTS);
+    expect(hydrated).toHaveLength(SEED_PROMPTS.length + 1);
+    expect(hydrated[0].id).toBe('custom-v7-compact');
+    expect(hydrated[1].id).toBe(SEED_PROMPTS[0].id);
+    expect(hydrated[1].votes).toBe(SEED_PROMPTS[0].votes + 5);
+    expect(hydrated[1].copies).toBe(SEED_PROMPTS[0].copies + 2);
+  });
+
+  it('TC-MIG-07: migrates custom-* from legacyV6 > v5 > v4 > v3 > v2 > v1 while preserving legacy keys', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      STORAGE_KEYS.legacyV6,
+      JSON.stringify([
+        makePrompt({ id: 'custom-from-v6', title: 'V6 Custom Priority' }),
+        SEED_PROMPTS[0],
+      ])
+    );
+    storage.setItem(
+      STORAGE_KEYS.legacyV5,
+      JSON.stringify([
+        makePrompt({ id: 'custom-from-v6', title: 'Stale Duplicate From V5' }),
+        makePrompt({ id: 'custom-from-v5', title: 'Unique From V5' }),
+      ])
+    );
+
+    const hydrated = loadInitialPrompts(storage, SEED_PROMPTS);
+    expect(hydrated).toHaveLength(SEED_PROMPTS.length + 2);
+    expect(hydrated[0].id).toBe('custom-from-v6');
+    expect(hydrated[0].title).toBe('V6 Custom Priority');
+    expect(hydrated[1].id).toBe('custom-from-v5');
+    expect(storage.has(STORAGE_KEYS.legacyV6)).toBe(true);
+    expect(storage.has(STORAGE_KEYS.legacyV5)).toBe(true);
   });
 });

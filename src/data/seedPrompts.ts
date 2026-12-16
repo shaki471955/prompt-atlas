@@ -7,6 +7,14 @@ import { PROMPTS_PART_6 } from './promptsPart6';
 import { PROMPTS_PART_7 } from './promptsPart7';
 import { PROMPTS_PART_8 } from './promptsPart8';
 import { PROMPTS_PART_9 } from './promptsPart9';
+import { ENGINEERING_PACK } from './packs/engineeringPack';
+import { GRAPHICS_PACK } from './packs/graphicsPack';
+import { PRODUCT_BUSINESS_PACK } from './packs/productBusinessPack';
+import { WRITING_CONTENT_PACK } from './packs/writingContentPack';
+import { RESEARCH_DATA_PACK } from './packs/researchDataPack';
+import { AI_AGENTS_PACK } from './packs/aiAgentsPack';
+import { OFFICE_SLIDES_PACK } from './packs/officeSlidesPack';
+import { LEARNING_CAREER_PACK } from './packs/learningCareerPack';
 import type { PromptItem } from '../types/prompt';
 
 export const SEED_PROMPTS: PromptItem[] = [
@@ -19,4 +27,12 @@ export const SEED_PROMPTS: PromptItem[] = [
   ...PROMPTS_PART_7,
   ...PROMPTS_PART_8,
   ...PROMPTS_PART_9,
+  ...ENGINEERING_PACK,
+  ...GRAPHICS_PACK,
+  ...PRODUCT_BUSINESS_PACK,
+  ...WRITING_CONTENT_PACK,
+  ...RESEARCH_DATA_PACK,
+  ...AI_AGENTS_PACK,
+  ...OFFICE_SLIDES_PACK,
+  ...LEARNING_CAREER_PACK,
 ];

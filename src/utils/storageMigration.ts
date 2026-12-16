@@ -8,7 +8,9 @@ import type {
 } from '../types/prompt';
 
 export const STORAGE_KEYS = {
-  prompts: 'promptatlas_prompts_v6',
+  promptState: 'promptatlas_prompt_state_v7',
+  prompts: 'promptatlas_prompts_v7',
+  legacyV6: 'promptatlas_prompts_v6',
   legacyV5: 'promptatlas_prompts_v5',
   legacyV4: 'promptatlas_prompts_v4',
   legacyV3: 'promptatlas_prompts_v3',
@@ -59,6 +61,8 @@ const VALID_GRAPHICS_MODES = new Set<GraphicsMode>([
   'lattice',
   'grid',
 ]);
+
+const PROTOTYPE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -168,20 +172,163 @@ function readPromptArray(
   return valid;
 }
 
+export interface PromptStatOverride {
+  votes: number;
+  copies: number;
+}
+
+export interface CompactPromptStateV7 {
+  version: 7;
+  customPrompts: PromptItem[];
+  statOverrides: Record<string, PromptStatOverride>;
+}
+
+function isValidStatOverride(val: unknown): val is PromptStatOverride {
+  if (!val || typeof val !== 'object') return false;
+  const rec = val as Record<string, unknown>;
+  return (
+    typeof rec.votes === 'number' &&
+    Number.isFinite(rec.votes) &&
+    rec.votes >= 0 &&
+    typeof rec.copies === 'number' &&
+    Number.isFinite(rec.copies) &&
+    rec.copies >= 0
+  );
+}
+
+function readCompactPromptState(
+  storage: StorageLike | null | undefined,
+  key: string
+): CompactPromptStateV7 | null {
+  const parsed = readRawJson(storage, key);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return null;
+  }
+
+  const record = parsed as Record<string, unknown>;
+  if (record.version !== 7 || !Array.isArray(record.customPrompts)) {
+    return null;
+  }
+
+  const customPrompts: PromptItem[] = [];
+  for (const entry of record.customPrompts) {
+    if (isStoredPromptItem(entry)) {
+      customPrompts.push(entry);
+    }
+  }
+
+  const statOverrides: Record<string, PromptStatOverride> = {};
+  if (
+    record.statOverrides &&
+    typeof record.statOverrides === 'object' &&
+    !Array.isArray(record.statOverrides)
+  ) {
+    for (const [id, override] of Object.entries(
+      record.statOverrides as Record<string, unknown>
+    )) {
+      if (id.length > 0 && !PROTOTYPE_KEYS.has(id) && isValidStatOverride(override)) {
+        statOverrides[id] = {
+          votes: Math.floor(override.votes),
+          copies: Math.floor(override.copies),
+        };
+      }
+    }
+  }
+
+  return {
+    version: 7,
+    customPrompts,
+    statOverrides,
+  };
+}
+
 /**
- * Loads initial prompts from promptatlas_prompts_v6 when valid & non-empty.
- * Otherwise migrates all valid custom-* prompts from v5 > v4 > v3 > v2 > v1 (deduped by id)
+ * Persists only user-created / imported non-seed prompts plus vote/copy deltas on seed prompts,
+ * keeping localStorage footprint < 20 KB even at 500+ prompts.
+ */
+export function saveCompactPromptState(
+  storage: StorageLike | null | undefined,
+  prompts: readonly PromptItem[],
+  seedPrompts: readonly PromptItem[]
+): StorageWriteResult {
+  const seedById = new Map(seedPrompts.map((seed) => [seed.id, seed]));
+  const customPrompts: PromptItem[] = [];
+  const statOverrides: Record<string, PromptStatOverride> = {};
+  const seenCustomIds = new Set<string>();
+
+  for (const item of prompts) {
+    const seed = seedById.get(item.id);
+    if (!seed) {
+      if (!seenCustomIds.has(item.id)) {
+        seenCustomIds.add(item.id);
+        customPrompts.push(item);
+      }
+      continue;
+    }
+
+    if (item.votes !== seed.votes || item.copies !== seed.copies) {
+      statOverrides[item.id] = {
+        votes: Math.max(0, Math.floor(item.votes)),
+        copies: Math.max(0, Math.floor(item.copies)),
+      };
+    }
+  }
+
+  const payload: CompactPromptStateV7 = {
+    version: 7,
+    customPrompts,
+    statOverrides,
+  };
+
+  return saveJsonSafe(storage, STORAGE_KEYS.promptState, payload);
+}
+
+/**
+ * Loads initial prompts from compact promptatlas_prompt_state_v7 when valid,
+ * or raw promptatlas_prompts_v7 when non-empty.
+ * Otherwise migrates all valid custom-* prompts from v6 > v5 > v4 > v3 > v2 > v1 (deduped by id)
  * and prepends them ahead of seedPrompts. Never deletes legacy keys so rollback is safe.
  */
 export function loadInitialPrompts(
   storage: StorageLike | null | undefined,
   seedPrompts: readonly PromptItem[]
 ): PromptItem[] {
-  const existingV6 = readPromptArray(storage, STORAGE_KEYS.prompts);
-  if (existingV6.length > 0) {
-    return existingV6;
+  const compactV7 = readCompactPromptState(storage, STORAGE_KEYS.promptState);
+  if (compactV7) {
+    const seen = new Set<string>();
+    const customList: PromptItem[] = [];
+    for (const item of compactV7.customPrompts) {
+      if (!seen.has(item.id)) {
+        seen.add(item.id);
+        customList.push(item);
+      }
+    }
+
+    const hydratedSeeds: PromptItem[] = [];
+    for (const seed of seedPrompts) {
+      if (seen.has(seed.id)) continue;
+      seen.add(seed.id);
+      const override = compactV7.statOverrides[seed.id];
+      if (override) {
+        hydratedSeeds.push({
+          ...seed,
+          votes: override.votes,
+          copies: override.copies,
+        });
+      } else {
+        hydratedSeeds.push(seed);
+      }
+    }
+
+    return [...customList, ...hydratedSeeds];
   }
 
+  const existingV7 = readPromptArray(storage, STORAGE_KEYS.prompts);
+  if (existingV7.length > 0) {
+    return existingV7;
+  }
+
+  const legacyV6 = readPromptArray(storage, STORAGE_KEYS.legacyV6);
   const legacyV5 = readPromptArray(storage, STORAGE_KEYS.legacyV5);
   const legacyV4 = readPromptArray(storage, STORAGE_KEYS.legacyV4);
   const legacyV3 = readPromptArray(storage, STORAGE_KEYS.legacyV3);
@@ -191,7 +338,14 @@ export function loadInitialPrompts(
   const seenCustom = new Set<string>();
   const customOnes: PromptItem[] = [];
 
-  for (const item of [...legacyV5, ...legacyV4, ...legacyV3, ...legacyV2, ...legacyV1]) {
+  for (const item of [
+    ...legacyV6,
+    ...legacyV5,
+    ...legacyV4,
+    ...legacyV3,
+    ...legacyV2,
+    ...legacyV1,
+  ]) {
     if (item.id.startsWith('custom-') && !seenCustom.has(item.id)) {
       seenCustom.add(item.id);
       customOnes.push(item);

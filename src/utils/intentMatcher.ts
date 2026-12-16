@@ -891,6 +891,336 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
       'phan bien',
     ],
   },
+  {
+    intentLabel: 'Ban Hang San TMDT Shopee / TikTok, Tinh Phi San, Livestream & Ton Kho',
+    categoryHint: 'Product & Business',
+    methodHint: 'Contribution Margin Fee Breakdown + AOV Bundling & SEO San',
+    boostTags: ['shopee', 'tiktok-shop', 'pricing', 'livestream', 'ecommerce', 'aov', 'inventory', 'customer-care'],
+    boostPromptIds: [
+      'shopee-tiktok-seo-product-listing',
+      'marketplace-unit-margin-fee-calculator',
+      'livestream-megasale-runbook-script',
+      'ecommerce-1star-review-recovery',
+      'flash-sale-voucher-bundle-architect',
+      'inventory-safety-stock-reorder-point',
+    ],
+    triggers: [
+      'shopee',
+      'tiktok shop',
+      'phi san',
+      'gia ban',
+      'livestream',
+      '1 sao',
+      'combo',
+      'voucher',
+      'hoan hang',
+      'koc',
+      'ton kho',
+      'an toan',
+      'tru phi san',
+      'tinh gia ban',
+    ],
+  },
+  {
+    intentLabel: 'Dong Tien SME 13 Tuan, Ban Hang B2B, Mat Bang F&B & PLG SaaS',
+    categoryHint: 'Product & Business',
+    methodHint: '13-Week Direct Cashflow + MEDDPICC & PLG Upgrade Triggers',
+    boostTags: ['cashflow', 'sme', 'b2b-sales', 'meddpicc', 'lease', 'menu-engineering', 'plg', 'dunning', 'incoterms'],
+    boostPromptIds: [
+      'sme-13week-cashflow-runway-model',
+      'commercial-lease-negotiation-checklist',
+      'meddpicc-enterprise-deal-mapping',
+      'restaurant-menu-engineering-matrix',
+      'plg-paywall-upgrade-triggers-design',
+    ],
+    triggers: [
+      'dong tien 13 tuan',
+      'cong no',
+      'mat bang',
+      'thue nha',
+      'menu f b',
+      'nhuong quyen',
+      'meddpicc',
+      'plg',
+      'dunning',
+      'incoterms',
+      'thue mat bang',
+      'menu nha hang',
+    ],
+  },
+  {
+    intentLabel: 'Kien Truc He Thong Backend, Rust/Go, Postgres EXPLAIN, Redis, Kafka & Bao Mat',
+    categoryHint: 'Engineering',
+    methodHint: 'Concurrency Safety + Query Plan Tuning & Zero-Trust Auth',
+    boostTags: ['rust', 'tokio', 'golang', 'postgresql', 'redis', 'kafka', 'kubernetes', 'oauth2', 'security'],
+    boostPromptIds: [
+      'rust-tokio-async-concurrency-architect',
+      'go-worker-pool-graceful-shutdown',
+      'postgres-explain-analyze-index-surgeon',
+      'redis-cache-stampede-distributed-lock',
+      'kafka-consumer-lag-dlq-architect',
+      'oauth2-pkce-refresh-rotation-security',
+    ],
+    triggers: [
+      'rust',
+      'tokio',
+      'golang',
+      'worker pool',
+      'fastapi',
+      'explain analyze',
+      'redis',
+      'kafka',
+      'kubernetes',
+      'helm',
+      'oauth2',
+      'pkce',
+      'webhook',
+      'k6',
+      'cloudflare workers',
+    ],
+  },
+  {
+    intentLabel: 'BI Power BI DAX, GA4 Tracking, dbt, Airflow/Dagster, FinOps & Phan Tich Du Lieu',
+    categoryHint: 'Research & Data',
+    methodHint: 'Semantic Measure Layer + Idempotent Pipelines & Causal Metrics',
+    boostTags: ['power-bi', 'dax', 'ga4', 'dbt', 'airflow', 'dagster', 'bigquery', 'snowflake', 'rfm'],
+    boostPromptIds: [
+      'powerbi-dax-measure-optimizer',
+      'ga4-gtm-event-tracking-plan',
+      'dbt-staging-mart-tests-builder',
+      'airflow-dagster-idempotent-dag',
+      'warehouse-bigquery-snowflake-cost-cutter',
+      'rfm-customer-segmentation-sql-python',
+    ],
+    triggers: [
+      'power bi',
+      'dax',
+      'looker',
+      'ga4',
+      'rfm',
+      'dbt',
+      'airflow',
+      'dagster',
+      'bigquery',
+      'snowflake',
+      'duckdb',
+      'prophet',
+      'bayesian',
+      'monte carlo',
+      'power query',
+    ],
+  },
+  {
+    intentLabel: 'AI Agents, LangGraph, Hybrid RAG, Text-to-SQL, LoRA/Ollama & Bot Tu Dong Hoa',
+    categoryHint: 'AI Agents & Automation',
+    methodHint: 'StateGraph + Hybrid RRF Rerank + Safe Read-Only Tooling',
+    boostTags: ['langgraph', 'hybrid-search', 'rag', 'text-to-sql', 'ollama', 'telegram-bot', 'zalo-oa', 'invoice-ocr'],
+    boostPromptIds: [
+      'langgraph-stateful-multiagent-orchestrator',
+      'coding-agent-rules-architect',
+      'hybrid-rag-bm25-rerank-pipeline',
+      'safe-readonly-text-to-sql-agent',
+      'ollama-vllm-local-gpu-sizing',
+      'telegram-zalo-interactive-support-bot',
+      'ocr-invoice-reconciliation-agent',
+    ],
+    triggers: [
+      'langgraph',
+      'crewai',
+      'autogen',
+      'cursorrules',
+      'claude md',
+      'hybrid rag',
+      'rerank',
+      'graphrag',
+      'text to sql',
+      'lora',
+      'dpo',
+      'ollama',
+      'vllm',
+      'langfuse',
+      'prompt caching',
+      'n8n',
+      'make',
+      'telegram bot',
+      'zalo oa',
+      'ocr hoa don',
+      'whisper',
+    ],
+  },
+  {
+    intentLabel: 'Thiet Ke UI Dark Mode, Blender 3D, Three.js WebGL, Anh AI & Kiem Dinh UX',
+    categoryHint: 'Graphics & 3D',
+    methodHint: 'Luminance Elevation + PBR/Instanced WebGL & Nielsen Heuristics',
+    boostTags: ['dark-mode', 'blender', 'threejs', 'midjourney', 'thumbnail', 'ux-audit', 'design-system'],
+    boostPromptIds: [
+      'dark-mode-elevation-luminance-system',
+      'blender-pbr-studio-lighting-cycles',
+      'threejs-instanced-mesh-gpu-optimization',
+      'midjourney-character-turnaround-sheet',
+      'youtube-thumbnail-high-ctr-composition',
+      'nielsen-heuristics-ux-design-critique',
+    ],
+    triggers: [
+      'dark mode',
+      'fluid typography',
+      'blender',
+      'threejs',
+      'instanced mesh',
+      'r3f',
+      'midjourney',
+      'flux lora',
+      'thumbnail',
+      'youtube thumbnail',
+      'davinci',
+      'nielsen heuristics',
+      'figma handoff',
+    ],
+  },
+  {
+    intentLabel: 'Noi Dung Mang Xa Hoi, Video Ngan TikTok, Email Drip, ASO & Tai Lieu San Pham',
+    categoryHint: 'Writing & Content',
+    methodHint: 'Hook-Value-CTA Story Arc + Behavior-Driven Email Sequences',
+    boostTags: ['facebook', 'tiktok', 'email-marketing', 'abandoned-cart', 'aso', 'changelog', 'copywriting'],
+    boostPromptIds: [
+      'facebook-community-story-post',
+      'tiktok-30s-product-review-script',
+      'email-5part-welcome-drip-sequence',
+      'abandoned-cart-3step-recovery',
+      'app-store-aso-listing-copy',
+      'public-changelog-release-notes',
+    ],
+    triggers: [
+      'bai facebook',
+      'linkedin founder',
+      'kich ban tiktok',
+      'youtube script',
+      'zalo oa broadcast',
+      'email welcome',
+      'bo gio hang',
+      'product hunt',
+      'aso',
+      'ux microcopy',
+      'changelog',
+      'whitepaper',
+      'subtitles',
+      'srt',
+    ],
+  },
+  {
+    intentLabel: 'Slide QBR Dieu Hanh, Cong Van, Thu Visa, Hop Dong Thue Nha, Su Kien & Bao Hiem',
+    categoryHint: 'Office & Slides',
+    methodHint: 'Action Titles + Structured Decision Memos & Risk Checklists',
+    boostTags: ['qbr', 'decision-memo', 'cong-van', 'visa', 'wedding-planner', 'lease-review', 'consumer-rights', 'tco', 'insurance'],
+    boostPromptIds: [
+      'executive-qbr-action-title-deck',
+      'one-page-decision-memo-amazon-style',
+      'vietnamese-formal-official-dispatch',
+      'visa-cover-letter-itinerary-builder',
+      'wedding-event-budget-timeline-planner',
+      'lease-rental-contract-check',
+      'consumer-refund-complaint-letter',
+      'car-purchase-tco-comparison-sheet',
+      'insurance-policy-comparison-sheet',
+    ],
+    triggers: [
+      'qbr',
+      'board offsite',
+      'all hands',
+      'battlecard',
+      'capex',
+      'decision memo',
+      'sprint capacity',
+      'retrospective',
+      'war room',
+      'go no go',
+      'pip',
+      'brag doc',
+      'cong van',
+      'thu visa',
+      'dam cuoi',
+      'team building',
+      'chuyen nha',
+      'hop dong thue',
+      'khieu nai hoan tien',
+      'mua o to',
+      'bao hiem',
+    ],
+  },
+  {
+    intentLabel: 'Phong Van Ky Thuat/PM, IELTS/TOEIC, Nhat-Trung-Han, Hoc Bong SOP & Anki',
+    categoryHint: 'Learning & Career',
+    methodHint: 'Socratic Mock Interview + Exam Rubric & Spaced Repetition',
+    boostTags: ['coding-interview', 'product-sense', 'ielts', 'toeic', 'japanese', 'chinese', 'korean', 'scholarship', 'anki'],
+    boostPromptIds: [
+      'coding-interview-dsa-thinkaloud-coach',
+      'pm-product-sense-interview-coach',
+      'ielts-writing-task2-band-coach',
+      'toeic-score-boost-drill-planner',
+      'japanese-jlpt-keigo-workplace-tutor',
+      'scholarship-sop-personal-statement',
+      'anki-spaced-repetition-cloze-maker',
+    ],
+    triggers: [
+      'phong van thuat toan',
+      'leetcode',
+      'product sense',
+      'sql interview',
+      'portfolio',
+      'github readme',
+      'coffee chat',
+      '90 ngay dau',
+      'staff engineer',
+      'ielts task 2',
+      'toeic',
+      'jlpt',
+      'keigo',
+      'hsk',
+      'topik',
+      'shadowing',
+      'hoc bong',
+      'sop',
+      'khoa luan',
+      'anki',
+      'memory palace',
+      'doc paper',
+    ],
+  },
+  {
+    intentLabel: 'Tra No Thong Minh, Vay Mua Nha, Ngan Sach Gia Dinh, Giac Ngu & Meal Prep Com Nha',
+    categoryHint: 'Learning & Career',
+    methodHint: 'Cashflow Stress-Testing + Circadian & Habit Friction Architecture',
+    boostTags: ['debt-payoff', 'mortgage', 'family-budget', 'emergency-fund', 'sleep-hygiene', 'ergonomics', 'meal-prep', 'anti-procrastination'],
+    boostPromptIds: [
+      'personal-debt-snowball-avalanche-plan',
+      'home-buying-mortgage-readiness-audit',
+      'family-zero-based-budget-coach',
+      'emergency-fund-6month-builder',
+      'sleep-hygiene-circadian-reset-plan',
+      'desk-ergonomics-stretch-microbreak',
+      'vietnamese-balanced-meal-prep-week',
+      'anti-procrastination-micro-action-os',
+    ],
+    triggers: [
+      'tra no',
+      'snowball',
+      'avalanche',
+      'mua nha',
+      'vay the chap',
+      'ngan sach gia dinh',
+      'quy khan cap',
+      'mat ngu',
+      'giac ngu',
+      'ergonomics',
+      'dau vai gay',
+      'meal prep',
+      'com nha',
+      'cai dien thoai',
+      'tri hoan',
+      'side project',
+      'kho ngu',
+    ],
+  },
 ];
 
 export function normalizeVietnamese(input: string): string {
@@ -1009,6 +1339,40 @@ function extractCandidateTokens(prompt: PromptItem): string[] {
   const normalized = normalizeVietnamese(combined);
   if (!normalized) return [];
   return Array.from(new Set(normalized.split(/\s+/).filter(Boolean)));
+}
+
+interface CachedPromptSearchIndex {
+  normTitle: string;
+  normSummary: string;
+  normCategory: string;
+  normModel: string;
+  normFramework: string;
+  normTags: string[];
+  normContent: string;
+  candidateTokens: string[];
+}
+
+const promptSearchCache = new WeakMap<PromptItem, CachedPromptSearchIndex>();
+
+function getPromptSearchIndex(prompt: PromptItem): CachedPromptSearchIndex {
+  const cached = promptSearchCache.get(prompt);
+  if (cached) {
+    return cached;
+  }
+
+  const index: CachedPromptSearchIndex = {
+    normTitle: normalizeVietnamese(prompt.title),
+    normSummary: normalizeVietnamese(prompt.summary),
+    normCategory: normalizeVietnamese(prompt.category),
+    normModel: normalizeVietnamese(prompt.model),
+    normFramework: normalizeVietnamese(prompt.framework ?? ''),
+    normTags: prompt.tags.map((t) => normalizeTag(t)),
+    normContent: normalizeVietnamese(prompt.content),
+    candidateTokens: extractCandidateTokens(prompt),
+  };
+
+  promptSearchCache.set(prompt, index);
+  return index;
 }
 
 function matchTriggerPhrase(
@@ -1134,14 +1498,16 @@ export function matchNaturalLanguageIntent(
   const results: IntentMatchResult[] = [];
 
   for (const prompt of prompts) {
-    const normTitle = normalizeVietnamese(prompt.title);
-    const normSummary = normalizeVietnamese(prompt.summary);
-    const normCategory = normalizeVietnamese(prompt.category);
-    const normModel = normalizeVietnamese(prompt.model);
-    const normFramework = normalizeVietnamese(prompt.framework ?? '');
-    const normTags = prompt.tags.map((t) => normalizeTag(t));
-    const normContent = normalizeVietnamese(prompt.content);
-    const candidateTokens = extractCandidateTokens(prompt);
+    const {
+      normTitle,
+      normSummary,
+      normCategory,
+      normModel,
+      normFramework,
+      normTags,
+      normContent,
+      candidateTokens,
+    } = getPromptSearchIndex(prompt);
 
     let score = 0;
     const reasons = new Set<string>();
