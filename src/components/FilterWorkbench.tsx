@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownUp,
+  ArrowLeft,
   Award,
   Bookmark,
   Check,
   CheckSquare,
   Compass,
   FolderPlus,
-  Layers,
   LayoutGrid,
   List,
   Pencil,
@@ -83,18 +83,6 @@ interface FilterWorkbenchProps {
   onClearSelection: () => void;
   onResetFilters: () => void;
 }
-
-const ORDERED_CATEGORIES: PromptCategory[] = [
-  'Engineering',
-  'Graphics & 3D',
-  'Game & 3D Art',
-  'Product & Business',
-  'Writing & Content',
-  'Research & Data',
-  'AI Agents & Automation',
-  'Office & Slides',
-  'Learning & Career',
-];
 
 const MODEL_LIST: TargetModel[] = [
   'Universal',
@@ -488,83 +476,65 @@ export function FilterWorkbench({
           </div>
         </div>
 
-        {/* TIER 2: 8 Bilingual Domain Categories + Contextual Presets / Sub-Topics */}
+        {/* TIER 2: Active Domain Studio Header + Sub-Topics OR Quick Use-Case Presets */}
         <div className="mt-4 border-t border-white/[0.07] pt-3.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onSelectCategory('All')}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-                state.activeCategory === 'All'
-                  ? 'border-amber-400/50 bg-amber-400/15 text-amber-200'
-                  : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/20 hover:text-white'
-              }`}
-            >
-              <Layers className="h-3.5 w-3.5 text-amber-400" />
-              <span>Tất cả lĩnh vực</span>
-              <span className="font-mono-code text-[11px] tabular-nums opacity-75">
-                {totalPromptsCount}
+          {state.activeCategory === 'All' ? (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.06] bg-[#07090F]/70 px-3 py-2.5">
+              <span className="mr-1 inline-flex items-center gap-1 font-mono-code text-[11px] uppercase tracking-wider text-slate-400">
+                <Compass className="h-3.5 w-3.5 text-cyan-400" />
+                Nhu cầu nhanh ({totalPromptsCount}):
               </span>
-            </button>
-
-            {ORDERED_CATEGORIES.map((category) => {
-              const meta = CATEGORY_META[category];
-              const isActive = state.activeCategory === category;
-              const count = facetCounts.categories[category] ?? 0;
-              return (
-                <button
-                  key={category}
-                  type="button"
-                  onClick={() => onSelectCategory(category)}
-                  title={meta.tagline}
-                  className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-                    isActive
-                      ? 'border-amber-400/50 bg-amber-400/15 text-amber-200'
-                      : 'border-white/10 bg-white/[0.02] text-slate-300 hover:border-white/20 hover:bg-white/[0.05] hover:text-white'
-                  }`}
-                >
+              {QUICK_USECASE_PRESETS.map((preset) => {
+                const catMeta = CATEGORY_META[preset.category];
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() =>
+                      onApplyUsecasePreset(preset.category, preset.subtopicId)
+                    }
+                    title={`${catMeta.viLabel} — ${preset.hint}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-slate-200 transition-colors hover:border-cyan-400/40 hover:bg-cyan-400/10 hover:text-cyan-100"
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${catMeta.dotClass}`}
+                    />
+                    <span>{preset.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-white/[0.08] bg-[#07090F]/80 p-3">
+              {/* Active Domain Studio Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`h-2 w-2 rounded-full ${meta.dotClass}`}
+                    className={`h-2.5 w-2.5 rounded-full ${CATEGORY_META[state.activeCategory].dotClass}`}
                   />
-                  <span>{meta.viLabel}</span>
-                  <span className="font-mono-code text-[11px] tabular-nums opacity-70">
-                    {count}
+                  <span className="font-display text-sm font-bold text-[#F4F2EC]">
+                    {CATEGORY_META[state.activeCategory].viLabel}
                   </span>
-                </button>
-              );
-            })}
-          </div>
+                  <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono-code text-[11px] tabular-nums text-amber-200">
+                    {facetCounts.categories[state.activeCategory] ?? 0}
+                  </span>
+                  <span className="hidden text-xs text-slate-400 sm:inline">
+                    · {CATEGORY_META[state.activeCategory].tagline}
+                  </span>
+                </div>
 
-          {/* Drilldown Strip: Quick Presets (when All) OR Curated Sub-Topics (when Category active) */}
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-white/[0.06] bg-[#07090F]/70 px-3 py-2.5">
-            {state.activeCategory === 'All' ? (
-              <>
-                <span className="mr-1 inline-flex items-center gap-1 font-mono-code text-[11px] uppercase tracking-wider text-slate-400">
-                  <Compass className="h-3.5 w-3.5 text-cyan-400" />
-                  Nhu cầu nhanh:
-                </span>
-                {QUICK_USECASE_PRESETS.map((preset) => {
-                  const catMeta = CATEGORY_META[preset.category];
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() =>
-                        onApplyUsecasePreset(preset.category, preset.subtopicId)
-                      }
-                      title={`${catMeta.viLabel} — ${preset.hint}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-xs text-slate-200 transition-colors hover:border-cyan-400/40 hover:bg-cyan-400/10 hover:text-cyan-100"
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${catMeta.dotClass}`}
-                      />
-                      <span>{preset.label}</span>
-                    </button>
-                  );
-                })}
-              </>
-            ) : (
-              <>
+                <button
+                  type="button"
+                  onClick={() => onSelectCategory('All')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-amber-400/40 hover:bg-amber-400/10 hover:text-amber-100"
+                >
+                  <ArrowLeft className="h-3 w-3" />
+                  <span>Xem tất cả ({totalPromptsCount})</span>
+                </button>
+              </div>
+
+              {/* Sub-topic drilldown tabs for active domain */}
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                 <span className="mr-1 inline-flex items-center gap-1 font-mono-code text-[11px] uppercase tracking-wider text-amber-300">
                   <Compass className="h-3.5 w-3.5" />
                   Chuyên đề · {CATEGORY_META[state.activeCategory].shortLabel}:
@@ -603,9 +573,9 @@ export function FilterWorkbench({
                     </button>
                   );
                 })}
-              </>
-            )}
-          </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* TIER 3: Contextual Top Tags + Tag Explorer + Inline Collections */}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SEED_PROMPTS } from '../../data/seedPrompts';
 import {
   CATEGORY_META,
+  DOMAIN_TAB_ORDER,
   QUICK_USECASE_PRESETS,
   SUBTOPIC_DEFINITIONS,
   getPrimarySubtopic,
@@ -18,7 +19,9 @@ import {
 
 describe('promptTaxonomy & faceted discovery', () => {
   it('maps 100% of curated prompts to >= 1 subtopic within their own category', () => {
-    expect(SEED_PROMPTS.length).toBeGreaterThanOrEqual(600);
+    expect(SEED_PROMPTS.length).toBeGreaterThanOrEqual(680);
+    expect(DOMAIN_TAB_ORDER[0]).toBe('Graphics & 3D');
+    expect(DOMAIN_TAB_ORDER[1]).toBe('Game & 3D Art');
 
     for (const prompt of SEED_PROMPTS) {
       expect(CATEGORY_META[prompt.category]).toBeDefined();
@@ -39,7 +42,7 @@ describe('promptTaxonomy & faceted discovery', () => {
   });
 
   it('guarantees all curated subtopics have at least 5 matching prompts', () => {
-    expect(SUBTOPIC_DEFINITIONS).toHaveLength(41);
+    expect(SUBTOPIC_DEFINITIONS).toHaveLength(45);
 
     const facetCounts = computeFacetCounts(
       SEED_PROMPTS,
@@ -56,7 +59,7 @@ describe('promptTaxonomy & faceted discovery', () => {
   });
 
   it('resolves every quick use-case preset to non-empty matching prompts', () => {
-    expect(QUICK_USECASE_PRESETS).toHaveLength(11);
+    expect(QUICK_USECASE_PRESETS).toHaveLength(15);
 
     for (const preset of QUICK_USECASE_PRESETS) {
       const sub = getSubtopicById(preset.subtopicId);
@@ -125,7 +128,7 @@ describe('promptTaxonomy & faceted discovery', () => {
     ).toBe(8);
   });
 
-  it('cross-filters v3.2 categories and subtopics for Game & 3D Art and Graphics & 3D', () => {
+  it('cross-filters v3.3 categories and subtopics for Game & 3D Art (145) and Graphics & 3D (88)', () => {
     const baseState = {
       searchQuery: '',
       activeSubtopic: null,
@@ -147,8 +150,12 @@ describe('promptTaxonomy & faceted discovery', () => {
       [],
       []
     );
-    expect(gameFacets.categories['Game & 3D Art']).toBe(65);
-    expect(gameFacets.subtopics['blender-3d-pipeline']).toBe(13);
+    expect(gameFacets.categories['Game & 3D Art']).toBe(145);
+    expect(gameFacets.subtopics['game-ai-free-pipeline']).toBeGreaterThanOrEqual(30);
+    expect(gameFacets.subtopics['game-vibe-diablo-poe2']).toBeGreaterThanOrEqual(10);
+    expect(gameFacets.subtopics['game-vibe-dst-indie']).toBeGreaterThanOrEqual(15);
+    expect(gameFacets.subtopics['game-vfx-animation']).toBeGreaterThanOrEqual(25);
+    expect(gameFacets.subtopics['blender-3d-pipeline']).toBeGreaterThanOrEqual(20);
     expect(gameFacets.subtopics['game-design-systems']).toBeGreaterThanOrEqual(15);
     expect(gameFacets.subtopics['game-engine-dev']).toBeGreaterThanOrEqual(15);
     expect(gameFacets.subtopics['game-assets-pbr']).toBeGreaterThanOrEqual(11);

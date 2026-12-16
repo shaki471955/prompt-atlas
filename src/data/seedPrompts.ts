@@ -18,6 +18,9 @@ import { LEARNING_CAREER_PACK } from './packs/learningCareerPack';
 import { GAME_DEV_PACK } from './packs/gameDevPack';
 import { ART_BLENDER_ASSET_PACK } from './packs/artBlenderAssetPack';
 import { GRAPHIC_DESIGN_PACK } from './packs/graphicDesignPack';
+import { GAME_ASSET_AI_FREE_PACK } from './packs/gameAssetAiFreePack';
+import { GAME_VIBES_STYLES_PACK } from './packs/gameVibesStylesPack';
+import { GAME_VFX_ANIM_CHAR_PACK } from './packs/gameVfxAnimCharPack';
 import type { PromptItem } from '../types/prompt';
 
 export const SEED_PROMPTS: PromptItem[] = [
@@ -41,4 +44,7 @@ export const SEED_PROMPTS: PromptItem[] = [
   ...GAME_DEV_PACK,
   ...ART_BLENDER_ASSET_PACK,
   ...GRAPHIC_DESIGN_PACK,
+  ...GAME_ASSET_AI_FREE_PACK,
+  ...GAME_VIBES_STYLES_PACK,
+  ...GAME_VFX_ANIM_CHAR_PACK,
 ];

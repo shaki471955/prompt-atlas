@@ -245,4 +245,54 @@ describe('intentMatcher (Vietnamese diacritics, typo tolerance & messy-input rou
       ).toBe(true);
     }
   });
+
+  it('routes v3.3 messy queries for Diablo IV/PoE2, DST 2.5D, Skill VFX, Combat Animation & AI Free Tools across 680 prompts', () => {
+    const cases: Array<{ query: string; expectedIds: string[] }> = [
+      {
+        query: 'lam boss va skill lua giong diablo 4 poe2 cot sang loot beam arpg',
+        expectedIds: [
+          'vibe-diablo4-poe2-dark-arpg-art-bible-prompt',
+          'vibe-diablo4-poe2-grotesque-boss-monster-design',
+          'vfx-arpg-fire-meteor-nova-diablo-poe2',
+          'vfx-loot-drop-beam-rarity-pillar-shader',
+        ],
+      },
+      {
+        query: 've nhan vat 2.5d billboard line boil giong dont starve together krita',
+        expectedIds: [
+          'vibe-dst-dont-starve-art-style-lock-bible',
+          'vibe-dst-character-puppet-parts-swap-sheet',
+          'vibe-dst-25d-billboard-world-blender-godot-unity',
+          'vibe-dst-sketchy-line-boil-animation-workflow',
+        ],
+      },
+      {
+        query: 'dung asset 3d hunyuan3d trellis comfyui material maker blender free tools',
+        expectedIds: [
+          'free-ai-3d-concept-to-hunyuan-trellis-blender',
+          'free-blender-cleanup-ai-generated-mesh',
+          'free-comfyui-ipadapter-game-art-style-lock',
+          'free-material-maker-procedural-pbr-textures',
+        ],
+      },
+      {
+        query: 'hieu ung skill chem kiem slash trail combo 3 nhat mixamo cascadeur animation',
+        expectedIds: [
+          'vfx-melee-sword-slash-ribbon-smear-trails',
+          'anim-blender-combat-combo-3hit-anticipation',
+          'anim-mixamo-to-blender-rigify-retarget-clean',
+          'anim-cascadeur-free-physics-combat-motion',
+        ],
+      },
+    ];
+
+    for (const tc of cases) {
+      const result = matchNaturalLanguageIntent(tc.query, SEED_PROMPTS);
+      expect(result.matches.length).toBeGreaterThan(0);
+      expect(
+        result.matches.some((m) => tc.expectedIds.includes(m.prompt.id)),
+        `Query "${tc.query}" did not surface any of [${tc.expectedIds.join(', ')}]; got [${result.matches.map((m) => m.prompt.id).join(', ')}]`
+      ).toBe(true);
+    }
+  });
 });

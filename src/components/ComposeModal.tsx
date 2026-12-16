@@ -8,23 +8,14 @@ import type {
 } from '../types/prompt';
 import { extractVariableKeys } from '../utils/promptParser';
 import { evaluatePromptQuality } from '../utils/promptQuality';
+import { DOMAIN_TAB_ORDER } from '../utils/promptTaxonomy';
 
 interface ComposeModalProps {
   onClose: () => void;
   onPublish: (prompt: PromptItem) => void;
 }
 
-const CATEGORIES: PromptCategory[] = [
-  'Engineering',
-  'Graphics & 3D',
-  'Game & 3D Art',
-  'Product & Business',
-  'Writing & Content',
-  'Research & Data',
-  'AI Agents & Automation',
-  'Office & Slides',
-  'Learning & Career',
-];
+const CATEGORIES: PromptCategory[] = [...DOMAIN_TAB_ORDER];
 
 const MODELS: TargetModel[] = [
   'Universal',

@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import {
-  BookOpen,
-  Cpu,
   RotateCcw,
   Sparkles,
   X,
@@ -10,6 +8,7 @@ import {
 import { ShaderBackdrop } from './graphics/ShaderBackdrop';
 import { Navbar } from './components/Navbar';
 import { HeroStage } from './components/HeroStage';
+import { DomainTabsBar } from './components/DomainTabsBar';
 import { PromptCard } from './components/PromptCard';
 import { PlaygroundModal } from './components/PlaygroundModal';
 import { ComposeModal } from './components/ComposeModal';
@@ -438,6 +437,7 @@ export function App() {
     category: PromptCategory,
     subtopicId: string
   ) => {
+    setActiveTab('prompts');
     setActiveCategory(category);
     setActiveSubtopic(subtopicId);
   };
@@ -708,42 +708,23 @@ export function App() {
             onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           />
 
-          {/* Primary Workspace Mode Switcher: Prompts vs SkillHub Vietnamese */}
-          <section className="mx-auto max-w-7xl px-4 pb-5 sm:px-6 lg:px-8">
-            <div className="inline-flex rounded-2xl border border-white/10 bg-[#0B0E18]/80 p-1.5 backdrop-blur-xl">
-              <button
-                type="button"
-                onClick={() => setActiveTab('prompts')}
-                className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all sm:text-sm ${
-                  activeTab === 'prompts'
-                    ? 'bg-gradient-to-r from-amber-400/20 to-amber-500/15 text-amber-200 ring-1 ring-amber-400/45'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <BookOpen className="h-4 w-4" />
-                <span>Kho Prompt Đa Lĩnh Vực</span>
-                <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono-code text-[11px] tabular-nums">
-                  {prompts.length}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('skills')}
-                className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all sm:text-sm ${
-                  activeTab === 'skills'
-                    ? 'bg-gradient-to-r from-cyan-400/20 to-amber-400/15 text-cyan-200 ring-1 ring-cyan-400/45'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                <Cpu className="h-4 w-4" />
-                <span>SkillHub Việt Hóa</span>
-                <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono-code text-[11px] tabular-nums">
-                  {SKILLS_CATALOG.length}
-                </span>
-              </button>
-            </div>
-          </section>
+          {/* Dedicated Per-Domain Studio Tab Bar + SkillHub Switcher */}
+          <DomainTabsBar
+            activeTab={activeTab}
+            activeCategory={activeCategory}
+            totalPromptsCount={prompts.length}
+            skillsCount={SKILLS_CATALOG.length}
+            categoryCounts={facetCounts.categories}
+            onSelectAllDomains={() => {
+              setActiveTab('prompts');
+              handleSelectCategory('All');
+            }}
+            onSelectDomain={(category) => {
+              setActiveTab('prompts');
+              handleSelectCategory(category);
+            }}
+            onSelectSkillsTab={() => setActiveTab('skills')}
+          />
 
           {activeTab === 'skills' ? (
             <SkillsVaultSection
