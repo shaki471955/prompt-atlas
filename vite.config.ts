@@ -52,6 +52,15 @@ export default defineConfig({
           if (id.includes('/src/data/packs/learningCareerPack')) {
             return 'pack-learning';
           }
+          if (id.includes('/src/data/packs/gameDevPack')) {
+            return 'pack-game-dev';
+          }
+          if (id.includes('/src/data/packs/artBlenderAssetPack')) {
+            return 'pack-art-blender';
+          }
+          if (id.includes('/src/data/packs/graphicDesignPack')) {
+            return 'pack-graphic-design';
+          }
           if (
             id.includes('/src/data/promptsPart1') ||
             id.includes('/src/data/promptsPart2') ||

@@ -185,4 +185,64 @@ describe('intentMatcher (Vietnamese diacritics, typo tolerance & messy-input rou
       ).toBe(true);
     }
   });
+
+  it('routes v3.2 messy queries for Game Dev, Unity/UE5/Godot, Blender, Assets, Concept Art & Graphic Design across 600 prompts', () => {
+    const cases: Array<{ query: string; expectedIds: string[] }> = [
+      {
+        query: 'thiet ke gdd core loop game va can bang kinh te faucet sink',
+        expectedIds: [
+          'game-gdd-onepager-pillar-spec',
+          'game-core-loop-meta-retention-architect',
+          'game-economy-faucet-sink-balancer',
+        ],
+      },
+      {
+        query: 'code unity urp profiler ue5 gas gameplay ability godot fsm netcode rollback',
+        expectedIds: [
+          'unity-csharp-scriptableobject-event-arch',
+          'unity-urp-mobile-drawcall-profiler-audit',
+          'ue5-gameplay-ability-system-gas-architect',
+          'godot4-gdscript-fsm-signal-architecture',
+          'game-netcode-client-prediction-rollback',
+        ],
+      },
+      {
+        query: 'blender retopo luoi quad uv unwrap udim baking normal va python bpy',
+        expectedIds: [
+          'blender-retopology-game-ready-quad-flow',
+          'blender-uv-unwrap-texel-density-udim',
+          'blender-high-to-low-bake-normal-ao-cage',
+          'blender-python-bpy-batch-asset-exporter',
+        ],
+      },
+      {
+        query: 'lam game asset modular trim sheet substance painter pixel art sprite sheet',
+        expectedIds: [
+          'asset-modular-kitbash-trim-sheet-atlas',
+          'asset-substance-painter-smart-material',
+          'asset-pixel-art-sprite-sheet-animation',
+          'asset-hero-prop-lod-collision-spec',
+        ],
+      },
+      {
+        query: 'thiet ke logo grid bo nhan dien brand identity wordmark in an cmyk va art bible',
+        expectedIds: [
+          'graphic-logo-grid-optical-balance-system',
+          'graphic-brand-identity-guidelines-book',
+          'graphic-vietnamese-wordmark-custom-lettering',
+          'graphic-print-prepress-cmyk-foil-spec',
+          'art-game-art-bible-style-guide-master',
+        ],
+      },
+    ];
+
+    for (const tc of cases) {
+      const result = matchNaturalLanguageIntent(tc.query, SEED_PROMPTS);
+      expect(result.matches.length).toBeGreaterThan(0);
+      expect(
+        result.matches.some((m) => tc.expectedIds.includes(m.prompt.id)),
+        `Query "${tc.query}" did not surface any of [${tc.expectedIds.join(', ')}]; got [${result.matches.map((m) => m.prompt.id).join(', ')}]`
+      ).toBe(true);
+    }
+  });
 });

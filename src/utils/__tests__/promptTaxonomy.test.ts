@@ -18,7 +18,7 @@ import {
 
 describe('promptTaxonomy & faceted discovery', () => {
   it('maps 100% of curated prompts to >= 1 subtopic within their own category', () => {
-    expect(SEED_PROMPTS.length).toBeGreaterThanOrEqual(510);
+    expect(SEED_PROMPTS.length).toBeGreaterThanOrEqual(600);
 
     for (const prompt of SEED_PROMPTS) {
       expect(CATEGORY_META[prompt.category]).toBeDefined();
@@ -39,7 +39,7 @@ describe('promptTaxonomy & faceted discovery', () => {
   });
 
   it('guarantees all curated subtopics have at least 5 matching prompts', () => {
-    expect(SUBTOPIC_DEFINITIONS).toHaveLength(35);
+    expect(SUBTOPIC_DEFINITIONS).toHaveLength(41);
 
     const facetCounts = computeFacetCounts(
       SEED_PROMPTS,
@@ -56,7 +56,7 @@ describe('promptTaxonomy & faceted discovery', () => {
   });
 
   it('resolves every quick use-case preset to non-empty matching prompts', () => {
-    expect(QUICK_USECASE_PRESETS).toHaveLength(8);
+    expect(QUICK_USECASE_PRESETS).toHaveLength(11);
 
     for (const preset of QUICK_USECASE_PRESETS) {
       const sub = getSubtopicById(preset.subtopicId);
@@ -123,5 +123,44 @@ describe('promptTaxonomy & faceted discovery', () => {
         selectedTags: ['ecommerce'],
       })
     ).toBe(8);
+  });
+
+  it('cross-filters v3.2 categories and subtopics for Game & 3D Art and Graphics & 3D', () => {
+    const baseState = {
+      searchQuery: '',
+      activeSubtopic: null,
+      activeModel: 'All' as const,
+      selectedModels: [],
+      selectedDifficulties: [],
+      minQualityGrade: 'All' as const,
+      onlyFeatured: false,
+      sortBy: 'trending' as const,
+      onlySaved: false,
+      activeCollectionId: null,
+      selectedTags: [],
+      tagMatchMode: 'and' as const,
+    };
+
+    const gameFacets = computeFacetCounts(
+      SEED_PROMPTS,
+      { ...baseState, activeCategory: 'Game & 3D Art' },
+      [],
+      []
+    );
+    expect(gameFacets.categories['Game & 3D Art']).toBe(65);
+    expect(gameFacets.subtopics['blender-3d-pipeline']).toBe(13);
+    expect(gameFacets.subtopics['game-design-systems']).toBeGreaterThanOrEqual(15);
+    expect(gameFacets.subtopics['game-engine-dev']).toBeGreaterThanOrEqual(15);
+    expect(gameFacets.subtopics['game-assets-pbr']).toBeGreaterThanOrEqual(11);
+    expect(gameFacets.subtopics['concept-art-illustration']).toBeGreaterThanOrEqual(11);
+
+    const gfxFacets = computeFacetCounts(
+      SEED_PROMPTS,
+      { ...baseState, activeCategory: 'Graphics & 3D' },
+      [],
+      []
+    );
+    expect(gfxFacets.categories['Graphics & 3D']).toBe(88);
+    expect(gfxFacets.subtopics['gfx-graphic-design']).toBeGreaterThanOrEqual(25);
   });
 });

@@ -66,6 +66,7 @@ export const DEFAULT_FILTER_STATE: PromptFilterState = {
 const ALL_CATEGORIES_LIST: PromptCategory[] = [
   'Engineering',
   'Graphics & 3D',
+  'Game & 3D Art',
   'Product & Business',
   'Writing & Content',
   'Research & Data',
