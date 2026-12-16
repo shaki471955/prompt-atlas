@@ -56,13 +56,13 @@ export default defineConfig({
             id.includes('/src/data/promptsPart1') ||
             id.includes('/src/data/promptsPart2') ||
             id.includes('/src/data/promptsPart3') ||
-            id.includes('/src/data/promptsPart4')
+            id.includes('/src/data/promptsPart4') ||
+            id.includes('/src/data/packs/packBuilder')
           ) {
             return 'prompts-core';
           }
           if (
             id.includes('/src/data/promptsPart') ||
-            id.includes('/src/data/packs/packBuilder') ||
             id.includes('/src/data/seedPrompts')
           ) {
             return 'prompts-extended';
