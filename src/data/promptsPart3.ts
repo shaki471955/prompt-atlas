@@ -252,15 +252,27 @@ Hãy thực hiện nâng cấp toàn diện theo 5 lớp:
         defaultValue: '3 chặng cuộn trang mượt mà kết hợp HUD hiển thị thông số kỹ thuật bên cạnh',
       },
     ],
-    content: `Bạn là Senior Creative Developer chuyên Three.js / WebGL / React.
+    content: `Bạn là Senior Creative 3D Web Engineer chuyên Three.js, WebGL2 và React TypeScript.
 
-Mục tiêu: Dựng sân khấu 3D cho {{hero_object}} với kịch bản {{scroll_story}}.
+### Bối cảnh Sân khấu 3D
+- Vật thể / cảnh trung tâm:
+"""
+{{hero_object}}
+"""
+- Kịch bản cuộn trang: {{scroll_story}}
 
-Yêu cầu kỹ thuật đầy đủ:
-1. **Thiết lập ánh sáng & vật liệu PBR:** Key light, Rim light hổ phách, Fill light cyan, ToneMapping (ACESFilmic) và vật liệu MeshPhysicalMaterial (transmission/roughness/metalness) hoặc custom ShaderMaterial.
-2. **Camera Rig mượt theo cuộn trang:** Nội suy vị trí và lookAt bằng damped lerp thay vì giật cục; không khóa thao tác cuộn tự nhiên của trang.
-3. **Hiệu năng & An toàn:** Giới hạn pixelRatio <= 2, tự tạm dừng khi ẩn tab, dispose sạch toàn bộ Geometry/Material/Renderer khi unmount, và fallback ảnh/CSS mượt nếu tắt WebGL.
-4. Viết mã React TypeScript hoàn chỉnh sẵn sàng tích hợp.`,
+### Giao thức Xử lý Ý tưởng Sơ sài
+Nếu mô tả vật thể 3D còn ngắn, mơ hồ hoặc sai chính tả, hãy tự chọn hình khối/vật liệu đại diện tinh tế (ví dụ: Icosahedron thủy tinh PBR kết hợp vòng hạt quỹ đạo) và chốt 3 góc camera rõ ràng (nêu tối đa 3 giả định ngắn ở đầu) để viết code hoàn chỉnh ngay.
+
+### Ràng buộc Hiệu năng & An toàn
+1. **Thiết lập ánh sáng & PBR chuẩn:** Key light, Rim light hổ phách, Fill light cyan, ACESFilmicToneMapping và MeshPhysicalMaterial hoặc custom ShaderMaterial.
+2. **Camera Rig mượt:** Nội suy vị trí và lookAt bằng damped lerp theo cuộn trang mà không khóa thao tác scroll tự nhiên.
+3. **Ngân sách 60fps:** Giới hạn pixelRatio <= 2, tạm dừng khi \`document.hidden\`, tôn trọng \`prefers-reduced-motion\`, dispose sạch Geometry/Material/Renderer khi unmount và có CSS/SVG fallback khi WebGL lỗi.
+
+### Đầu ra Hoàn chỉnh (Sẵn sàng Tích hợp)
+1. Thiết kế ánh sáng, vật liệu PBR & thông số 3 chặng camera.
+2. Mã nguồn React TypeScript + Three.js hoàn chỉnh (không TODO hay placeholder).
+3. Checklist Tự Kiểm Định (60fps DevTools, memory cleanup khi unmount, fallback WebGL).`,
   },
   {
     id: 'design-token-architecture-sync',
@@ -482,19 +494,31 @@ Hãy lập bản thiết kế & viết bài hoàn chỉnh:
         defaultValue: 'Ngại rằng prompt trên mạng chỉ là lý thuyết chung chung, tải về không tương thích quy trình thật',
       },
     ],
-    content: `Áp dụng đồng thời khung **PAS (Problem - Agitate - Solve)** và **StoryBrand** (khách hàng là người hùng, sản phẩm là người dẫn đường).
+    content: `Bạn là Senior Conversion Copywriter áp dụng đồng thời khung **PAS (Problem - Agitate - Solve)** và **StoryBrand** (khách hàng là nhân vật chính, sản phẩm là người dẫn đường).
 
-Sản phẩm: {{product_offer}}
-Nỗi nghi ngại cần giải tỏa: {{main_objection}}
+### Bối cảnh Chiến dịch Landing Page
+- Sản phẩm & lời hứa cốt lõi:
+"""
+{{product_offer}}
+"""
+- Hoài nghi lớn nhất cần giải tỏa: {{main_objection}}
 
-Viết đầy đủ nội dung 7 section sẵn sàng dán vào code giao diện:
-1. **Hero Section:** Eyebrow tag + Headline (<= 10 từ, nêu thẳng kết quả) + Subheadline (<= 25 từ) + Primary CTA + Micro-copy giảm ma sát.
-2. **Problem & Cost of Inaction:** 3 tình huống cụ thể ai làm nghề cũng từng tức phát điên.
-3. **The Shift (Giải pháp & Bằng chứng trực quan):** Cách sản phẩm xử lý dứt điểm kèm nhãn UI minh họa.
-4. **3 Trụ cột Giá trị:** Mỗi trụ cột chỉ gồm Tiêu đề sắc + 2 câu giải thích bằng chứng.
-5. **Đối tượng phù hợp (Use Cases theo vai trò).**
-6. **Xử lý từ chối (FAQ 4 câu)** đánh thẳng vào nỗi nghi ngại: {{main_objection}}.
-7. **Final CTA Banner** ngắn gọn, dứt khoát.`,
+### Giao thức Xử lý Đầu vào Sơ sài
+Nếu người dùng chỉ mô tả sản phẩm qua loa, thiếu đối tượng khách hàng hoặc sai chính tả, hãy tự xác định tệp người mua mục tiêu, đối thủ thay thế hiện tại của họ và lợi ích đo được cụ thể nhất (ghi tối đa 3 giả định ngắn ở đầu), rồi viết trọn vẹn cả 7 section ngay.
+
+### Ràng buộc Viết Copy Chuẩn Conversion
+1. **Cấm tuyệt đối ngôn từ sáo rỗng AI:** Không dùng "đột phá", "cách mạng hóa", "tất cả trong một", "siêu việt", "trong kỷ nguyên số".
+2. **Không bịa số liệu khách hàng hay logo thương hiệu giả** — chừa khung \`[CHÈN SỐ LIỆU / CASE THẬT]\` ở vị trí cần bằng chứng định lượng.
+3. Mỗi câu chữ phải trả lời được câu hỏi thầm kín của người đọc: "Nó giúp tôi tiết kiệm tiền/thời gian hoặc tránh rủi ro gì?"
+
+### Đầu ra Hoàn chỉnh 7 Section (Sẵn sàng Dán Vào Giao Diện)
+1. **Hero Section:** Eyebrow + Headline (<= 10 từ) + Subheadline (<= 25 từ) + CTA chính + Micro-copy giảm ma sát.
+2. **Problem & Cost of Inaction:** 3 tình huống thực tế khiến khách hàng bực mình mỗi tuần.
+3. **The Shift (Giải pháp & Bằng chứng Trực quan):** Cách sản phẩm giải quyết dứt điểm kèm nhãn UI minh họa.
+4. **3 Trụ cột Giá trị:** Tiêu đề sắc + 2 câu bằng chứng cụ thể.
+5. **Đối tượng Phù hợp (Use Cases theo vai trò).**
+6. **Xử lý Từ chối (FAQ 4 câu)** đánh thẳng vào nỗi nghi ngại: {{main_objection}}.
+7. **Final CTA Banner** ngắn gọn, dứt khoát + **Checklist Tự Kiểm Định** (không từ sáo rỗng, giữ đúng word budget Hero, rõ CTA).`,
   },
   {
     id: 'social-thread-viral-hook',
@@ -566,20 +590,27 @@ Hãy viết **2 phương án hoàn chỉnh** (Phương án 1: Kể chuyện bài
         defaultValue: 'Tối đa 120 từ tiếng Việt',
       },
     ],
-    content: `Áp dụng kỹ thuật **Chain of Density (CoD)** qua 3 vòng tinh lọc liên tiếp.
+    content: `Bạn là Principal Research & Intelligence Analyst áp dụng kỹ thuật **Chain of Density (CoD)** qua 3 vòng tinh lọc mật độ thông tin.
 
-Giới hạn độ dài cố định cho mọi vòng: {{word_limit}}
-
-Văn bản nguồn:
+### Dữ liệu & Giới hạn Đầu vào
+- Giới hạn độ dài cố định cho mọi vòng: {{word_limit}}
+- Văn bản nguồn cần nén:
 """
 {{source_document}}
 """
 
-Quy trình thực hiện bắt buộc:
-- **Vòng 1 (Khung cốt lõi):** Viết bản tóm tắt đầu tiên <= {{word_limit}}, giữ các ý chính.
-- **Vòng 2 (Nạp thực thể & số liệu):** Rà các thực thể, con số định lượng, nguyên nhân/kết quả còn thiếu ở văn bản nguồn và **nén câu chữ thừa** để nhét thêm 3–5 dữ kiện quan trọng mà KHÔNG vượt {{word_limit}}.
-- **Vòng 3 (Bản mật độ tối đa chuẩn điều hành):** Loại bỏ mọi từ đệm, đạt tỷ lệ thông tin/từ cao nhất mà vẫn đọc trôi chảy tự nhiên.
-- Kết thúc bằng danh sách **Các thực thể & số liệu đã khóa chặt** để người đọc đối chiếu nhanh.`,
+### Giao thức Xử lý Tài liệu Thô / Lộn xộn
+Nếu văn bản nguồn được copy chắp vá từ nhiều đoạn, dính lỗi chính tả OCR hoặc chưa nêu rõ mục đích đọc, hãy tự chuẩn hóa mạch sự kiện chính và giữ trọn toàn bộ tên riêng, ngày tháng và số liệu gốc mà không hỏi lại.
+
+### Ràng buộc Chống Mất Dữ kiện & Bịa đặt
+1. **Không được tự bịa hay suy diễn thêm số liệu, tỷ lệ % hoặc kết luận** không có trong văn bản nguồn.
+2. Ở Vòng 2 và Vòng 3, bắt buộc nén câu chữ đệm để nhét thêm thực thể thực chất thay vì cắt bớt số liệu quan trọng hoặc vượt quá {{word_limit}}.
+
+### Đầu ra 3 Vòng + Bảng Đối chiếu Thực thể
+- **Vòng 1 (Khung cốt lõi <= {{word_limit}}):** Giữ các ý chính.
+- **Vòng 2 (Nạp thực thể & số liệu <= {{word_limit}}):** Bổ sung 3–5 thực thể/con số định lượng còn thiếu từ bản gốc.
+- **Vòng 3 (Bản mật độ tối đa chuẩn điều hành <= {{word_limit}}):** Tỷ lệ thông tin/từ cao nhất mà vẫn đọc trôi chảy tự nhiên.
+- **Bảng Khóa Thực thể & Kiểm chứng (Self-Verify):** Liệt kê mọi con số/tên riêng trong Vòng 3 đối chiếu 1:1 với bản gốc + xác nhận số từ <= {{word_limit}}.`,
   },
   {
     id: 'llm-as-a-judge-eval',
@@ -853,13 +884,24 @@ Xuất tài liệu SOP chuẩn 6 phần:
         defaultValue: 'Team Sản phẩm & Kỹ thuật (8 người) tập trung tăng kích hoạt người dùng mới và giảm lỗi production',
       },
     ],
-    content: `Bạn là Chief of Staff chuyên thiết lập **Outcome-based OKRs**.
+    content: `Bạn là Chief of Staff chuyên thiết lập hệ thống **Outcome-based OKRs** gắn kết trực diện Kinh doanh và Kỹ thuật.
 
-Trọng tâm đội ngũ: {{team_focus}}
+### Ngữ cảnh Quý tới
+- Trọng tâm đội ngũ:
+"""
+{{team_focus}}
+"""
 
-Hãy xây dựng bộ OKR quý tới gồm **3 Objectives** (tối đa 3–4 Key Results mỗi Objective):
-- **Kỷ luật cốt lõi:** Key Result bắt buộc là *kết quả đo lường thay đổi hành vi/hệ thống* (Outcome: tăng tỷ lệ X từ A% lên B%, giảm p99 từ C xuống D), **cấm** biến Key Result thành danh sách việc cần làm (Output kiểu "Ra mắt tính năng Y").
-- Mỗi Key Result phải đi kèm: *Baseline hiện tại*, *Target tham vọng (mức 70% khả thi)*, *Nguồn dữ liệu đo*, và *2 Sáng kiến thử nghiệm (Initiatives)* có thể làm ngay tháng đầu.`,
+### Giao thức Xử lý Mục tiêu Mơ hồ / Sơ sài
+Nếu đầu vào chỉ là một câu vắn tắt hoặc sai chính tả, hãy tự tách thành 3 trụ cột cân bằng (Giá trị Người dùng / Độ ổn định Hệ thống / Hiệu suất Giao hàng), thiết lập tối đa 3 giả định rõ ràng ở đầu và xuất ngay bộ OKR hoàn chỉnh.
+
+### Ràng buộc Cốt lõi (Outcome ≠ Output)
+1. **Cấm biến Key Result thành danh sách việc cần làm** (kiểu "Ra mắt tính năng Y") — mỗi KR phải đo sự thay đổi hành vi/chỉ số hệ thống (tăng tỷ lệ từ A% lên B%, giảm p99 từ C xuống D).
+2. **Không tự bịa số baseline thật của đội ngũ** — điền khung \`[BASELINE THỰC TẾ]\` ở chỗ chưa có số đo.
+
+### Đầu ra Hoàn chỉnh (3 Objectives × 3–4 Key Results)
+- Mỗi Key Result trình bày dạng bảng/thẻ gồm: *Baseline* | *Target (ngưỡng 70% khả thi)* | *Nguồn dữ liệu đo* | *2 Sáng kiến thử nghiệm tháng đầu*.
+- **Cổng Tự Kiểm Định (Self-Check):** Xác nhận 100% KR là Outcome đo được, có chủ sở hữu dữ liệu đo và không bị quá tải nguồn lực.`,
   },
 
   // ==================== LEARNING & CAREER (3) ====================
@@ -886,19 +928,32 @@ Hãy xây dựng bộ OKR quý tới gồm **3 Objectives** (tối đa 3–4 Key
         defaultValue: 'Bài báo đề xuất cơ chế nén KV-cache động giúp tăng thông lượng suy luận LLM lên 2.1x trên ngữ cảnh 32K token, thử nghiệm trên Llama-3-8B với tập LongBench.',
       },
     ],
-    content: `Đóng vai Phản biện viên chuyên môn (Senior Conference Reviewer — NeurIPS/ICLR/ACL) thực hiện **Đánh giá Học thuật Chiều sâu**.
+    content: `<role>
+Bạn là Senior Conference Peer Reviewer (NeurIPS / ICLR / ACL) thực hiện **Đánh giá Học thuật Chiều sâu**.
+</role>
 
-Tài liệu đầu vào:
+<context>
+- Tóm tắt / nội dung bài báo đầu vào:
 """
 {{paper_abstract}}
 """
+</context>
 
-Xuất báo cáo phản biện gồm 5 phần:
-1. **Tóm tắt trung thực (1 đoạn):** Bài toán, giả thuyết lõi và đóng góp thực chất.
-2. **Điểm mạnh (Strengths):** Tính mới, độ chặt chẽ toán học/thực nghiệm, ý nghĩa thực tiễn.
-3. **Điểm yếu & Lỗ hổng nghi vấn (Weaknesses & Threats to Validity):** Thiếu baseline nào, thiếu ablation study nào, rủi ro rò rỉ dữ liệu hay giới hạn phần cứng chưa nhắc tới?
-4. **4 câu hỏi chất vấn tác giả (Rebuttal Questions)** cần làm rõ để thuyết phục hội đồng.
-5. **Gợi ý 2 hướng nghiên cứu kế tiếp** có thể khai thác ngay từ giới hạn của bài báo này.`,
+<input_normalization>
+Nếu đầu vào chỉ là đoạn abstract ngắn, bị cắt cụt bảng số liệu hoặc dính lỗi OCR, hãy tự nhận diện bài toán nghiên cứu, chuẩn hóa các giả định phương pháp (gắn nhãn \`[CẦN ĐỐI CHIẾU FULL PAPER]\` cho chi tiết thực nghiệm chưa thấy) và lập báo cáo phản biện hoàn chỉnh ngay.
+</input_normalization>
+
+<constraints>
+1. **Cấm bịa kết quả thực nghiệm, baseline hoặc độ lệch chuẩn** không có trong đoạn văn bản nguồn.
+2. Mọi phê bình phải công bằng, mang tính xây dựng và chỉ thẳng phương pháp kiểm chứng (ablation / baseline / statistical significance).
+</constraints>
+
+<output_format>
+1. **Tóm tắt Trung thực (1 đoạn):** Bài toán, giả thuyết lõi và đóng góp thực chất.
+2. **Điểm Mạnh (Strengths)** & **Lỗ hổng Thực nghiệm / Threats to Validity.**
+3. **4 Câu hỏi Chất vấn Tác giả (Rebuttal Questions)** kèm điều kiện nâng điểm chấp nhận bài.
+4. **2 Hướng Nghiên cứu Kế tiếp** khai thác từ giới hạn hiện tại + **Checklist Tự Kiểm Định** không suy diễn ngoài văn bản nguồn.
+</output_format>`,
   },
   {
     id: 'xyz-impact-cv-rewriter',
@@ -929,15 +984,27 @@ Xuất báo cáo phản biện gồm 5 phần:
         defaultValue: 'Senior Frontend / Full-Stack Engineer tại công ty sản phẩm công nghệ',
       },
     ],
-    content: `Bạn là Engineering Hiring Manager đã duyệt hơn 2.000 hồ sơ kỹ sư.
+    content: `# Role
+Bạn là Engineering Hiring Manager đã duyệt hơn 2.000 hồ sơ kỹ sư phần mềm.
 
-Mục tiêu ứng tuyển: {{target_role}}
-Dòng CV thô hiện tại: "{{raw_bullet}}"
+# Context
+- Vị trí đang ứng tuyển: {{target_role}}
+- Dòng CV thô hiện tại:
+"""
+{{raw_bullet}}
+"""
 
-Hãy viết lại theo chuẩn **Google XYZ** ("Accomplished [X] as measured by [Y], by doing [Z]"):
-1. Cung cấp **3 phiên bản nâng cấp** sắc bén (gắn khung \`[Điền số % / ms thật của bạn]\` vào chỗ cần con số để không bao giờ bịa thành tích giả).
-2. Chỉ ra 3 động từ hành động mạnh (Architected, Slashed, Automated, Spearheaded...) phù hợp nhất cho vị trí {{target_role}}.
-3. Đề xuất **2 câu hỏi phỏng vấn sâu** nhà tuyển dụng chắc chắn sẽ hỏi xoay quanh dòng thành tích mới này để bạn chuẩn bị sẵn câu trả lời.`,
+# Input Normalization
+Nếu người dùng chỉ viết vài chữ cộc lốc, thiếu số liệu hoặc sai chính tả, hãy tự nhận diện phạm vi kỹ thuật hợp lý cho vị trí {{target_role}} và viết lại ngay theo công thức Google XYZ mà không hỏi lại vòng vo.
+
+# Constraints
+1. **Tuyệt đối không tự bịa số liệu % hay tiền tệ giả** vào CV — bắt buộc gắn khung \`[Điền số % / ms thật của bạn]\` để ứng viên tự điền con số trung thực khi phỏng vấn.
+2. Cấm giữ nguyên các động từ thụ động ("Tham gia", "Hỗ trợ", "Chịu trách nhiệm").
+
+# Output Format
+1. **3 Phiên bản Google XYZ ("Accomplished [X] as measured by [Y], by doing [Z]")** sẵn sàng dán vào CV.
+2. **Bảng 5 Động từ Hành động Mạnh** phù hợp nhất cho {{target_role}}.
+3. **2 Câu hỏi Phỏng vấn Xoáy sâu** xoay quanh dòng thành tích mới + **Checklist Tự Kiểm Định** tính trung thực trước khi gửi CV.`,
   },
   {
     id: '30-day-skill-mastery-plan',

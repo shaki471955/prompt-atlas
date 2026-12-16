@@ -19,6 +19,7 @@ import { SkillsVaultSection } from './components/SkillsVaultSection';
 import { CollectionTagBar } from './components/CollectionTagBar';
 import { CommandPalette } from './components/CommandPalette';
 import { TransferModal } from './components/TransferModal';
+import { IntentStudioPanel } from './components/IntentStudioPanel';
 import { SEED_PROMPTS } from './data/seedPrompts';
 import { SKILLS_CATALOG } from './data/skillsCatalog';
 import {
@@ -56,6 +57,12 @@ import type {
 interface ToastState {
   message: string;
   variant: 'info' | 'success' | 'error';
+}
+
+interface PlaygroundState {
+  prompt: PromptItem;
+  draftInput?: string;
+  targetModel?: TargetModel;
 }
 
 const ALL_CATEGORIES: ('All' | PromptCategory)[] = [
@@ -118,7 +125,7 @@ export function App() {
   const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
-  const [selectedPrompt, setSelectedPrompt] = useState<PromptItem | null>(null);
+  const [playgroundState, setPlaygroundState] = useState<PlaygroundState | null>(null);
   const [isComposeOpen, setIsComposeOpen] = useState(false);
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -376,18 +383,37 @@ export function App() {
     setSelectedTags((prev) => toggleTag(prev, tag));
   };
 
+  const handleOpenPlayground = useCallback((prompt: PromptItem) => {
+    setPlaygroundState({ prompt });
+  }, []);
+
+  const handleOpenPlaygroundWithDraft = useCallback(
+    (prompt: PromptItem, draftInput: string, targetModel: TargetModel) => {
+      setPlaygroundState({ prompt, draftInput, targetModel });
+    },
+    []
+  );
+
+  const handleCopyCompiledText = useCallback(
+    async (compiledText: string, label: string) => {
+      await copyRawText(compiledText);
+      showToast(`Đã biên dịch & sao chép: ${label}`, { variant: 'success' });
+    },
+    [showToast]
+  );
+
   // ENG-F04: Selecting an item via Command Palette cleanly closes underlying z-50 modals
   const handleCommandSelectPrompt = (prompt: PromptItem) => {
     setIsCommandPaletteOpen(false);
     setIsComposeOpen(false);
     setIsTransferOpen(false);
     setActiveTab('prompts');
-    setSelectedPrompt(prompt);
+    setPlaygroundState({ prompt });
   };
 
   const handleCommandSelectSkill = (skill: SkillCatalogItem) => {
     setIsCommandPaletteOpen(false);
-    setSelectedPrompt(null);
+    setPlaygroundState(null);
     setIsComposeOpen(false);
     setIsTransferOpen(false);
     setActiveTab('skills');
@@ -485,7 +511,13 @@ export function App() {
             totalCopies={totalCopies}
             graphicsMode={graphicsMode}
             onChangeGraphicsMode={setGraphicsMode}
-            onOpenFeatured={() => setSelectedPrompt(prompts[0] ?? null)}
+            onOpenFeatured={() => {
+              const featured =
+                prompts.find(
+                  (p) => p.id === 'universal-messy-intent-compiler'
+                ) ?? prompts[0];
+              if (featured) handleOpenPlayground(featured);
+            }}
             onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           />
 
@@ -536,6 +568,13 @@ export function App() {
             />
           ) : (
             <>
+              {/* Natural-Language Messy-Input Intent Router & Compiler */}
+              <IntentStudioPanel
+                prompts={prompts}
+                onOpenPlaygroundWithDraft={handleOpenPlaygroundWithDraft}
+                onCopyCompiled={handleCopyCompiledText}
+              />
+
               {/* Filter & Control Bar */}
               <section className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
                 <div className="glass-panel flex flex-col gap-3 rounded-2xl p-3.5 lg:flex-row lg:items-center lg:justify-between">
@@ -655,7 +694,7 @@ export function App() {
                           onUpvote={handleUpvote}
                           onBookmark={handleBookmark}
                           onCopy={handleCopyPrompt}
-                          onOpenPlayground={setSelectedPrompt}
+                          onOpenPlayground={handleOpenPlayground}
                           selectedTags={selectedTags}
                           onToggleTag={handleToggleTag}
                           collections={collections}
@@ -696,10 +735,12 @@ export function App() {
 
       {/* Modals */}
       <AnimatePresence>
-        {selectedPrompt && (
+        {playgroundState && (
           <PlaygroundModal
-            prompt={selectedPrompt}
-            onClose={() => setSelectedPrompt(null)}
+            prompt={playgroundState.prompt}
+            initialDraftInput={playgroundState.draftInput}
+            initialTargetModel={playgroundState.targetModel}
+            onClose={() => setPlaygroundState(null)}
             onCopied={incrementCopies}
           />
         )}

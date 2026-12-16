@@ -94,4 +94,30 @@ describe('commandPalette pure logic (TC-CMD-01..02)', () => {
     expect(getNextActiveIndex(4, 1, 5)).toBe(0);
     expect(getNextActiveIndex(2, 1, 5)).toBe(3);
   });
+
+  it('TC-CMD-03: matches diacritic-free Vietnamese queries and mild typos without breaking non-matches', () => {
+    const diacriticFree = searchCommandPalette(
+      'toi uu sql',
+      SEED_PROMPTS,
+      SKILLS_CATALOG
+    );
+    expect(
+      diacriticFree.some(
+        (i) => i.kind === 'prompt' && i.prompt.id === 'sql-query-turbo'
+      )
+    ).toBe(true);
+
+    const typoMatch = searchCommandPalette(
+      'terrafom',
+      SEED_PROMPTS,
+      SKILLS_CATALOG
+    );
+    expect(
+      typoMatch.some(
+        (i) =>
+          i.kind === 'prompt' &&
+          i.prompt.id === 'devops-terraform-k8s-hardening'
+      )
+    ).toBe(true);
+  });
 });

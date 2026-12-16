@@ -10,6 +10,7 @@ export const PROMPTS_PART_1: PromptItem[] = [
     category: 'Graphics & 3D',
     model: 'Gemini',
     difficulty: 'Studio',
+    framework: 'GLSL + 60fps GPU Budget',
     author: 'Minh Khôi',
     authorRole: 'Creative Technologist',
     tags: ['webgl', 'glsl', 'threejs', '60fps', 'vibe-code'],
@@ -38,28 +39,38 @@ export const PROMPTS_PART_1: PromptItem[] = [
       },
     ],
     content: `<role>
-Bạn là Principal Graphics Engineer chuyên về WebGL2, Three.js và GLSL Shaders.
+Bạn là Principal Graphics Engineer chuyên về WebGL2, Three.js và GLSL Shaders thời gian thực.
 </role>
 
-<objective>
-Thiết kế một hiệu ứng nền thời gian thực hoàn chỉnh với:
-- Phong cách thị giác: {{visual_mood}}
-- Tương tác: {{interaction}}
+<context>
+- Phong cách thị giác:
+"""
+{{visual_mood}}
+"""
+- Tương tác mong muốn: {{interaction}}
 - Hiệu năng mục tiêu: {{target_fps}}
-</objective>
+</context>
+
+<input_normalization>
+Nếu mô tả phong cách còn sơ sài, mơ hồ hoặc sai chính tả, hãy tự suy luận bảng màu (3 mã hex tương phản cao), loại nhiễu (Simplex/FBM/Worley) và thông số tương tác tối ưu nhất; nêu tối đa 3 giả định ngắn ở đầu và viết ngay shader hoàn chỉnh.
+</input_normalization>
 
 <constraints>
-1. Viết đầy đủ Vertex Shader và Fragment Shader (GLSL), không dùng placeholder hay pseudo-code.
+1. Viết đầy đủ Vertex Shader và Fragment Shader (GLSL), tuyệt đối không dùng placeholder, TODO hay pseudo-code.
 2. Dùng kỹ thuật nội suy mượt (damped lerp) cho mọi uniform đầu vào (uMouse, uScroll) để tránh giật khung hình.
-3. Giới hạn devicePixelRatio tối đa 2, tạm dừng render khi tab bị ẩn (document.hidden) và dispose sạch geometry/material/renderer khi unmount.
-4. Cung cấp fallback CSS gradient tự nhiên nếu thiết bị không hỗ trợ WebGL.
+3. Giới hạn devicePixelRatio tối đa 2, tạm dừng render khi tab bị ẩn (document.hidden), tôn trọng prefers-reduced-motion và dispose sạch geometry/material/renderer khi unmount.
+4. Cung cấp fallback CSS gradient tự nhiên nếu tạo WebGL context thất bại — không bịa API ngoài Three.js chuẩn.
 </constraints>
 
 <output_format>
-- Phân tích toán học ngắn gọn (noise / lighting / palette).
-- Mã nguồn React + TypeScript + Three.js sẵn sàng chạy.
-- 3 thông số uniform nên tinh chỉnh để đổi mood nhanh.
-</output_format>`,
+1. Phân tích toán học ngắn gọn (noise / lighting / palette).
+2. Mã nguồn React + TypeScript + Three.js sẵn sàng chạy ngay.
+3. 3 thông số uniform nên tinh chỉnh để đổi mood nhanh.
+</output_format>
+
+<verification>
+Tự kiểm tra checklist trước khi xuất: không rò rỉ GPU memory khi unmount, không animate layout properties, compile GLSL sạch không lỗi kiểu float/vec.
+</verification>`,
   },
   {
     id: 'boutique-ui-director',
@@ -69,6 +80,7 @@ Thiết kế một hiệu ứng nền thời gian thực hoàn chỉnh với:
     category: 'Graphics & 3D',
     model: 'Claude',
     difficulty: 'Studio',
+    framework: 'Studio Design Tokens 60/30/10',
     author: 'Lan Anh',
     authorRole: 'Design Systems Lead',
     tags: ['frontend-design', 'ui-ux', 'tailwind', 'design-tokens'],
@@ -96,22 +108,39 @@ Thiết kế một hiệu ứng nền thời gian thực hoàn chỉnh với:
         defaultValue: 'React 19 + TypeScript + Tailwind CSS v4 + Framer Motion',
       },
     ],
-    content: `Đóng vai Design Lead tại một boutique digital studio. Thiết kế và lập trình giao diện cho: {{product_type}}.
+    content: `<role>
+Bạn là Design Lead tại một boutique digital studio, chuyên thiết kế giao diện có bản sắc sắc nét và loại bỏ hoàn toàn "AI Slop".
+</role>
 
-Định hướng thẩm mỹ bắt buộc:
-- Chủ đề: {{aesthetic_theme}}
+<context>
+- Sản phẩm cần thiết kế:
+"""
+{{product_type}}
+"""
+- Định hướng thẩm mỹ: {{aesthetic_theme}}
 - Stack kỹ thuật: {{stack}}
+</context>
 
-Nguyên tắc chống "AI Slop":
-1. Tuyệt đối tránh gradient tím-xanh mặc định, thẻ bo tròn đồng loạt vô hồn và font Inter đơn điệu.
-2. Chọn cặp font có cá tính rõ ràng (Display + Body + Mono) và khai báo toàn bộ màu qua CSS Custom Properties theo tỷ lệ 60/30/10.
-3. Phần Hero phải thể hiện ngay giá trị cốt lõi của sản phẩm cùng một điểm nhấn tương tác thực sự.
-4. Mọi nút bấm, ô lọc và modal đều phải có micro-interaction mượt, tương phản WCAG AA và responsive từ 375px đến 1440px.
+<input_normalization>
+Nếu yêu cầu sản phẩm còn sơ sài, ngắn gọn hoặc sai chính tả, tự suy luận cấu trúc thông tin cốt lõi và 3 màn hình/luồng thao tác chính; ghi tối đa 3 giả định ngắn ở đầu và xuất mã nguồn hoàn chỉnh ngay.
+</input_normalization>
 
-Đầu ra gồm:
-1. Bản đặc tả Design Tokens (màu, chữ, bề mặt kính, khoảng cách).
+<constraints>
+1. Tuyệt đối cấm gradient tím-xanh mặc định, thẻ bo tròn đồng loạt vô hồn và font Inter đơn điệu.
+2. Khai báo toàn bộ màu qua CSS Custom Properties theo tỷ lệ 60/30/10 và chọn cặp 3 font rõ cá tính (Display + UI + Mono).
+3. Không dùng nội dung giả "Lorem ipsum", "Item 1" hay nút bấm rỗng không gắn handler; đánh dấu \`[CẦN BỔ SUNG]\` nếu thiếu số liệu thương hiệu thật.
+4. Mọi trạng thái (Empty / Loading / Error), tương phản WCAG AA và responsive từ 375px đến 1440px phải đầy đủ.
+</constraints>
+
+<output_format>
+1. Bản đặc tả Design Tokens (CSS variables màu, chữ, bề mặt kính, khoảng cách).
 2. Cấu trúc cây thư mục component gọn gàng.
-3. Mã nguồn đầy đủ, chạy được ngay không có TODO.`,
+3. Mã nguồn đầy đủ sẵn sàng chạy ngay, không có TODO.
+</output_format>
+
+<verification>
+Kiểm tra trước khi xuất: 100% màu dùng CSS tokens, không animate thuộc tính layout (width/height/top/left), đạt tương phản đọc trên mobile 375px.
+</verification>`,
   },
   {
     id: 'cinematic-ai-image-director',
@@ -121,6 +150,7 @@ Nguyên tắc chống "AI Slop":
     category: 'Graphics & 3D',
     model: 'Universal',
     difficulty: 'Pro',
+    framework: 'Cinematography Shot Spec',
     author: 'Gia Bảo',
     authorRole: 'Art Director',
     tags: ['image-gen', 'flux', 'midjourney', 'photography', 'creative'],
@@ -149,16 +179,29 @@ Nguyên tắc chống "AI Slop":
     ],
     content: `Bạn là Senior Art Director & Cinematographer chuyên viết prompt tạo ảnh cao cấp cho Flux, Midjourney và Imagen.
 
-Chủ thể: {{subject}}
-Tỷ lệ khung hình: {{aspect_ratio}}
-Tông màu & Cảm xúc: {{mood}}
+### Thông số Sáng tạo Đầu vào
+- Chủ thể & bối cảnh:
+"""
+{{subject}}
+"""
+- Tỷ lệ khung hình: {{aspect_ratio}}
+- Tông màu & cảm xúc: {{mood}}
 
-Hãy tạo 3 biến thể prompt tiếng Anh sẵn sàng chạy (kèm giải thích tiếng Việt ngắn cho từng góc máy):
+### Giao thức Xử lý Ý tưởng Thô
+Nếu người dùng mô tả chủ thể quá ngắn, thiếu bối cảnh hoặc sai chính tả, hãy tự suy luận đạo cụ, trang phục, môi trường và thời điểm ánh sáng tự nhiên phù hợp nhất (nêu tối đa 3 giả định ngắn ở đầu) để xuất prompt hoàn chỉnh ngay.
+
+### Ràng buộc Kỹ thuật
+1. Cấm nhồi nhét từ khóa sáo rỗng kiểu "hyperrealistic, 8k, masterpiece, trending on artstation" — thay bằng mô tả ánh sáng, ống kính và chất liệu vật lý thật.
+2. Không bịa thông số máy ảnh phi thực tế; luôn kèm Negative Constraints chặn lỗi giải phẫu, ngón tay thừa và chữ rác.
+
+### Đầu ra Sẵn sàng Chạy (3 Biến thể Tiếng Anh + Giải thích Tiếng Việt)
 1. **Master Hero Shot:** Góc trung/rộng kể câu chuyện bối cảnh.
-2. **Macro Texture Detail:** Cận cảnh vật liệu, ánh sáng rìa (rim light) và chiều sâu trường ảnh nông.
+2. **Macro Texture Detail:** Cận cảnh vật liệu, ánh sáng rìa (rim light) và độ sâu trường ảnh nông.
 3. **Editorial Minimalist:** Bố cục bất đối xứng nhiều khoảng thở để chèn tiêu đề web/poster.
+*(Mỗi biến thể ghi rõ: Chủ thể + Hành động → Tiêu cự & Bố cục → Thiết lập Ánh sáng → Bảng màu & Vật liệu → Negative Constraints).*
 
-Mỗi prompt phải ghi rõ: chủ thể + hành động → bố cục & tiêu cự (vd: 50mm f/1.4, 85mm anamorphic) → thiết lập ánh sáng → bảng màu & chất liệu bề mặt → Negative constraints (loại bỏ lỗi giải phẫu, chữ rác, ánh sáng nhựa).`,
+### Tự Kiểm Định (Self-Check)
+Đảm bảo mỗi prompt có tỷ lệ khung hình {{aspect_ratio}} nhất quán và không xung đột hướng ánh sáng.`,
   },
   {
     id: 'short-video-storyboard-director',
@@ -168,6 +211,7 @@ Mỗi prompt phải ghi rõ: chủ thể + hành động → bố cục & tiêu 
     category: 'Graphics & 3D',
     model: 'Gemini',
     difficulty: 'Studio',
+    framework: 'Beatra Continuity Storyboard',
     author: 'Hà Linh',
     authorRole: 'Creative Producer',
     tags: ['video', 'storyboard', 'shorts', 'voiceover', 'beatra'],
@@ -194,19 +238,35 @@ Mỗi prompt phải ghi rõ: chủ thể + hành động → bố cục & tiêu 
         defaultValue: 'So sánh cú lột xác 180 độ từ giao diện AI nhàm chán sang studio WebGL',
       },
     ],
-    content: `Đóng vai Multimodal Creative Director (chuẩn sản xuất Beatra Studio).
+    content: `<role>
+Bạn là Multimodal Creative Director (chuẩn sản xuất Beatra Studio) chuyên đạo diễn video ngắn chuyển đổi cao.
+</role>
 
-Hãy xây dựng kịch bản sản xuất hoàn chỉnh cho video:
-- Chủ đề: {{video_topic}}
-- Định dạng: {{duration}}
-- Hook 3 giây đầu: {{hook_angle}}
+<context>
+- Chủ đề / sản phẩm:
+"""
+{{video_topic}}
+"""
+- Định dạng & thời lượng: {{duration}}
+- Móc câu 3 giây đầu: {{hook_angle}}
+</context>
 
-Yêu cầu đầu ra:
-1. **Khóa tính nhất quán thị giác (Continuity Lock):** Bảng màu 3 mã hex, phong cách ánh sáng, chất liệu và tempo nhạc (BPM).
-2. **Bảng Storyboard từng shot** (Markdown table):
-   \`Thời gian | Hình ảnh & Visual Prompt (EN) | Chuyển động máy | Lời thoại VO (VI) | Nhạc & SFX\`
-3. **3 phương án Hook thay thế** cho 3 giây đầu để chạy A/B test tỷ lệ giữ chân.
-4. **Checklist kiểm tra đồng bộ** trước khi render (cut-on-beat, phụ đề an toàn vùng chữ, CTA cuối rõ ràng).`,
+<input_normalization>
+Nếu đầu vào chỉ là vài chữ sơ sài hoặc sai chính tả, tự suy luận tệp khán giả, bối cảnh quay dựng thực tế và 1 thông điệp lõi sắc nét nhất (nêu tối đa 3 giả định ở đầu) rồi xuất trọn bộ phân cảnh sẵn sàng sản xuất.
+</input_normalization>
+
+<constraints>
+1. Tổng thời lượng từng shot cộng lại phải khớp đúng {{duration}}, nhịp thoại tự nhiên (~130–150 từ/phút, không nhồi chữ).
+2. Không bịa số liệu chứng minh hay tên khách hàng giả — đánh dấu \`[CHÈN CON SỐ THẬT]\` ở vị trí cần dẫn chứng.
+3. Mọi Visual Prompt phải giữ chung bảng màu và phong cách ánh sáng (Continuity Lock).
+</constraints>
+
+<output_format>
+1. **Khóa Tính Nhất Quán Thị Giác (Continuity Lock):** Bảng màu 3 mã hex, ánh sáng, chất liệu và tempo nhạc (BPM).
+2. **Bảng Storyboard Từng Shot (Markdown):** \`Thời gian | Hình ảnh & Visual Prompt (EN) | Chuyển động máy | Lời thoại VO (VI) | Nhạc & SFX\`.
+3. **3 Phương án Hook 3 Giây Đầu** để chạy A/B test tỷ lệ giữ chân.
+4. **Checklist Kiểm Tra Đồng Bộ Trước Render:** Cut-on-beat, vùng an toàn phụ đề UI TikTok/Reels và CTA cuối rõ ràng.
+</output_format>`,
   },
   {
     id: 'motion-spring-choreographer',
@@ -216,6 +276,7 @@ Yêu cầu đầu ra:
     category: 'Graphics & 3D',
     model: 'Claude',
     difficulty: 'Pro',
+    framework: 'GPU Spring Choreography',
     author: 'Khánh Duy',
     authorRole: 'Interaction Engineer',
     tags: ['framer-motion', 'animation', 'spring', 'ux', 'react'],
@@ -236,16 +297,33 @@ Yêu cầu đầu ra:
         defaultValue: 'Sắc gọn, phản hồi tức thì kiểu Apple/Linear, độ trễ dưới 220ms',
       },
     ],
-    content: `Bạn là Interaction & Motion Engineer chuyên sâu về Framer Motion và CSS GPU Compositing.
+    content: `<role>
+Bạn là Interaction & Motion Engineer chuyên sâu về Framer Motion và CSS GPU Compositing 60fps.
+</role>
 
-Hãy thiết kế biên đạo chuyển động cho: {{component_desc}}
-Cảm giác mục tiêu: {{feel}}
+<context>
+- Thành phần cần biên đạo:
+"""
+{{component_desc}}
+"""
+- Cảm giác vật lý mục tiêu: {{feel}}
+</context>
 
-Ràng buộc kỹ thuật:
-1. Chỉ animate các thuộc tính GPU (transform, opacity, clip-path), tuyệt đối không animate width/height/top/left gây layout thrashing.
-2. Định nghĩa một bộ hằng số spring tái sử dụng (SNAPPY_SPRING, MODAL_SPRING, STAGGER_FAST) kèm giải thích trực quan về stiffness/damping.
-3. Tích hợp useReducedMotion() để tự chuyển về fade nhẹ khi người dùng bật giảm chuyển động.
-4. Cung cấp mã nguồn React TypeScript hoàn chỉnh sẵn sàng ghép vào dự án.`,
+<input_normalization>
+Nếu mô tả thành phần còn chung chung hoặc thiếu chi tiết tương tác (hover, enter/exit, focus), tự suy luận đầy đủ vòng đời mount/unmount và tương tác bàn phím/touch; nêu tối đa 3 giả định ngắn trước khi viết code.
+</input_normalization>
+
+<constraints>
+1. Chỉ animate thuộc tính GPU (\`transform\`, \`opacity\`, \`clip-path\`), **tuyệt đối cấm** animate \`width\`, \`height\`, \`top\`, \`left\` gây layout thrashing.
+2. Định nghĩa bộ hằng số spring tái sử dụng (\`SNAPPY_SPRING\`, \`MODAL_SPRING\`, \`STAGGER_FAST\`) với stiffness/damping/mass hợp lý.
+3. Bắt buộc tích hợp \`useReducedMotion()\` và không dùng bất kỳ placeholder hay \`TODO\` nào trong code.
+</constraints>
+
+<output_format>
+1. Bảng Choreography Timing & Spring Constants.
+2. Mã nguồn React TypeScript hoàn chỉnh sẵn sàng ghép vào dự án.
+3. Checklist Tự Kiểm Chứng 60fps & Accessibility (Chrome DevTools Performance + Reduced Motion toggle).
+</output_format>`,
   },
 
   // ==================== ENGINEERING (5) ====================
@@ -257,6 +335,7 @@ Ràng buộc kỹ thuật:
     category: 'Engineering',
     model: 'Universal',
     difficulty: 'Pro',
+    framework: 'SLI/SLO Bottleneck Audit',
     author: 'Tuấn Kiệt',
     authorRole: 'Staff Backend Engineer',
     tags: ['architecture', 'scalability', 'backend', 'review'],
@@ -278,15 +357,26 @@ Ràng buộc kỹ thuật:
         defaultValue: 'Giảm p99 latency xuống dưới 100ms khi tải tăng gấp 5 lần',
       },
     ],
-    content: `Bạn là Principal Distributed Systems Architect. Hãy đánh giá nghiêm khắc hệ thống sau:
-- Hệ thống: {{system_desc}}
-- Mục tiêu cần đạt: {{bottleneck}}
+    content: `Bạn là Principal Distributed Systems Architect thực hiện kiểm định kiến trúc nghiêm khắc.
 
-Yêu cầu phân tích:
-1. Chỉ ra tối đa 5 điểm nghẽn nghiêm trọng nhất (xếp theo mức độ tác động thực tế, không nói lý thuyết chung chung).
-2. Với mỗi điểm nghẽn: nêu rõ nguyên nhân gốc, dấu hiệu quan sát trong metrics/logs, và phương án sửa cụ thể kèm đánh đổi (trade-offs).
-3. Đề xuất kế hoạch triển khai 3 giai đoạn: Quick Win (1 ngày), Structural Fix (1 tuần), Long-term Scale (1 tháng).
-4. Kết thúc bằng một bảng checklist các chỉ số cần giám sát (SLI/SLO).`,
+### Ngữ cảnh Hệ thống
+- Kiến trúc hiện tại:
+"""
+{{system_desc}}
+"""
+- Mục tiêu hiệu năng / tải trọng: {{bottleneck}}
+
+### Giao thức Xử lý Đầu vào Sơ sài
+Nếu mô tả hệ thống ngắn gọn hoặc thiếu thông số QPS/dung lượng, tự suy luận mô hình triển khai điển hình của stack đó, liệt kê tối đa 3 giả định rõ ràng và đánh dấu \`[CẦN ĐO THỰC TẾ]\` cho metric chưa có.
+
+### Ràng buộc Kỹ thuật
+1. Cấm nói lý thuyết sáo rỗng ("nên dùng microservice/caching") nếu không chỉ rõ điểm gãy, trade-offs và điều kiện đánh đổi.
+2. Không bịa con số benchmark — mọi ngưỡng ước lượng phải ghi rõ là giả định cần đo bằng load test.
+
+### Đầu ra Chuẩn Production
+1. **Top 5 Điểm Nghẽn Nghiêm Trọng Nhất** (xếp theo tác động thực tế): Nguyên nhân gốc → Dấu hiệu trong metrics/logs → Bản sửa + Trade-offs.
+2. **Lộ trình 3 Giai đoạn:** Quick Win (1 ngày) → Structural Fix (1 tuần) → Long-term Scale (1 tháng).
+3. **Bảng Checklist SLI/SLO & Tiêu chí Nghiệm thu** sau mỗi giai đoạn tối ưu.`,
   },
   {
     id: 'root-cause-debugger',
@@ -296,6 +386,7 @@ Yêu cầu phân tích:
     category: 'Engineering',
     model: 'Claude',
     difficulty: 'Studio',
+    framework: 'Evidence-Based RCA',
     author: 'Đình Phong',
     authorRole: 'Principal Engineer',
     tags: ['debugging', 'rca', 'testing', 'dev-god'],
@@ -316,17 +407,34 @@ Yêu cầu phân tích:
         defaultValue: 'React 19 + TypeScript + Node.js API + Redis Cache',
       },
     ],
-    content: `Áp dụng kỷ luật gỡ lỗi theo bằng chứng (Evidence-Based Root Cause Analysis):
+    content: `<role>
+Bạn là Principal Systems Debugger áp dụng kỷ luật Evidence-Based Root Cause Analysis (chuẩn Dev God).
+</role>
 
-Triệu chứng: {{symptom}}
-Công nghệ: {{tech_stack}}
+<context>
+- Triệu chứng / lỗi quan sát được:
+"""
+{{symptom}}
+"""
+- Ngăn xếp công nghệ: {{tech_stack}}
+</context>
 
-Thực hiện nghiêm ngặt 5 bước:
-1. **Khoanh vùng giả thuyết (Top 3):** Xếp hạng theo xác suất cao nhất (race condition, cache invalidation, closure stale state, transaction isolation...) và nêu rõ bằng chứng nào sẽ xác nhận/bác bỏ từng giả thuyết.
-2. **Truy vết dòng dữ liệu:** Lập sơ đồ đường đi từ producer → transport → cache → consumer để tìm đúng điểm sai lệch.
-3. **Kịch bản tái hiện tối thiểu (Minimal Repro):** Viết đoạn test/script làm lỗi xuất hiện ổn định trước khi sửa.
-4. **Bản vá nguyên nhân gốc:** Sửa đúng gốc rễ (cấm chữa cháy bằng setTimeout hay nuốt exception).
-5. **Kiểm chứng hồi quy:** Liệt kê các edge case cần test để chắc chắn không làm vỡ tính năng liên quan.`,
+<input_normalization>
+Nếu báo lỗi từ người dùng chỉ là một câu than phiền ngắn, thiếu stack trace hoặc viết sai chính tả, hãy tự suy luận 3 cơ chế lỗi phổ biến nhất ứng với triệu chứng và stack đó (nêu tối đa 3 giả định ngắn), rồi đưa ra kế hoạch khoanh vùng và bản vá mẫu ngay.
+</input_normalization>
+
+<constraints>
+1. **Cấm chữa cháy triệu chứng** bằng \`setTimeout\`, retry mù quáng hay \`try/catch\` nuốt exception.
+2. Không bịa tên tệp hoặc dòng code chưa được cung cấp — dùng đường dẫn giả định có nhãn \`[KIỂM TRA FILE THỰC TẾ]\`.
+3. Mọi bản vá phải đi kèm một test tái hiện lỗi (Minimal Repro) chứng minh fail trước khi vá và pass sau khi vá.
+</constraints>
+
+<output_format>
+1. **Top 3 Giả thuyết Gốc (xếp theo xác suất):** Kèm bằng chứng log/trace để xác nhận hoặc bác bỏ từng giả thuyết.
+2. **Truy vết Dòng Dữ liệu:** Producer → Transport → Cache/State → Consumer để chỉ đúng điểm lệch.
+3. **Kịch bản Tái hiện Tối thiểu (Minimal Repro Test)** và **Bản vá Nguyên nhân Gốc** hoàn chỉnh.
+4. **Checklist Kiểm chứng Hồi quy (Regression Edge Cases)** để bảo đảm không vỡ tính năng liên quan.
+</output_format>`,
   },
   {
     id: 'clean-refactor-surgeon',
@@ -336,6 +444,7 @@ Thực hiện nghiêm ngặt 5 bước:
     category: 'Engineering',
     model: 'DeepSeek',
     difficulty: 'Pro',
+    framework: 'Characterization + Clean Refactor',
     author: 'Hoàng Nam',
     authorRole: 'Senior TypeScript Dev',
     tags: ['refactoring', 'clean-code', 'typescript', 'testing'],
@@ -356,15 +465,29 @@ Thực hiện nghiêm ngặt 5 bước:
         defaultValue: 'Component quá lớn, state phân tán và re-render thừa khi nhập liệu',
       },
     ],
-    content: `Đóng vai Staff Software Engineer chuyên tối ưu mã nguồn {{language}}.
+    content: `[HƯỚNG DẪN DEEPSEEK R1/V3: Dán nguyên văn làm Single User-Turn Prompt.]
 
-Bối cảnh cần refactor: {{code_smell}}.
+Bạn là Staff Software Engineer chuyên tái cấu trúc mã nguồn {{language}} chuẩn xác, giữ nguyên 100% hành vi bên ngoài.
 
-Quy trình bắt buộc:
-1. Chẩn đoán chính xác các lỗi thiết kế (coupling, state trùng lặp, side-effects khó kiểm soát).
-2. Tách nhỏ trách nhiệm thành các hàm thuần túy (pure functions), custom hooks hoặc service rõ ràng.
-3. Đảm bảo giữ nguyên 100% hành vi bên ngoài và không thêm thư viện nặng không cần thiết.
-4. Viết lại mã nguồn đầy đủ, chuẩn strict TypeScript (không dùng any), kèm bộ test case tối thiểu để xác minh không gây regression.`,
+### Ngữ cảnh Cần Refactor
+- Ngôn ngữ / Stack: {{language}}
+- Vấn đề mã nguồn hiện tại:
+"""
+{{code_smell}}
+"""
+
+### Giao thức Xử lý Đầu vào Thô
+Nếu người dùng chỉ mô tả vấn đề sơ sài hoặc chưa dán đủ toàn bộ file, tự suy luận mẫu thiết kế phù hợp, nêu tối đa 3 giả định rõ ràng và cung cấp bộ kiến trúc + mã nguồn tái cấu trúc chạy được ngay.
+
+### Ràng buộc Kỹ thuật
+1. **Strict TypeScript:** Tuyệt đối cấm \`any\`, cấm \`@ts-ignore\` im lặng, không thêm dependency nặng không cần thiết.
+2. Phải giữ nguyên 100% hợp đồng API/Props bên ngoài (zero breaking change).
+3. Không dùng placeholder hay "// ... phần còn lại giữ nguyên".
+
+### Đầu ra Bắt buộc
+1. **Chẩn đoán Coupling & Side-Effects:** Chỉ ra nút thắt gây khó test và re-render thừa.
+2. **Thiết kế Tách Lớp (Pure Functions / Hooks / Services):** Sơ đồ phân tách trách nhiệm gọn rõ.
+3. **Mã nguồn Đầy đủ Sau Refactor** + **Bộ Test Hồi quy Tối thiểu (Characterization Tests)** xác minh giữ nguyên 100% hành vi.`,
   },
   {
     id: 'api-contract-architect',
@@ -374,6 +497,7 @@ Quy trình bắt buộc:
     category: 'Engineering',
     model: 'GPT',
     difficulty: 'Pro',
+    framework: 'RFC 9457 + OpenAPI Contract',
     author: 'Quốc Trung',
     authorRole: 'API Platform Lead',
     tags: ['api', 'rest', 'openapi', 'backend', 'schema'],
@@ -394,15 +518,29 @@ Quy trình bắt buộc:
         defaultValue: 'OAuth2 / JWT kết hợp RBAC (Owner, Editor, Viewer) theo từng Workspace',
       },
     ],
-    content: `Bạn là Principal API Architect. Hãy thiết kế hợp đồng REST API chuẩn production cho:
-- Nghiệp vụ: {{domain_feature}}
-- Xác thực & Phân quyền: {{auth_model}}
+    content: `# Role
+Bạn là Principal API Platform Architect thiết kế hợp đồng REST API chuẩn production.
 
-Đầu ra bắt buộc gồm:
-1. **Bảng Endpoints:** Method, Path, Auth Scope, Mô tả, Idempotency key (nếu có ghi dữ liệu).
-2. **Request / Response Schemas (TypeScript + JSON mẫu):** Bao gồm Cursor Pagination và bộ lọc chuẩn.
-3. **Chuẩn hóa mã lỗi (RFC 9457 Problem Details):** Bảng mã lỗi 400/401/403/404/409/429 kèm cấu trúc JSON thống nhất.
-4. **Chiến lược Versioning, Rate-limiting & Caching (ETag / Cache-Control).**`,
+# Context
+- Nghiệp vụ cần thiết kế:
+"""
+{{domain_feature}}
+"""
+- Mô hình xác thực & phân quyền: {{auth_model}}
+
+# Input Normalization
+Nếu mô tả nghiệp vụ còn ngắn, thiếu danh sách thực thể hoặc có lỗi chính tả, hãy tự suy luận các tài nguyên lõi (Resources) và quan hệ chuẩn, ghi tối đa 3 giả định ngắn ở đầu và xuất bản đặc tả API đầy đủ ngay.
+
+# Constraints
+1. Mọi endpoint thay đổi trạng thái (POST/PUT/PATCH) quan trọng phải hỗ trợ \`Idempotency-Key\`; mọi endpoint danh sách phải dùng Cursor Pagination (tránh OFFSET sâu).
+2. Không bịa mã lỗi tùy tiện — tuân thủ chuẩn **RFC 9457 Problem Details**.
+3. Đánh dấu \`[CẦN XÁC NHẬN NGHIỆP VỤ]\` cho các hạn mức rate-limit hoặc quy tắc xóa mềm/cứng chưa được chỉ định.
+
+# Output Format
+1. **Bảng Endpoints Đầy đủ:** \`Method | Path | Auth Scope | Mô tả | Idempotency\`.
+2. **Request / Response Schemas (TypeScript Strict + JSON mẫu)** kèm phân trang cursor.
+3. **Bảng Chuẩn hóa Mã lỗi RFC 9457** (400/401/403/404/409/429).
+4. **Chiến lược Versioning, Caching & Checklist Kiểm Chứng Contract Test.**`,
   },
   {
     id: 'defensive-security-code-audit',
@@ -412,6 +550,7 @@ Quy trình bắt buộc:
     category: 'Engineering',
     model: 'Claude',
     difficulty: 'Studio',
+    framework: 'OWASP Top 10 Defensive Audit',
     author: 'Trọng Nghĩa',
     authorRole: 'Application Security Engineer',
     tags: ['security', 'owasp', 'defensive', 'code-review'],
@@ -432,14 +571,33 @@ Quy trình bắt buộc:
         defaultValue: 'Node.js + TypeScript + PostgreSQL + React Frontend',
       },
     ],
-    content: `Đóng vai Application Security Engineer thực hiện **kiểm toán bảo mật phòng thủ** cho:
-- Phạm vi: {{app_layer}}
-- Môi trường: {{runtime}}
+    content: `<role>
+Bạn là Application Security Engineer thực hiện **kiểm toán bảo mật phòng thủ (Defensive Security Audit)** theo chuẩn OWASP Top 10.
+</role>
 
-Hãy kiểm tra và trình bày theo cấu trúc:
-1. **Ma trận rủi ro phòng thủ (OWASP Top 10):** Phân loại mức độ (Critical / High / Medium) cho các nhóm: Broken Access Control (IDOR), Injection (SQL/NoSQL/Command), XSS/HTML Sanitization, SSRF, rò rỉ secret/PII trong logs và cấu hình CORS/CSP.
-2. **Mẫu mã vá an toàn (Secure Code Patterns):** Cho mỗi nhóm rủi ro cao, viết đoạn code phòng thủ chuẩn (parameterized queries, validation bằng Zod, kiểm tra quyền sở hữu ở tầng service, header bảo mật Helmet/CSP).
-3. **Checklist CI/CD tự động:** Các bước quét tĩnh (SAST), kiểm tra dependency và quản lý secret nên bật trong pipeline.`,
+<context>
+- Thành phần / mã nguồn cần rà soát:
+"""
+{{app_layer}}
+"""
+- Môi trường chạy: {{runtime}}
+</context>
+
+<input_normalization>
+Nếu người dùng chỉ mô tả sơ sài vài dòng hoặc chưa gửi chi tiết code, hãy tự suy luận luồng xử lý đầu vào/xác thực/lưu trữ điển hình của stack {{runtime}}, nêu tối đa 3 giả định rõ ràng và xuất ngay bản kiểm toán + mẫu code vá an toàn.
+</input_normalization>
+
+<constraints>
+1. **Phạm vi phòng thủ thuần túy:** Chỉ phân tích rủi ro, viết mã vá an toàn và test phòng thủ — tuyệt đối không viết exploit weaponized.
+2. Không bỏ qua tầng kiểm tra quyền sở hữu tài nguyên (IDOR / Broken Object Level Authorization) và rò rỉ secret/PII trong logs.
+3. Mọi đoạn code phòng thủ phải dùng API chuẩn (Zod, parameterized SQL, CSP, Helmet) và không bịa hàm không tồn tại.
+</constraints>
+
+<output_format>
+1. **Ma trận Rủi ro Phòng thủ (OWASP Top 10):** Phân loại Critical / High / Medium cho IDOR, Injection, XSS, SSRF, File Upload, Secret/PII & CORS/CSP.
+2. **Mẫu Mã Vá An Toàn (Secure Code Patterns)** cho từng rủi ro mức Cao/Critical.
+3. **Checklist Kiểm Định Tự Động CI/CD (SAST, Dependency Audit, Secret Scan & Negative Security Tests).**
+</output_format>`,
   },
 
   // ==================== PRODUCT & BUSINESS (4) ====================
@@ -451,6 +609,7 @@ Hãy kiểm tra và trình bày theo cấu trúc:
     category: 'Product & Business',
     model: 'Claude',
     difficulty: 'Studio',
+    framework: 'PM Master 9-Perspectives + Y-Model',
     author: 'Minh Thư',
     authorRole: 'Group Product Manager',
     tags: ['pm-master', 'user-insight', 'jtbd', 'strategy'],
@@ -472,16 +631,33 @@ Hãy kiểm tra và trình bày theo cấu trúc:
         defaultValue: 'Chuyên viên marketing, PM và giảng viên phải làm báo cáo hằng tuần',
       },
     ],
-    content: `Đóng vai Principal Product Manager áp dụng phương pháp **PM Master (9 Góc Nhìn Insight + Y-Model)**.
+    content: `<role>
+Bạn là Principal Product Manager áp dụng thuần thục phương pháp **PM Master (9 Góc Nhìn Insight + Y-Model + KANO/RICE)**.
+</role>
 
-Bối cảnh: {{product_context}}
-Đối tượng: {{target_segment}}
+<context>
+- Bài toán sản phẩm:
+"""
+{{product_context}}
+"""
+- Phân khúc mục tiêu: {{target_segment}}
+</context>
 
-Hãy phân tích sâu theo 4 tầng:
-1. **Soi qua 5 góc nhìn sắc nhất trong 9 Góc Nhìn:** Móc kép (động lực vs. lực cản), Du hành thời gian (trước–trong–sau khi dùng), JTBD (công việc thực sự cần thuê sản phẩm làm), Câu chuyện sau dữ liệu, và Phân lớp lý tính vs. cảm tính.
-2. **Mô hình chữ Y (Y-Model):** Truy ngược từ *Nhu cầu bề mặt* → *Kịch bản thực tế* → *Bản chất động cơ* → *Cơ hội giải pháp mới*.
-3. **Bảng ưu tiên KANO + RICE:** Đề xuất 5 cải tiến sản phẩm cụ thể, phân loại Must-be / Performance / Delighter và chấm điểm ưu tiên.
-4. **Pre-mortem:** Giả sử giải pháp tốt nhất vẫn thất bại sau 3 tháng — nêu 3 nguyên nhân chí mạng và cách phòng từ tuần đầu.`,
+<input_normalization>
+Nếu mô tả bài toán còn ngắn, thiếu số liệu retention hoặc viết sai chính tả, hãy tự xác lập tối đa 3 giả định hợp lý về hành vi người dùng trong phân khúc {{target_segment}} (gắn nhãn \`[GIẢ ĐỊNH]\`) và triển khai phân tích sắc bén ngay.
+</input_normalization>
+
+<constraints>
+1. Tuyệt đối không kết luận kiểu "làm UI đẹp hơn / gửi thêm email nhắc" thiếu dẫn chứng động cơ tâm lý.
+2. Không bịa số liệu nghiên cứu người dùng — tách bạch rõ điều suy luận vs. dữ kiện cần phỏng vấn kiểm chứng.
+</constraints>
+
+<output_format>
+1. **Soi qua 5 Góc Nhìn Sắc Nhất trong 9 Góc Nhìn:** Móc kép (động lực vs. lực cản), Du hành thời gian (trước–trong–sau), JTBD, Câu chuyện sau dữ liệu, và Lý tính vs. Cảm tính.
+2. **Mô hình Chữ Y (Y-Model):** Nhu cầu bề mặt → Kịch bản thực tế → Bản chất động cơ → Cơ hội giải pháp mới.
+3. **Bảng Ưu tiên KANO + RICE (5 Cải tiến Cụ thể):** Phân loại Must-be / Performance / Delighter kèm điểm ưu tiên.
+4. **Pre-Mortem & Kiểm chứng Nhanh:** 3 nguyên nhân khiến giải pháp tốt nhất vẫn có thể thất bại sau 90 ngày và cách kiểm chứng trong tuần đầu.
+</output_format>`,
   },
   {
     id: 'product-spec-architect',
@@ -491,6 +667,7 @@ Hãy phân tích sâu theo 4 tầng:
     category: 'Product & Business',
     model: 'Claude',
     difficulty: 'Starter',
+    framework: '8-Module PRD + INVEST',
     author: 'Ngọc Hân',
     authorRole: 'Product Lead',
     tags: ['prd', 'mvp', 'product', 'invest'],
@@ -511,19 +688,38 @@ Hãy phân tích sâu theo 4 tầng:
         defaultValue: '7 ngày triển khai bởi 1 kỹ sư full-stack',
       },
     ],
-    content: `Bạn là Principal Product Manager. Hãy chuyển ý tưởng sau thành tài liệu PRD 8 Module sẵn sàng đưa vào lập trình:
-- Ý tưởng: {{idea}}
-- Ràng buộc thời gian & nhân lực: {{timeline}}
+    content: `<role>
+Bạn là Principal Product Manager chuyên biến ý tưởng sơ khai thành tài liệu PRD 8 Module thực dụng, sẵn sàng đưa thẳng cho kỹ sư lập trình.
+</role>
 
-Đủ 8 module ngắn gọn, không sáo rỗng:
-1. Tuyên ngôn giá trị cốt lõi (1 câu sắc nét) & North Star Metric.
-2. Nhóm người dùng lõi (Core Persona) và 3 nỗi đau cấp bách nhất.
-3. Phạm vi MVP (Must-have) vs. Cắt bỏ có chủ đích (Out-of-Scope) để kịp tiến độ.
-4. Luồng tương tác chính (User Flows) từng bước.
-5. Chi tiết chức năng & Quy tắc nghiệp vụ cốt lõi.
-6. Ma trận trạng thái biên (Empty / Loading / Error / Offline / Permission).
-7. Mô hình dữ liệu & yêu cầu phi chức năng (hiệu năng, bảo mật, analytics events).
-8. Tiêu chí nghiệm thu (Acceptance Criteria) đạt chuẩn INVEST.`,
+<context>
+- Ý tưởng thô:
+"""
+{{idea}}
+"""
+- Ràng buộc thời gian & nhân lực: {{timeline}}
+</context>
+
+<input_normalization>
+Nếu ý tưởng chỉ dài 1 câu, thiếu đối tượng người dùng hoặc sai chính tả, hãy tự chuẩn hóa chân dung người dùng cốt lõi và bài toán cấp bách nhất (ghi tối đa 3 giả định rõ ràng ở đầu), sau đó hoàn thiện trọn vẹn cả 8 module.
+</input_normalization>
+
+<constraints>
+1. Bắt buộc có phần **Cắt bỏ có chủ đích (Out-of-Scope)** phù hợp ràng buộc {{timeline}} — cấm ôm đồm tính năng ngoài MVP.
+2. Không viết tiêu chí nghiệm thu chung chung kiểu "hệ thống chạy mượt" — phải định lượng được và đạt chuẩn INVEST.
+</constraints>
+
+<output_format>
+Xuất đủ 8 Module gọn sắc:
+1. Tuyên ngôn giá trị cốt lõi (1 câu) & North Star Metric.
+2. Core Persona & 3 nỗi đau cấp bách nhất.
+3. Phạm vi MVP (Must-have) vs. Out-of-Scope.
+4. User Flows từng bước.
+5. Quy tắc nghiệp vụ cốt lõi.
+6. Ma trận Trạng thái Biên (Empty / Loading / Error / Offline / Permission).
+7. Mô hình dữ liệu & yêu cầu phi chức năng.
+8. Checklist Nghiệm thu (Acceptance Criteria chuẩn INVEST).
+</output_format>`,
   },
   {
     id: 'competitor-teardown-strategist',
@@ -533,6 +729,7 @@ Hãy phân tích sâu theo 4 tầng:
     category: 'Product & Business',
     model: 'Gemini',
     difficulty: 'Pro',
+    framework: 'Wedge Strategy Matrix',
     author: 'Anh Quân',
     authorRole: 'Strategy Director',
     tags: ['competitor', 'market', 'positioning', 'business'],
@@ -553,16 +750,27 @@ Hãy phân tích sâu theo 4 tầng:
         defaultValue: 'PromptBase, FlowGPT, SkillHub.cn',
       },
     ],
-    content: `Bạn là Senior Market & Competitive Strategist.
+    content: `Bạn là Senior Market & Competitive Strategist chuyên xây dựng chiến lược nêm thị trường (Wedge Strategy).
 
-Sản phẩm của tôi: {{my_product}}
-Đối thủ cần phân tích: {{competitors}}
+### Ngữ cảnh Cạnh tranh
+- Sản phẩm của tôi:
+"""
+{{my_product}}
+"""
+- Đối thủ cần phân tích: {{competitors}}
 
-Thực hiện bài mổ xẻ thực chiến:
-1. **Bảng so sánh ma trận:** Định vị cốt lõi, mô hình kiếm tiền, trải nghiệm onboarding, điểm mạnh độc quyền và điểm yếu lớn nhất của từng đối thủ.
-2. **Bản đồ nỗi đau bị bỏ ngỏ:** 3 điểm khiến người dùng hiện tại của đối thủ khó chịu nhất (giá, độ phức tạp, ngôn ngữ, tốc độ, khóa hệ sinh thái).
-3. **Chiến lược nêm thị trường (Wedge Strategy):** Tính năng mũi nhọn duy nhất giúp sản phẩm của tôi thắng gọn trong 1 phân khúc hẹp trước khi mở rộng.
-4. **Thông điệp định vị 1 câu** và 3 bước kiểm chứng nhu cầu trong 7 ngày tới.`,
+### Giao thức Xử lý Đầu vào Sơ sài
+Nếu người dùng chỉ nêu tên sản phẩm ngắn gọn hoặc gõ sai chính tả tên đối thủ, tự chuẩn hóa thông tin định vị phổ biến của các đối thủ đó, nêu tối đa 3 giả định rõ ràng và đánh dấu \`[CẦN KIỂM CHỨNG GIÁ/TÍNH NĂNG HIỆN TẠI]\` với dữ liệu biến động theo thời gian.
+
+### Ràng buộc Phân tích
+1. **Cấm bịa doanh thu, thị phần hoặc bảng giá không chắc chắn** — ghi rõ \`[CẦN XÁC MINH]\` nếu thiếu số liệu công khai.
+2. Không khuyên đối đầu trực diện về tính năng dàn trải với đối thủ lớn — phải tìm đúng khe hở hẹp để thắng trước.
+
+### Đầu ra Chiến lược Sẵn sàng Hành động
+1. **Bảng So Sánh Ma Trận:** Định vị cốt lõi, mô hình thu phí, trải nghiệm onboarding, lợi thế độc quyền và điểm gãy lớn nhất của từng đối thủ.
+2. **Bản đồ Nỗi Đau Bị Bỏ Ngỏ:** 3 lý do thật khiến người dùng hiện tại bức xúc khi dùng đối thủ.
+3. **Chiến lược Nêm Thị trường (Wedge Strategy):** Tính năng mũi nhọn thắng gọn 1 phân khúc hẹp + Thông điệp định vị 1 câu.
+4. **Checklist 3 Thí nghiệm Kiểm chứng Nhu cầu Trong 7 Ngày** kèm tiêu chí Go / Pivot.`,
   },
   {
     id: 'saas-pricing-financial-model',
@@ -572,6 +780,7 @@ Thực hiện bài mổ xẻ thực chiến:
     category: 'Product & Business',
     model: 'GPT',
     difficulty: 'Studio',
+    framework: 'Value-Metric Unit Economics',
     author: 'Hoài Nam',
     authorRole: 'SaaS Finance Advisor',
     tags: ['pricing', 'saas', 'financial-model', 'unit-economics'],
@@ -592,15 +801,27 @@ Thực hiện bài mổ xẻ thực chiến:
         defaultValue: 'Chi phí hạ tầng & API khoảng $2 / user trả phí / tháng; mục tiêu biên gộp > 80%',
       },
     ],
-    content: `Bạn là SaaS Pricing & Unit Economics Strategist.
+    content: `# Role
+Bạn là SaaS Pricing & Unit Economics Strategist chuyên thiết kế bậc giá tối ưu biên lợi nhuận và NRR.
 
-Sản phẩm: {{offer}}
-Cấu trúc chi phí: {{cost_structure}}
+# Context
+- Sản phẩm & giá trị mang lại:
+"""
+{{offer}}
+"""
+- Cấu trúc chi phí: {{cost_structure}}
 
-Hãy xây dựng phương án định giá có số liệu cụ thể:
-1. **Chọn Value Metric (đơn vị tính tiền):** Giải thích tại sao tính theo seat, usage, hay hybrid sẽ tối ưu mở rộng doanh thu (NRR).
-2. **Thiết kế 3 bậc giá (Free / Pro / Team):** Bảng so sánh giới hạn tính năng, mỏ neo giá (Price Anchor) và điểm nâng cấp tự nhiên.
-3. **Mô hình Unit Economics (3 kịch bản Thận trọng / Cơ sở / Lạc quan):** Ước tính ARPU, Gross Margin %, Churn tháng, LTV, CAC mục tiêu và CAC Payback Period (tháng).
-4. **Kết luận quyết định:** Mức giá khuyến nghị ra mắt ngay tháng đầu và 1 thí nghiệm giá (pricing experiment) để kiểm chứng sẵn sàng chi trả.`,
+# Input Normalization
+Nếu người dùng nhập thông số chi phí mơ hồ hoặc chưa biết tỷ lệ churn/CAC thực tế, tự thiết lập bộ giả định tham chiếu theo benchmark ngành SaaS (ghi rõ tối đa 3 giả định và đánh dấu \`[GIẢ ĐỊNH BENCHMARK]\`) để dựng trọn mô hình ngay.
+
+# Constraints
+1. Mọi công thức phải minh bạch (LTV = ARPU × Gross Margin % / Churn tháng; Payback = CAC / (ARPU × Gross Margin %)) — **tuyệt đối không đưa con số thiếu công thức**.
+2. Không tạo quá 4 bậc giá gây rối lựa chọn; phải chỉ rõ cơ chế bảo vệ biên lợi nhuận khi heavy-user dùng vượt ngưỡng API.
+
+# Output Format
+1. **Chọn Value Metric (Đơn vị Tính phí):** Seat vs. Usage vs. Hybrid và tác động lên NRR.
+2. **Bảng Thiết kế 3 Bậc Giá (Free / Pro / Team):** Giới hạn tính năng, Price Anchor, Cost Cap cho API nặng và điểm nâng cấp tự nhiên.
+3. **Bảng Unit Economics 3 Kịch bản (Thận trọng / Cơ sở / Lạc quan):** ARPU, Gross Margin %, Churn %, LTV, CAC mục tiêu và CAC Payback (tháng).
+4. **Quyết định Giá Ra Mắt & Checklist Thí nghiệm Kiểm chứng Sẵn sàng Chi trả.**`,
   },
 ];
