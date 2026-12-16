@@ -17,7 +17,13 @@ export type TargetModel =
 
 export type GraphicsMode = 'prism' | 'lattice' | 'grid';
 
-export type SortOption = 'trending' | 'votes' | 'newest';
+export type SortOption = 'trending' | 'quality' | 'copies' | 'votes' | 'newest';
+
+export type ViewMode = 'grid' | 'list';
+
+export type TagMatchMode = 'and' | 'or';
+
+export type QualityGradeFilter = 'All' | 'S' | 'A';
 
 export type WorkspaceTab = 'prompts' | 'skills';
 

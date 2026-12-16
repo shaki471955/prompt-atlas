@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import { SEED_PROMPTS } from '../../data/seedPrompts';
+import {
+  CATEGORY_META,
+  QUICK_USECASE_PRESETS,
+  SUBTOPIC_DEFINITIONS,
+  getPrimarySubtopic,
+  getPromptSubtopics,
+  getSubtopicById,
+  getSubtopicsForCategory,
+} from '../promptTaxonomy';
+import {
+  DEFAULT_FILTER_STATE,
+  computeFacetCounts,
+  countActiveFilters,
+  filterAndSortPrompts,
+} from '../promptFilters';
+
+describe('promptTaxonomy & faceted discovery', () => {
+  it('maps 100% of curated prompts to >= 1 subtopic within their own category', () => {
+    expect(SEED_PROMPTS.length).toBeGreaterThanOrEqual(510);
+
+    for (const prompt of SEED_PROMPTS) {
+      expect(CATEGORY_META[prompt.category]).toBeDefined();
+      expect(CATEGORY_META[prompt.category].viLabel.length).toBeGreaterThan(2);
+
+      const subIds = getPromptSubtopics(prompt);
+      expect(subIds.length).toBeGreaterThanOrEqual(1);
+
+      const primary = getPrimarySubtopic(prompt);
+      expect(primary).toBeDefined();
+      expect(primary?.category).toBe(prompt.category);
+
+      for (const sid of subIds) {
+        const def = getSubtopicById(sid);
+        expect(def?.category).toBe(prompt.category);
+      }
+    }
+  });
+
+  it('guarantees all curated subtopics have at least 5 matching prompts', () => {
+    expect(SUBTOPIC_DEFINITIONS).toHaveLength(35);
+
+    const facetCounts = computeFacetCounts(
+      SEED_PROMPTS,
+      DEFAULT_FILTER_STATE,
+      [],
+      []
+    );
+
+    for (const sub of SUBTOPIC_DEFINITIONS) {
+      const catSubs = getSubtopicsForCategory(sub.category);
+      expect(catSubs.some((s) => s.id === sub.id)).toBe(true);
+      expect(facetCounts.subtopics[sub.id] ?? 0).toBeGreaterThanOrEqual(5);
+    }
+  });
+
+  it('resolves every quick use-case preset to non-empty matching prompts', () => {
+    expect(QUICK_USECASE_PRESETS).toHaveLength(8);
+
+    for (const preset of QUICK_USECASE_PRESETS) {
+      const sub = getSubtopicById(preset.subtopicId);
+      expect(sub).toBeDefined();
+      expect(sub?.category).toBe(preset.category);
+
+      const matches = filterAndSortPrompts(
+        SEED_PROMPTS,
+        {
+          ...DEFAULT_FILTER_STATE,
+          activeCategory: preset.category,
+          activeSubtopic: preset.subtopicId,
+        },
+        [],
+        []
+      );
+      expect(matches.length).toBeGreaterThanOrEqual(5);
+    }
+  });
+
+  it('cross-filters facet counts and prioritizes domain contextual tags', () => {
+    const bizFacets = computeFacetCounts(
+      SEED_PROMPTS,
+      {
+        ...DEFAULT_FILTER_STATE,
+        activeCategory: 'Product & Business',
+        activeSubtopic: 'biz-ecommerce',
+      },
+      [],
+      []
+    );
+
+    const engFacets = computeFacetCounts(
+      SEED_PROMPTS,
+      {
+        ...DEFAULT_FILTER_STATE,
+        activeCategory: 'Engineering',
+      },
+      [],
+      []
+    );
+
+    expect(bizFacets.contextualTags.length).toBeGreaterThan(0);
+    expect(engFacets.contextualTags.length).toBeGreaterThan(0);
+    expect(bizFacets.contextualTags[0]?.tag).not.toBe(
+      engFacets.contextualTags[0]?.tag
+    );
+    expect(bizFacets.categories.Engineering).toBeGreaterThan(50);
+    expect(bizFacets.gradeSCount).toBeGreaterThan(0);
+  });
+
+  it('tracks active filter count cleanly without double-counting', () => {
+    expect(countActiveFilters(DEFAULT_FILTER_STATE)).toBe(0);
+    expect(
+      countActiveFilters({
+        ...DEFAULT_FILTER_STATE,
+        searchQuery: 'shopee',
+        activeCategory: 'Product & Business',
+        activeSubtopic: 'biz-ecommerce',
+        selectedModels: ['Claude', 'GPT'],
+        selectedDifficulties: ['Studio'],
+        minQualityGrade: 'S',
+        onlyFeatured: true,
+        selectedTags: ['ecommerce'],
+      })
+    ).toBe(8);
+  });
+});

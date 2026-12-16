@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import {
-  ArrowDownWideNarrow,
   BookOpen,
   Cpu,
-  Filter,
   RotateCcw,
   Sparkles,
   X,
@@ -16,7 +14,8 @@ import { PromptCard } from './components/PromptCard';
 import { PlaygroundModal } from './components/PlaygroundModal';
 import { ComposeModal } from './components/ComposeModal';
 import { SkillsVaultSection } from './components/SkillsVaultSection';
-import { CollectionTagBar } from './components/CollectionTagBar';
+import { FilterWorkbench } from './components/FilterWorkbench';
+import { BulkSelectionBar } from './components/BulkSelectionBar';
 import { CommandPalette } from './components/CommandPalette';
 import { TransferModal } from './components/TransferModal';
 import { IntentStudioPanel } from './components/IntentStudioPanel';
@@ -39,19 +38,28 @@ import {
   togglePromptInCollection,
 } from './utils/collections';
 import {
+  computeFacetCounts,
   filterAndSortPrompts,
-  getTopSuggestedTags,
   toggleTag,
+  type PromptFilterState,
 } from './utils/promptFilters';
+import {
+  buildExportFilename,
+  serializePromptsToJson,
+  serializePromptsToMarkdown,
+} from './utils/promptTransfer';
 import type {
   GraphicsMode,
   ImportValidationResult,
   PromptCategory,
   PromptCollection,
   PromptItem,
+  QualityGradeFilter,
   SkillCatalogItem,
   SortOption,
+  TagMatchMode,
   TargetModel,
+  ViewMode,
   WorkspaceTab,
 } from './types/prompt';
 
@@ -65,27 +73,6 @@ interface PlaygroundState {
   draftInput?: string;
   targetModel?: TargetModel;
 }
-
-const ALL_CATEGORIES: ('All' | PromptCategory)[] = [
-  'All',
-  'Graphics & 3D',
-  'Engineering',
-  'Product & Business',
-  'Writing & Content',
-  'Research & Data',
-  'AI Agents & Automation',
-  'Office & Slides',
-  'Learning & Career',
-];
-
-const ALL_MODELS: ('All' | TargetModel)[] = [
-  'All',
-  'Universal',
-  'Gemini',
-  'Claude',
-  'GPT',
-  'DeepSeek',
-];
 
 const PAGE_SIZE = 24;
 
@@ -122,11 +109,22 @@ export function App() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('prompts');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<'All' | PromptCategory>('All');
-  const [activeModel, setActiveModel] = useState<'All' | TargetModel>('All');
+  const [activeSubtopic, setActiveSubtopic] = useState<string | null>(null);
+  const [selectedModels, setSelectedModels] = useState<TargetModel[]>([]);
+  const [selectedDifficulties, setSelectedDifficulties] = useState<
+    PromptItem['difficulty'][]
+  >([]);
+  const [minQualityGrade, setMinQualityGrade] =
+    useState<QualityGradeFilter>('All');
+  const [onlyFeatured, setOnlyFeatured] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('trending');
   const [onlySaved, setOnlySaved] = useState(false);
   const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [tagMatchMode, setTagMatchMode] = useState<TagMatchMode>('and');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedPromptIds, setSelectedPromptIds] = useState<string[]>([]);
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
 
   const [playgroundState, setPlaygroundState] = useState<PlaygroundState | null>(null);
@@ -178,11 +176,43 @@ export function App() {
   }, [
     searchQuery,
     activeCategory,
-    activeModel,
+    activeSubtopic,
+    selectedModels,
+    selectedDifficulties,
+    minQualityGrade,
+    onlyFeatured,
     sortBy,
     onlySaved,
     activeCollectionId,
     selectedTags,
+    tagMatchMode,
+  ]);
+
+  useEffect(() => {
+    if (selectedPromptIds.length === 0 && !selectionMode) return;
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (
+        playgroundState ||
+        isComposeOpen ||
+        isTransferOpen ||
+        isCommandPaletteOpen ||
+        document.querySelector('[role="listbox"], [aria-label="Khám phá toàn bộ tag"]')
+      ) {
+        return;
+      }
+      setSelectedPromptIds([]);
+      setSelectionMode(false);
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [
+    selectedPromptIds.length,
+    selectionMode,
+    playgroundState,
+    isComposeOpen,
+    isTransferOpen,
+    isCommandPaletteOpen,
   ]);
 
   useEffect(() => {
@@ -399,6 +429,30 @@ export function App() {
     setSelectedTags((prev) => toggleTag(prev, tag));
   };
 
+  const handleSelectCategory = (category: 'All' | PromptCategory) => {
+    setActiveCategory(category);
+    setActiveSubtopic(null);
+  };
+
+  const handleApplyUsecasePreset = (
+    category: PromptCategory,
+    subtopicId: string
+  ) => {
+    setActiveCategory(category);
+    setActiveSubtopic(subtopicId);
+  };
+
+  const handleToggleSelectPrompt = useCallback((id: string) => {
+    setSelectedPromptIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }, []);
+
+  const handleClearSelection = useCallback(() => {
+    setSelectedPromptIds([]);
+    setSelectionMode(false);
+  }, []);
+
   const handleOpenPlayground = useCallback((prompt: PromptItem) => {
     setPlaygroundState({ prompt });
   }, []);
@@ -443,11 +497,16 @@ export function App() {
   const resetFilters = () => {
     setSearchQuery('');
     setActiveCategory('All');
-    setActiveModel('All');
+    setActiveSubtopic(null);
+    setSelectedModels([]);
+    setSelectedDifficulties([]);
+    setMinQualityGrade('All');
+    setOnlyFeatured(false);
     setOnlySaved(false);
     setSortBy('trending');
     setActiveCollectionId(null);
     setSelectedTags([]);
+    setTagMatchMode('and');
   };
 
   const validPromptIds = useMemo(
@@ -455,39 +514,46 @@ export function App() {
     [prompts]
   );
 
-  const suggestedTags = useMemo(
-    () => getTopSuggestedTags(prompts, 12),
-    [prompts]
-  );
-
-  const filteredPrompts = useMemo(
-    () =>
-      filterAndSortPrompts(
-        prompts,
-        {
-          searchQuery,
-          activeCategory,
-          activeModel,
-          sortBy,
-          onlySaved,
-          activeCollectionId,
-          selectedTags,
-        },
-        bookmarkedIds,
-        collections
-      ),
-    [
-      prompts,
+  const filterState = useMemo<PromptFilterState>(
+    () => ({
       searchQuery,
       activeCategory,
-      activeModel,
+      activeSubtopic,
+      activeModel: 'All',
+      selectedModels,
+      selectedDifficulties,
+      minQualityGrade,
+      onlyFeatured,
       sortBy,
       onlySaved,
       activeCollectionId,
       selectedTags,
-      bookmarkedIds,
-      collections,
+      tagMatchMode,
+    }),
+    [
+      searchQuery,
+      activeCategory,
+      activeSubtopic,
+      selectedModels,
+      selectedDifficulties,
+      minQualityGrade,
+      onlyFeatured,
+      sortBy,
+      onlySaved,
+      activeCollectionId,
+      selectedTags,
+      tagMatchMode,
     ]
+  );
+
+  const filteredPrompts = useMemo(
+    () => filterAndSortPrompts(prompts, filterState, bookmarkedIds, collections),
+    [prompts, filterState, bookmarkedIds, collections]
+  );
+
+  const facetCounts = useMemo(
+    () => computeFacetCounts(prompts, filterState, bookmarkedIds, collections),
+    [prompts, filterState, bookmarkedIds, collections]
   );
 
   const totalCopies = useMemo(
@@ -495,18 +561,110 @@ export function App() {
     [prompts]
   );
 
-  const categoryCounts = useMemo(() => {
-    const counts: Partial<Record<PromptCategory, number>> = {};
-    for (const p of prompts) {
-      counts[p.category] = (counts[p.category] ?? 0) + 1;
-    }
-    return counts;
-  }, [prompts]);
-
   const visiblePrompts = useMemo(
     () => filteredPrompts.slice(0, visibleCount),
     [filteredPrompts, visibleCount]
   );
+
+  const selectedIdSet = useMemo(
+    () => new Set(selectedPromptIds),
+    [selectedPromptIds]
+  );
+
+  const selectedPrompts = useMemo(
+    () => prompts.filter((p) => selectedIdSet.has(p.id)),
+    [prompts, selectedIdSet]
+  );
+
+  const handleSelectVisibleAll = () => {
+    const visibleIds = visiblePrompts.map((p) => p.id);
+    setSelectedPromptIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+    setSelectionMode(true);
+  };
+
+  const handleBulkBookmarkAll = () => {
+    if (selectedPromptIds.length === 0) return;
+    setBookmarkedIds((prev) =>
+      Array.from(new Set([...prev, ...selectedPromptIds]))
+    );
+    showToast(`Đã lưu ${selectedPromptIds.length} mẫu vào kho cá nhân`, {
+      variant: 'success',
+    });
+  };
+
+  const handleBulkAssignCollection = (collectionId: string) => {
+    const targetCol = collections.find((c) => c.id === collectionId);
+    if (!targetCol) return;
+    const existingSet = new Set(targetCol.promptIds);
+    const toAdd = selectedPromptIds.filter((id) => !existingSet.has(id));
+    if (toAdd.length === 0) {
+      showToast(
+        `Tất cả ${selectedPromptIds.length} mẫu đã nằm trong "${targetCol.name}"`
+      );
+      return;
+    }
+    setCollections((prev) => {
+      let next = prev;
+      for (const pid of toAdd) {
+        next = togglePromptInCollection(next, collectionId, pid);
+      }
+      return next;
+    });
+    showToast(`Đã thêm ${toAdd.length} mẫu vào "${targetCol.name}"`, {
+      variant: 'success',
+    });
+  };
+
+  const handleBulkCreateCollectionAndAssign = (name: string) => {
+    const res = createCollection(collections, name);
+    if (!res.ok) return { ok: false, error: res.error };
+    const createdId = res.collection?.id;
+    let nextCollections = res.collections;
+    if (createdId) {
+      for (const pid of selectedPromptIds) {
+        nextCollections = togglePromptInCollection(
+          nextCollections,
+          createdId,
+          pid
+        );
+      }
+    }
+    setCollections(nextCollections);
+    showToast(
+      `Đã tạo "${res.collection?.name ?? name}" & gán ${selectedPromptIds.length} mẫu`,
+      { variant: 'success' }
+    );
+    return { ok: true };
+  };
+
+  const handleBulkExportJson = () => {
+    if (selectedPrompts.length === 0) return;
+    const content = serializePromptsToJson(selectedPrompts, 'filtered');
+    const filename = buildExportFilename('filtered', 'json');
+    const blob = new Blob([content], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast(`Đã xuất ${selectedPrompts.length} mẫu ra tệp JSON`, {
+      variant: 'success',
+    });
+  };
+
+  const handleBulkCopyMarkdown = async () => {
+    if (selectedPrompts.length === 0) return;
+    const md = serializePromptsToMarkdown(selectedPrompts, 'filtered');
+    await copyRawText(md);
+    showToast(`Đã chép ${selectedPrompts.length} mẫu dạng Markdown`, {
+      variant: 'success',
+    });
+  };
 
   return (
     <div className="relative min-h-screen text-[#F4F2EC]">
@@ -604,96 +762,50 @@ export function App() {
                 onCopyCompiled={handleCopyCompiledText}
               />
 
-              {/* Filter & Control Bar */}
-              <section className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
-                <div className="glass-panel flex flex-col gap-3 rounded-2xl p-3.5 lg:flex-row lg:items-center lg:justify-between">
-                  {/* Category Pills */}
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {ALL_CATEGORIES.map((cat) => {
-                      const active = activeCategory === cat;
-                      return (
-                        <button
-                          key={cat}
-                          type="button"
-                          onClick={() => setActiveCategory(cat)}
-                          className={`rounded-xl px-3 py-1.5 text-xs font-medium transition-all ${
-                            active
-                              ? 'bg-amber-400/18 text-amber-200 ring-1 ring-amber-400/45'
-                              : 'bg-white/[0.03] text-slate-400 hover:bg-white/[0.07] hover:text-slate-100'
-                          }`}
-                        >
-                          {cat === 'All'
-                            ? `Tất cả (8 lĩnh vực · ${prompts.length})`
-                            : `${cat} · ${categoryCounts[cat] ?? 0}`}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Model & Sort Selects */}
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5">
-                      <Filter className="h-3.5 w-3.5 text-slate-400" />
-                      <select
-                        aria-label="Lọc theo mô hình AI"
-                        value={activeModel}
-                        onChange={(e) =>
-                          setActiveModel(e.target.value as 'All' | TargetModel)
-                        }
-                        className="bg-transparent text-xs text-slate-200 focus:outline-none"
-                      >
-                        {ALL_MODELS.map((m) => (
-                          <option key={m} value={m} className="bg-[#0B0E17]">
-                            {m === 'All' ? 'Mọi mô hình' : m}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5">
-                      <ArrowDownWideNarrow className="h-3.5 w-3.5 text-slate-400" />
-                      <select
-                        aria-label="Sắp xếp prompt"
-                        value={sortBy}
-                        onChange={(e) => setSortBy(e.target.value as SortOption)}
-                        className="bg-transparent text-xs text-slate-200 focus:outline-none"
-                      >
-                        <option value="trending" className="bg-[#0B0E17]">
-                          Thịnh hành
-                        </option>
-                        <option value="votes" className="bg-[#0B0E17]">
-                          Bình chọn cao nhất
-                        </option>
-                        <option value="newest" className="bg-[#0B0E17]">
-                          Mới nhất
-                        </option>
-                      </select>
-                    </div>
-
-                    <span className="ml-1 font-mono-code text-[11px] tabular-nums text-slate-400">
-                      {filteredPrompts.length} kết quả
-                    </span>
-                  </div>
-                </div>
-              </section>
-
-              {/* Collections & Multi-Tag AND Bar */}
-              <CollectionTagBar
+              {/* Unified 4-Tier Faceted Discovery Workbench */}
+              <FilterWorkbench
+                state={filterState}
+                facetCounts={facetCounts}
+                totalPromptsCount={prompts.length}
+                filteredCount={filteredPrompts.length}
+                visibleCount={visiblePrompts.length}
                 collections={collections}
                 validPromptIds={validPromptIds}
-                activeCollectionId={activeCollectionId}
+                savedCount={bookmarkedIds.length}
+                viewMode={viewMode}
+                selectionMode={selectionMode}
+                selectedCount={selectedPromptIds.length}
+                onSearchChange={setSearchQuery}
+                onSelectCategory={handleSelectCategory}
+                onSelectSubtopic={setActiveSubtopic}
+                onApplyUsecasePreset={handleApplyUsecasePreset}
+                onChangeModels={setSelectedModels}
+                onChangeDifficulties={setSelectedDifficulties}
+                onToggleGradeS={() =>
+                  setMinQualityGrade((g) => (g === 'S' ? 'All' : 'S'))
+                }
+                onToggleFeatured={() => setOnlyFeatured((v) => !v)}
+                onChangeSort={setSortBy}
+                onToggleOnlySaved={() => setOnlySaved((v) => !v)}
                 onSelectCollection={setActiveCollectionId}
                 onCreateCollection={handleCreateCollection}
                 onRenameCollection={handleRenameCollection}
                 onDeleteCollection={handleDeleteCollection}
-                suggestedTags={suggestedTags}
-                selectedTags={selectedTags}
                 onToggleTag={handleToggleTag}
-                onClearTags={() => setSelectedTags([])}
+                onChangeTagMatchMode={setTagMatchMode}
+                onChangeViewMode={setViewMode}
+                onToggleSelectionMode={() => setSelectionMode((v) => !v)}
+                onSelectVisibleAll={handleSelectVisibleAll}
+                onClearSelection={handleClearSelection}
+                onResetFilters={resetFilters}
               />
 
-              {/* Prompt Grid */}
-              <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+              {/* Prompt Grid / List */}
+              <section
+                className={`mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${
+                  selectedPromptIds.length > 0 ? 'pb-28' : 'pb-20'
+                }`}
+              >
                 {filteredPrompts.length === 0 ? (
                   <div className="glass-panel flex flex-col items-center justify-center rounded-3xl px-6 py-16 text-center">
                     <Sparkles className="h-8 w-8 text-amber-300/70" />
@@ -715,7 +827,13 @@ export function App() {
                   </div>
                 ) : (
                   <>
-                    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                    <div
+                      className={
+                        viewMode === 'list'
+                          ? 'flex flex-col gap-3'
+                          : 'grid gap-5 md:grid-cols-2 lg:grid-cols-3'
+                      }
+                    >
                       <AnimatePresence mode="popLayout">
                         {visiblePrompts.map((prompt) => (
                           <PromptCard
@@ -736,6 +854,11 @@ export function App() {
                             )}
                             onTogglePromptCollection={handleTogglePromptCollection}
                             onCreateCollectionQuick={handleCreateCollectionQuick}
+                            viewMode={viewMode}
+                            isSelected={selectedIdSet.has(prompt.id)}
+                            selectionMode={selectionMode}
+                            onToggleSelect={handleToggleSelectPrompt}
+                            onSelectSubtopic={handleApplyUsecasePreset}
                           />
                         ))}
                       </AnimatePresence>
@@ -822,6 +945,20 @@ export function App() {
           </div>
         </footer>
       </div>
+
+      {/* Floating Bulk Selection Bar (z-40, below Modals z-50) */}
+      {activeTab === 'prompts' && (
+        <BulkSelectionBar
+          selectedCount={selectedPromptIds.length}
+          collections={collections}
+          onBookmarkAll={handleBulkBookmarkAll}
+          onAssignCollection={handleBulkAssignCollection}
+          onCreateCollectionAndAssign={handleBulkCreateCollectionAndAssign}
+          onExportJson={handleBulkExportJson}
+          onCopyMarkdown={handleBulkCopyMarkdown}
+          onClearSelection={handleClearSelection}
+        />
+      )}
 
       {/* Modals */}
       <AnimatePresence>

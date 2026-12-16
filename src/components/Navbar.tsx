@@ -44,20 +44,20 @@ export function Navbar({
 }: NavbarProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#07080D]/75 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 sm:py-3.5 lg:px-8">
         {/* Brand Emblem */}
         <a
           href="#top"
-          className="group flex items-center gap-3 focus:outline-none"
+          className="group flex min-w-0 items-center gap-2 focus:outline-none sm:gap-3"
         >
-          <div className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-amber-400/35 bg-gradient-to-br from-amber-500/20 via-slate-900 to-cyan-500/20 shadow-[0_0_24px_-6px_rgba(245,158,11,0.55)] transition-transform duration-300 group-hover:scale-105">
-            <span className="font-display text-sm font-extrabold tracking-tight text-amber-300">
+          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-amber-400/35 bg-gradient-to-br from-amber-500/20 via-slate-900 to-cyan-500/20 shadow-[0_0_24px_-6px_rgba(245,158,11,0.55)] transition-transform duration-300 group-hover:scale-105 sm:h-9 sm:w-9">
+            <span className="font-display text-xs font-extrabold tracking-tight text-amber-300 sm:text-sm">
               PA
             </span>
           </div>
-          <div className="leading-none">
+          <div className="min-w-0 leading-none">
             <div className="flex items-center gap-2">
-              <span className="font-display text-base font-bold tracking-tight text-[#F4F2EC]">
+              <span className="truncate font-display text-sm font-bold tracking-tight text-[#F4F2EC] sm:text-base">
                 PromptAtlas
               </span>
               <span className="hidden rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2 py-0.5 font-mono-code text-[10px] font-medium uppercase tracking-wider text-cyan-300 sm:inline-block">
@@ -109,14 +109,14 @@ export function Navbar({
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           {onOpenCommandPalette && (
             <button
               type="button"
               onClick={onOpenCommandPalette}
               title="Tìm nhanh Prompt & Skill (Ctrl+K / Cmd+K)"
               aria-label="Mở Command Palette"
-              className="flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2 font-mono-code text-xs font-medium text-slate-300 transition-all hover:border-amber-400/45 hover:bg-amber-400/12 hover:text-amber-200"
+              className="flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-2 py-1.5 font-mono-code text-xs font-medium text-slate-300 transition-all hover:border-amber-400/45 hover:bg-amber-400/12 hover:text-amber-200 sm:px-2.5 sm:py-2"
             >
               <Command className="h-3.5 w-3.5" />
               <span>K</span>
@@ -126,7 +126,7 @@ export function Navbar({
           <button
             type="button"
             onClick={onToggleOnlySaved}
-            className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition-all ${
+            className={`flex items-center gap-1.5 rounded-xl border px-2 py-1.5 text-xs font-medium transition-all sm:px-3 sm:py-2 ${
               onlySaved
                 ? 'border-amber-400/50 bg-amber-400/15 text-amber-200'
                 : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/20 hover:text-white'
@@ -146,7 +146,7 @@ export function Navbar({
             onClick={onOpenTransfer}
             title="Xuất / Nhập bộ Prompt (JSON & Markdown)"
             aria-label="Xuất / Nhập bộ Prompt"
-            className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2 text-xs font-medium text-slate-300 transition-all hover:border-cyan-400/45 hover:bg-cyan-400/10 hover:text-cyan-100 sm:px-3"
+            className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2 py-1.5 text-xs font-medium text-slate-300 transition-all hover:border-cyan-400/45 hover:bg-cyan-400/10 hover:text-cyan-100 sm:px-3 sm:py-2"
           >
             <ArrowLeftRight className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Xuất / Nhập</span>
@@ -155,10 +155,13 @@ export function Navbar({
           <button
             type="button"
             onClick={onOpenCompose}
-            className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-3.5 py-2 text-xs font-semibold text-slate-950 shadow-[0_10px_28px_-8px_rgba(245,158,11,0.75)] transition-all hover:brightness-110 active:scale-[0.98]"
+            aria-label="Đăng Prompt"
+            className="flex items-center gap-1 whitespace-nowrap rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-2.5 py-1.5 text-xs font-semibold text-slate-950 shadow-[0_10px_28px_-8px_rgba(245,158,11,0.75)] transition-all hover:brightness-110 active:scale-[0.98] sm:gap-1.5 sm:px-3.5 sm:py-2"
           >
-            <Plus className="h-4 w-4 stroke-[2.5]" />
-            <span>Đăng Prompt</span>
+            <Plus className="h-3.5 w-3.5 stroke-[2.5] sm:h-4 sm:w-4" />
+            <span>
+              Đăng<span className="hidden sm:inline"> Prompt</span>
+            </span>
           </button>
         </div>
       </div>

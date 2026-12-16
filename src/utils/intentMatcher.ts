@@ -142,7 +142,7 @@ export const SHORT_TECH_TOKENS = new Set([
 
 export const INTENT_LEXICON: IntentLexiconEntry[] = [
   {
-    intentLabel: 'Chuan hoa Yeu cau Tho & Master Prompt',
+    intentLabel: 'Chuẩn hóa Yêu cầu Thô & Master Prompt',
     categoryHint: 'AI Agents & Automation',
     methodHint: 'Intent-Normalize-Execute (Chuan hoa -> Suy luan -> Xuat ket qua ngay)',
     boostTags: ['metaprompt', 'xml-tags', 'prompt-engineering', 'workflow'],
@@ -162,7 +162,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Sua Chua & Nang Cap Prompt Yeu',
+    intentLabel: 'Sửa chữa & Nâng cấp Prompt Yếu',
     categoryHint: 'AI Agents & Automation',
     methodHint: 'Prompt RCA + Multi-Model Tuning',
     boostTags: ['prompt-engineering', 'metaprompt', 'evals'],
@@ -178,7 +178,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Go Loi Bug & Toi Uu Hieu Nang Code',
+    intentLabel: 'Gỡ lỗi Bug & Tối ưu Hiệu năng Code',
     categoryHint: 'Engineering',
     methodHint: 'Evidence-Based Root Cause Analysis (Gia thuyet -> Repro -> Patch)',
     boostTags: ['debugging', 'rca', 'refactoring', 'clean-code'],
@@ -200,7 +200,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Tiep Quan & Ban Do Hoa Codebase Cu',
+    intentLabel: 'Tiếp quản & Bản đồ hóa Codebase Cũ',
     categoryHint: 'Engineering',
     methodHint: 'Codebase X-Ray + Blast Radius Mapping',
     boostTags: ['architecture', 'refactoring', 'documentation'],
@@ -217,7 +217,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Kiem Thu Tu Dong, Unit & E2E Playwright',
+    intentLabel: 'Kiểm thử Tự động, Unit & E2E Playwright',
     categoryHint: 'Engineering',
     methodHint: 'Testing Pyramid + Anti-Flaky Playwright Suite',
     boostTags: ['testing', 'e2e', 'playwright', 'qa'],
@@ -234,7 +234,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Database, SQL & Migration Khong Downtime',
+    intentLabel: 'Database, SQL & Migration Không Downtime',
     categoryHint: 'Engineering',
     methodHint: 'Expand-Contract Migration & PostgreSQL Query Optimization',
     boostTags: ['sql', 'postgresql', 'indexing', 'data', 'bi'],
@@ -259,7 +259,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Thiet Ke UI/UX Studio & WebGL 3D',
+    intentLabel: 'Thiết kế UI/UX Studio & WebGL 3D',
     categoryHint: 'Graphics & 3D',
     methodHint: 'Boutique UI Pro Max + GPU Motion / GLSL 60fps',
     boostTags: ['ui-ux', 'frontend-design', 'ui-ux-pro-max', 'webgl', 'threejs', 'framer-motion'],
@@ -289,7 +289,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Khu Mui AI & Bien Tap Van Ban Tu Nhien',
+    intentLabel: 'Khử mùi AI & Biên tập Văn bản Tự nhiên',
     categoryHint: 'Writing & Content',
     methodHint: 'Humanizer v4 (Go cau truc gia tao -> Giu chuan ky thuat)',
     boostTags: ['humanizer', 'anti-ai-slop', 'editing', 'writing'],
@@ -307,7 +307,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Viet Copy, Landing Page, SEO & Blog Ky Thuat',
+    intentLabel: 'Viết Copy, Landing Page, SEO & Blog Kỹ thuật',
     categoryHint: 'Writing & Content',
     methodHint: 'PAS + StoryBrand / Google E-E-A-T / Technical Engineering Blog',
     boostTags: ['copywriting', 'landing-page', 'seo', 'technical-writing', 'email'],
@@ -334,7 +334,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Chuyen Ghi Chu Roi / Voice Note Thanh Tai Lieu Chuan',
+    intentLabel: 'Chuyển Ghi chú Rời / Voice Note thành Tài liệu Chuẩn',
     categoryHint: 'Office & Slides',
     methodHint: 'Voice-to-Spec Normalizer + RACI Action Matrix',
     boostTags: ['productivity', 'raci', 'summary', 'sop', 'operations'],
@@ -354,7 +354,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Lam Slide Thuyet Trinh & Pitch Deck Goi Von',
+    intentLabel: 'Làm Slide Thuyết trình & Pitch Deck Gọi vốn',
     categoryHint: 'Office & Slides',
     methodHint: 'Action Titles + Evidence-Backed Pitch Deck Architect',
     boostTags: ['ppt', 'pitch-deck', 'slides', 'executive'],
@@ -371,7 +371,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Truyen Thong Khung Hoang & Ung Pho Su Co',
+    intentLabel: 'Truyền thông Khủng hoảng & Ứng phó Sự cố',
     categoryHint: 'Office & Slides',
     methodHint: 'Synchronized Incident Comms + SRE Blameless Post-Mortem',
     boostTags: ['incident', 'sre', 'postmortem', 'communication'],
@@ -387,7 +387,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Trich Xuat PDF & Tong Hop Da Tai Lieu',
+    intentLabel: 'Trích xuất PDF & Tổng hợp Đa tài liệu',
     categoryHint: 'Research & Data',
     methodHint: 'Schema-Locked Extraction + Cross-Doc Truth Map',
     boostTags: ['pdf-extract', 'json-schema', 'synthesis', 'chain-of-density', 'research'],
@@ -410,7 +410,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Ra Soat Hop Dong, NDA, SLA & Phap Ly Tham Khao',
+    intentLabel: 'Rà soát Hợp đồng, NDA, SLA & Pháp lý Tham khảo',
     categoryHint: 'Office & Slides',
     methodHint: 'Contract Risk Matrix + Redline Commercial Suggestions',
     boostTags: ['legal', 'contract', 'nda', 'sla', 'review'],
@@ -432,7 +432,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Ra Quyet Dinh Phuc Tap, PRD & Chien Luoc San Pham',
+    intentLabel: 'Ra quyết định Phức tạp, PRD & Chiến lược Sản phẩm',
     categoryHint: 'Product & Business',
     methodHint: 'Weighted Decision Matrix + PM Master 9 Goc Nhin / Working Backwards',
     boostTags: ['decision-making', 'prd', 'mvp', 'strategy', 'pm-master', 'jtbd'],
@@ -459,7 +459,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Marketing, Tang Truong, CRO & Sales / CSKH',
+    intentLabel: 'Marketing, Tăng trưởng, CRO & Sales / CSKH',
     categoryHint: 'Product & Business',
     methodHint: 'AARRR + ICE / CRO Funnel Audit / MEDDIC Sales / HEART CSKH',
     boostTags: ['marketing', 'growth', 'cro', 'sales', 'cskh', 'paid-media', 'aarrr'],
@@ -527,7 +527,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Kich Ban Video, Storyboard & Sang Tao Da Phuong Tien',
+    intentLabel: 'Kịch bản Video, Storyboard & Sáng tạo Đa phương tiện',
     categoryHint: 'Graphics & 3D',
     methodHint: 'Hook-Retain-Reward + Multimodal Continuity Storyboard',
     boostTags: ['video', 'storyboard', 'video-script', 'image-gen', 'creative'],
@@ -552,7 +552,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Hoc Nhanh, Ngoai Ngu, Phong Van, HR & Tai Chinh Ca Nhan',
+    intentLabel: 'Học nhanh, Ngoại ngữ, Phỏng vấn, HR & Tài chính Cá nhân',
     categoryHint: 'Learning & Career',
     methodHint: 'Diagnostic Mastery / STAR + XYZ / Structured Hiring / Zero-Based Budget',
     boostTags: ['learning', 'interview', 'career', 'ielts', 'hr', 'personal-finance'],
@@ -587,7 +587,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Toi Uu Frontend Web Vitals, Review PR, Mobile, Regex & CLI',
+    intentLabel: 'Tối ưu Frontend Web Vitals, Review PR, Mobile, Regex & CLI',
     categoryHint: 'Engineering',
     methodHint: 'Core Web Vitals Audit + Staff PR Review + POSIX/Regex Craft',
     boostTags: ['performance', 'core-web-vitals', 'code-review', 'regex', 'cron', 'mobile', 'dsa'],
@@ -663,7 +663,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Nhan Dien Thuong Hieu, Figma Design System, Product Photo & WCAG',
+    intentLabel: 'Nhận diện Thương hiệu, Figma Design System, Product Photo & WCAG',
     categoryHint: 'Graphics & 3D',
     methodHint: 'Art Direction Token System + Conversion UX + WCAG 2.1 AA',
     boostTags: ['branding', 'figma', 'svg', 'dashboard', 'onboarding', 'product-photo', 'bento', 'accessibility'],
@@ -697,7 +697,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Cold Outreach, Case Study, Docs/README & Dich Thuat Ban Dia Hoa',
+    intentLabel: 'Cold Outreach, Case Study, Docs/README & Dịch thuật Bản địa hóa',
     categoryHint: 'Writing & Content',
     methodHint: 'Signal-Based Outreach + Technical Docs + Idiomatic Transcreation',
     boostTags: ['cold-email', 'case-study', 'newsletter', 'documentation', 'podcast', 'translation', 'press-release', 'storytelling'],
@@ -734,7 +734,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Tham Dinh Startup, Lean Canvas, Bao Gia Freelance & Mo Quan SME',
+    intentLabel: 'Thẩm định Startup, Lean Canvas, Báo giá Freelance & Mở quán SME',
     categoryHint: 'Product & Business',
     methodHint: 'Mom Test Validation + Value-Based Proposal + RICE/VoC Priority',
     boostTags: ['startup', 'validation', 'lean-canvas', 'proposal', 'freelance', 'roadmap', 'fundraising', 'sme', 'partnership', 'voc'],
@@ -773,7 +773,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Cong Thuc Excel, Google Sheets, Pandas EDA, A/B Test & TAM/SAM/SOM',
+    intentLabel: 'Công thức Excel, Google Sheets, Pandas EDA, A/B Test & TAM/SAM/SOM',
     categoryHint: 'Research & Data',
     methodHint: 'Dynamic Spreadsheet Engineering + Statistical Experiment + Analytical SQL',
     boostTags: ['excel', 'google-sheets', 'formulas', 'pandas', 'ab-testing', 'cohort-analysis', 'market-sizing', 'sql', 'survey'],
@@ -814,7 +814,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Bao Cao Tuan Executive, RAID Log, Review Nhan Su & Lich Trinh Du Lich',
+    intentLabel: 'Báo cáo Tuần Executive, RAID Log, Review Nhân sự & Lịch trình Du lịch',
     categoryHint: 'Office & Slides',
     methodHint: 'BLUF RAG Status + SBI Feedback + Clustered Logistics',
     boostTags: ['status-report', 'raid-log', 'performance-review', 'boundaries', 'kickoff', 'procurement', 'workshop', 'travel-planner'],
@@ -852,7 +852,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Thuong Luong Luong, Chuyen Nganh, On Thi, Toan Ly & Tap Luyen Suc Khoe',
+    intentLabel: 'Thương lượng Lương, Chuyển ngành, Ôn thi, Toán Lý & Tập luyện Sức khỏe',
     categoryHint: 'Learning & Career',
     methodHint: 'Total Comp Negotiation + Active Recall + Steelman Logic + Flexible Habit OS',
     boostTags: ['salary-negotiation', 'career-pivot', 'linkedin', 'cover-letter', 'book-summary', 'exam-prep', 'math', 'fitness', 'critical-thinking'],
@@ -892,7 +892,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Ban Hang San TMDT Shopee / TikTok, Tinh Phi San, Livestream & Ton Kho',
+    intentLabel: 'Bán hàng Sàn TMĐT Shopee / TikTok, Tính phí sàn, Livestream & Tồn kho',
     categoryHint: 'Product & Business',
     methodHint: 'Contribution Margin Fee Breakdown + AOV Bundling & SEO San',
     boostTags: ['shopee', 'tiktok-shop', 'pricing', 'livestream', 'ecommerce', 'aov', 'inventory', 'customer-care'],
@@ -922,7 +922,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Dong Tien SME 13 Tuan, Ban Hang B2B, Mat Bang F&B & PLG SaaS',
+    intentLabel: 'Dòng tiền SME 13 Tuần, Bán hàng B2B, Mặt bằng F&B & PLG SaaS',
     categoryHint: 'Product & Business',
     methodHint: '13-Week Direct Cashflow + MEDDPICC & PLG Upgrade Triggers',
     boostTags: ['cashflow', 'sme', 'b2b-sales', 'meddpicc', 'lease', 'menu-engineering', 'plg', 'dunning', 'incoterms'],
@@ -949,7 +949,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Kien Truc He Thong Backend, Rust/Go, Postgres EXPLAIN, Redis, Kafka & Bao Mat',
+    intentLabel: 'Kiến trúc Hệ thống Backend, Rust/Go, Postgres EXPLAIN, Redis, Kafka & Bảo mật',
     categoryHint: 'Engineering',
     methodHint: 'Concurrency Safety + Query Plan Tuning & Zero-Trust Auth',
     boostTags: ['rust', 'tokio', 'golang', 'postgresql', 'redis', 'kafka', 'kubernetes', 'oauth2', 'security'],
@@ -980,7 +980,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'BI Power BI DAX, GA4 Tracking, dbt, Airflow/Dagster, FinOps & Phan Tich Du Lieu',
+    intentLabel: 'BI Power BI DAX, GA4 Tracking, dbt, Airflow/Dagster, FinOps & Phân tích Dữ liệu',
     categoryHint: 'Research & Data',
     methodHint: 'Semantic Measure Layer + Idempotent Pipelines & Causal Metrics',
     boostTags: ['power-bi', 'dax', 'ga4', 'dbt', 'airflow', 'dagster', 'bigquery', 'snowflake', 'rfm'],
@@ -1011,7 +1011,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'AI Agents, LangGraph, Hybrid RAG, Text-to-SQL, LoRA/Ollama & Bot Tu Dong Hoa',
+    intentLabel: 'AI Agents, LangGraph, Hybrid RAG, Text-to-SQL, LoRA/Ollama & Bot Tự động hóa',
     categoryHint: 'AI Agents & Automation',
     methodHint: 'StateGraph + Hybrid RRF Rerank + Safe Read-Only Tooling',
     boostTags: ['langgraph', 'hybrid-search', 'rag', 'text-to-sql', 'ollama', 'telegram-bot', 'zalo-oa', 'invoice-ocr'],
@@ -1049,7 +1049,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Thiet Ke UI Dark Mode, Blender 3D, Three.js WebGL, Anh AI & Kiem Dinh UX',
+    intentLabel: 'Thiết kế UI Dark Mode, Blender 3D, Three.js WebGL, Ảnh AI & Kiểm định UX',
     categoryHint: 'Graphics & 3D',
     methodHint: 'Luminance Elevation + PBR/Instanced WebGL & Nielsen Heuristics',
     boostTags: ['dark-mode', 'blender', 'threejs', 'midjourney', 'thumbnail', 'ux-audit', 'design-system'],
@@ -1078,7 +1078,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Noi Dung Mang Xa Hoi, Video Ngan TikTok, Email Drip, ASO & Tai Lieu San Pham',
+    intentLabel: 'Nội dung Mạng xã hội, Video ngắn TikTok, Email Drip, ASO & Tài liệu Sản phẩm',
     categoryHint: 'Writing & Content',
     methodHint: 'Hook-Value-CTA Story Arc + Behavior-Driven Email Sequences',
     boostTags: ['facebook', 'tiktok', 'email-marketing', 'abandoned-cart', 'aso', 'changelog', 'copywriting'],
@@ -1108,7 +1108,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Slide QBR Dieu Hanh, Cong Van, Thu Visa, Hop Dong Thue Nha, Su Kien & Bao Hiem',
+    intentLabel: 'Slide QBR Điều hành, Công văn, Thư Visa, Hợp đồng Thuê nhà, Sự kiện & Bảo hiểm',
     categoryHint: 'Office & Slides',
     methodHint: 'Action Titles + Structured Decision Memos & Risk Checklists',
     boostTags: ['qbr', 'decision-memo', 'cong-van', 'visa', 'wedding-planner', 'lease-review', 'consumer-rights', 'tco', 'insurance'],
@@ -1148,7 +1148,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Phong Van Ky Thuat/PM, IELTS/TOEIC, Nhat-Trung-Han, Hoc Bong SOP & Anki',
+    intentLabel: 'Phỏng vấn Kỹ thuật/PM, IELTS/TOEIC, Nhật-Trung-Hàn, Học bổng SOP & Anki',
     categoryHint: 'Learning & Career',
     methodHint: 'Socratic Mock Interview + Exam Rubric & Spaced Repetition',
     boostTags: ['coding-interview', 'product-sense', 'ielts', 'toeic', 'japanese', 'chinese', 'korean', 'scholarship', 'anki'],
@@ -1187,7 +1187,7 @@ export const INTENT_LEXICON: IntentLexiconEntry[] = [
     ],
   },
   {
-    intentLabel: 'Tra No Thong Minh, Vay Mua Nha, Ngan Sach Gia Dinh, Giac Ngu & Meal Prep Com Nha',
+    intentLabel: 'Trả nợ Thông minh, Vay Mua nhà, Ngân sách Gia đình, Giấc ngủ & Meal Prep Cơm nhà',
     categoryHint: 'Learning & Career',
     methodHint: 'Cashflow Stress-Testing + Circadian & Habit Friction Architecture',
     boostTags: ['debt-payoff', 'mortgage', 'family-budget', 'emergency-fund', 'sleep-hygiene', 'ergonomics', 'meal-prep', 'anti-procrastination'],

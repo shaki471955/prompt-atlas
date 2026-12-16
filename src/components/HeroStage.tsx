@@ -36,9 +36,9 @@ export function HeroStage({
   return (
     <section
       id="top"
-      className="relative mx-auto max-w-7xl px-4 pb-10 pt-12 sm:px-6 lg:px-8 lg:pt-16"
+      className="relative mx-auto max-w-7xl px-4 pb-6 pt-8 sm:px-6 lg:px-8 lg:pt-10"
     >
-      <div className="grid items-end gap-8 lg:grid-cols-12">
+      <div className="grid items-end gap-6 lg:grid-cols-12">
         {/* Left Thesis Column */}
         <motion.div
           initial={{ opacity: 0, y: 18 }}
@@ -46,12 +46,12 @@ export function HeroStage({
           transition={{ type: 'spring', stiffness: 280, damping: 28 }}
           className="lg:col-span-8"
         >
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-amber-400/25 bg-amber-400/[0.08] px-3.5 py-1.5 text-xs font-medium text-amber-200 backdrop-blur-md">
+          <div className="mb-3.5 inline-flex items-center gap-2 rounded-full border border-amber-400/25 bg-amber-400/[0.08] px-3.5 py-1 text-xs font-medium text-amber-200 backdrop-blur-md">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-400 shadow-[0_0_10px_#F59E0B]" />
             <span>Thiết kế bởi Rules &amp; Skills Vibe-Coding chuẩn Studio</span>
           </div>
 
-          <h1 className="font-display text-4xl font-extrabold leading-[1.04] tracking-tight text-[#F4F2EC] sm:text-5xl lg:text-[3.85rem]">
+          <h1 className="font-display text-3xl font-extrabold leading-[1.06] tracking-tight text-[#F4F2EC] sm:text-5xl lg:text-[3.45rem]">
             Thư viện Prompt{' '}
             <span className="font-editorial font-normal italic text-amber-300">
               chính xác
@@ -59,7 +59,7 @@ export function HeroStage({
             cho kỹ sư &amp; người sáng tạo.
           </h1>
 
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300/90 sm:text-lg">
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300/90 sm:text-base">
             Khám phá, tùy biến biến số{' '}
             <code className="rounded-md border border-amber-400/25 bg-amber-400/10 px-1.5 py-0.5 font-mono-code text-xs text-amber-200">
               {'{{variable}}'}
@@ -69,7 +69,7 @@ export function HeroStage({
           </p>
 
           {/* Command-style Search Bar */}
-          <div className="mt-8 max-w-2xl">
+          <div className="mt-5 max-w-2xl">
             <div className="glass-panel group relative flex items-center rounded-2xl p-1.5 transition-all focus-within:border-amber-400/50 focus-within:shadow-[0_0_32px_-10px_rgba(245,158,11,0.4)]">
               <Search className="ml-3.5 h-4 w-4 shrink-0 text-slate-400 transition-colors group-focus-within:text-amber-300" />
               <input
