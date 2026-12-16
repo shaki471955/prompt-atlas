@@ -115,6 +115,23 @@ describe('intentMatcher (Vietnamese diacritics, typo tolerance & messy-input rou
     expect(typoQuery.detectedIntents.length).toBeGreaterThan(0);
   });
 
+  it('routes Batch 2 real-world Vietnamese natural-language requests into top 3 results', () => {
+    const batch2Cases: Array<[string, string]> = [
+      ['cong thuc excel tinh tong bo don huy', 'google-sheets-excel-formula-wizard'],
+      ['viet bao gia freelance chong phat sinh', 'freelance-agency-proposal-closer'],
+      ['thuong luong luong offer moi', 'salary-offer-negotiation-coach'],
+      ['dich tieng anh sang tieng viet tu nhien', 'vn-en-bilingual-transcreation-editor'],
+      ['viet regex kiem tra so dien thoai', 'regex-cron-shell-oneliner-smith'],
+      ['lap lich trinh du lich da nang 3 ngay', 'personal-travel-event-logistics-planner'],
+    ];
+
+    for (const [query, expectedId] of batch2Cases) {
+      const res = matchNaturalLanguageIntent(query, SEED_PROMPTS);
+      const top3Ids = res.matches.slice(0, 3).map((m) => m.prompt.id);
+      expect(top3Ids, `Query "${query}" should include ${expectedId} in top 3 (got ${top3Ids.join(', ')})`).toContain(expectedId);
+    }
+  });
+
   it('returns empty matches for completely nonexistent nonsense tokens', () => {
     const res = matchNaturalLanguageIntent(
       'zzzxxyy_nonexistent_token_999',

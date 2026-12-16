@@ -58,63 +58,74 @@ const SEEDS: PromptItem[] = [
 ];
 
 describe('storageMigration', () => {
-  it('TC-MIG-01: returns existing valid promptatlas_prompts_v5 without overwriting', () => {
+  it('TC-MIG-01: returns existing valid promptatlas_prompts_v6 without overwriting', () => {
     const storage = new MemoryStorage();
-    const v5Prompts = [
-      makePrompt({ id: 'custom-v5', title: 'My V5 Custom' }),
+    const v6Prompts = [
+      makePrompt({ id: 'custom-v6', title: 'My V6 Custom' }),
       makePrompt({ id: 'seed-1', title: 'Seed 1 Modified Votes', votes: 999 }),
     ];
-    storage.setItem(STORAGE_KEYS.prompts, JSON.stringify(v5Prompts));
+    storage.setItem(STORAGE_KEYS.prompts, JSON.stringify(v6Prompts));
     storage.setItem(
-      STORAGE_KEYS.legacyV4,
-      JSON.stringify([makePrompt({ id: 'custom-v4', title: 'Ignored V4' })])
+      STORAGE_KEYS.legacyV5,
+      JSON.stringify([makePrompt({ id: 'custom-v5', title: 'Ignored V5' })])
     );
 
     const loaded = loadInitialPrompts(storage, SEEDS);
     expect(loaded).toHaveLength(2);
-    expect(loaded[0].id).toBe('custom-v5');
+    expect(loaded[0].id).toBe('custom-v6');
     expect(loaded[1].votes).toBe(999);
   });
 
-  it('TC-MIG-02: migrates custom-* from v4 > v3 > v2 > v1 deduped by id and preserves legacy keys', () => {
+  it('TC-MIG-02: migrates custom-* from v5 > v4 > v3 > v2 > v1 deduped by id and preserves legacy keys', () => {
     const storage = new MemoryStorage();
+    storage.setItem(
+      STORAGE_KEYS.legacyV5,
+      JSON.stringify([
+        makePrompt({ id: 'custom-v5-only', title: 'Custom V5 Top' }),
+        makePrompt({ id: 'custom-a', title: 'Custom A from v5' }),
+        makePrompt({ id: 'seed-old', title: 'Old seed ignored' }),
+      ])
+    );
     storage.setItem(
       STORAGE_KEYS.legacyV4,
       JSON.stringify([
-        makePrompt({ id: 'custom-a', title: 'Custom A from v4' }),
-        makePrompt({ id: 'seed-old', title: 'Old seed ignored' }),
+        makePrompt({ id: 'custom-a', title: 'Custom A from v4 (stale)' }),
+        makePrompt({ id: 'custom-b', title: 'Custom B from v4' }),
       ])
     );
     storage.setItem(
       STORAGE_KEYS.legacyV3,
       JSON.stringify([
-        makePrompt({ id: 'custom-a', title: 'Custom A from v3 (stale)' }),
-        makePrompt({ id: 'custom-b', title: 'Custom B from v3' }),
+        makePrompt({ id: 'custom-b', title: 'Custom B from v3 (stale)' }),
+        makePrompt({ id: 'custom-c', title: 'Custom C from v3' }),
       ])
     );
     storage.setItem(
       STORAGE_KEYS.legacyV2,
       JSON.stringify([
-        makePrompt({ id: 'custom-b', title: 'Custom B from v2 (stale)' }),
-        makePrompt({ id: 'custom-c', title: 'Custom C from v2' }),
+        makePrompt({ id: 'custom-c', title: 'Custom C from v2 (stale)' }),
+        makePrompt({ id: 'custom-d', title: 'Custom D from v2' }),
       ])
     );
     storage.setItem(
       STORAGE_KEYS.legacyPrompts,
-      JSON.stringify([makePrompt({ id: 'custom-d', title: 'Custom D from v1' })])
+      JSON.stringify([makePrompt({ id: 'custom-e', title: 'Custom E from v1' })])
     );
 
     const loaded = loadInitialPrompts(storage, SEEDS);
     expect(loaded.map((p) => p.id)).toEqual([
+      'custom-v5-only',
       'custom-a',
       'custom-b',
       'custom-c',
       'custom-d',
+      'custom-e',
       'seed-1',
       'seed-2',
     ]);
-    expect(loaded[0].title).toBe('Custom A from v4');
+    expect(loaded[1].title).toBe('Custom A from v5');
     // Must not delete legacy keys so rollback remains lossless
+    expect(storage.has(STORAGE_KEYS.legacyV5)).toBe(true);
     expect(storage.has(STORAGE_KEYS.legacyV4)).toBe(true);
     expect(storage.has(STORAGE_KEYS.legacyV3)).toBe(true);
     expect(storage.has(STORAGE_KEYS.legacyV2)).toBe(true);
@@ -123,6 +134,7 @@ describe('storageMigration', () => {
 
   it('TC-MIG-03: survives malformed JSON, non-array payloads, and invalid array entries in legacy keys', () => {
     const storage = new MemoryStorage();
+    storage.setItem(STORAGE_KEYS.legacyV5, '{broken-v5');
     storage.setItem(STORAGE_KEYS.legacyV4, '{broken-v4');
     storage.setItem(STORAGE_KEYS.legacyV3, '{broken-json');
     storage.setItem(STORAGE_KEYS.legacyV2, JSON.stringify({ not: 'an-array' }));
@@ -140,11 +152,11 @@ describe('storageMigration', () => {
     expect(loaded.map((p) => p.id)).toEqual(['custom-valid', 'seed-1', 'seed-2']);
   });
 
-  it('TC-MIG-04: falls back cleanly to legacy migration when v5 is corrupt or non-array', () => {
+  it('TC-MIG-04: falls back cleanly to legacy migration when v6 is corrupt or non-array', () => {
     const storage = new MemoryStorage();
     storage.setItem(STORAGE_KEYS.prompts, 'null');
     storage.setItem(
-      STORAGE_KEYS.legacyV4,
+      STORAGE_KEYS.legacyV5,
       JSON.stringify([makePrompt({ id: 'custom-recovered', title: 'Recovered' })])
     );
 
