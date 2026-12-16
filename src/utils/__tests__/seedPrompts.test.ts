@@ -4,6 +4,10 @@ import { PROMPTS_PART_2 } from '../../data/promptsPart2';
 import { PROMPTS_PART_3 } from '../../data/promptsPart3';
 import { PROMPTS_PART_4 } from '../../data/promptsPart4';
 import { PROMPTS_PART_5 } from '../../data/promptsPart5';
+import { PROMPTS_PART_6 } from '../../data/promptsPart6';
+import { PROMPTS_PART_7 } from '../../data/promptsPart7';
+import { PROMPTS_PART_8 } from '../../data/promptsPart8';
+import { PROMPTS_PART_9 } from '../../data/promptsPart9';
 import { SEED_PROMPTS } from '../../data/seedPrompts';
 import type { PromptCategory, TargetModel } from '../../types/prompt';
 import { extractVariableKeys } from '../promptParser';
@@ -35,18 +39,26 @@ const PROTOTYPE_KEYS = new Set([
   'valueOf',
 ]);
 
-describe('seedPrompts, PROMPTS_PART_4 & PROMPTS_PART_5 integrity (TC-SEED-01..05)', () => {
-  it('TC-SEED-01: expands seed library with 20 prompts in Part 4 and 12 Master Prompts in Part 5 (86 total)', () => {
+describe('seedPrompts & PROMPTS_PART_1..9 integrity (TC-SEED-01..04)', () => {
+  it('TC-SEED-01: expands seed library across Parts 1..9 to 150 unique curated prompts', () => {
     expect(PROMPTS_PART_4.length).toBe(20);
     expect(PROMPTS_PART_5.length).toBe(12);
+    expect(PROMPTS_PART_6.length).toBe(16);
+    expect(PROMPTS_PART_7.length).toBe(16);
+    expect(PROMPTS_PART_8.length).toBe(16);
+    expect(PROMPTS_PART_9.length).toBe(16);
     expect(SEED_PROMPTS.length).toBe(
       PROMPTS_PART_1.length +
         PROMPTS_PART_2.length +
         PROMPTS_PART_3.length +
         PROMPTS_PART_4.length +
-        PROMPTS_PART_5.length
+        PROMPTS_PART_5.length +
+        PROMPTS_PART_6.length +
+        PROMPTS_PART_7.length +
+        PROMPTS_PART_8.length +
+        PROMPTS_PART_9.length
     );
-    expect(SEED_PROMPTS.length).toBe(86);
+    expect(SEED_PROMPTS.length).toBe(150);
 
     const ids = SEED_PROMPTS.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -56,7 +68,7 @@ describe('seedPrompts, PROMPTS_PART_4 & PROMPTS_PART_5 integrity (TC-SEED-01..05
     }
   });
 
-  it('TC-SEED-02: guarantees strict 1:1 variable parity across 100% of all 86 SEED_PROMPTS', () => {
+  it('TC-SEED-02: guarantees strict 1:1 variable parity across 100% of all 150 SEED_PROMPTS', () => {
     for (const prompt of SEED_PROMPTS) {
       const extracted = extractVariableKeys(prompt.content);
       const declared = prompt.variables.map((v) => v.key);
@@ -72,24 +84,27 @@ describe('seedPrompts, PROMPTS_PART_4 & PROMPTS_PART_5 integrity (TC-SEED-01..05
       }
     }
 
-    for (const prompt of [...PROMPTS_PART_4, ...PROMPTS_PART_5]) {
+    for (const prompt of [
+      ...PROMPTS_PART_4,
+      ...PROMPTS_PART_5,
+      ...PROMPTS_PART_6,
+      ...PROMPTS_PART_7,
+      ...PROMPTS_PART_8,
+      ...PROMPTS_PART_9,
+    ]) {
       const extracted = extractVariableKeys(prompt.content);
       const declared = prompt.variables.map((v) => v.key);
-      expect(extracted.length).toBeGreaterThanOrEqual(2);
-      expect(declared).toEqual(extracted);
+      expect(extracted.length, `${prompt.id} must declare >=2 variables`).toBeGreaterThanOrEqual(2);
+      expect(declared, `${prompt.id} first-appearance order mismatch`).toEqual(extracted);
     }
   });
 
-  it('TC-SEED-03: covers all 8 PromptCategory and all 5 TargetModel with 100% framework metadata', () => {
-    const part4CatCounts = new Map<PromptCategory, number>();
-    const part4ModelCounts = new Map<TargetModel, number>();
+  it('TC-SEED-03: covers all 8 PromptCategory (>=17 each) and all 5 TargetModel (>=20 each) with 100% framework metadata', () => {
+    const totalCatCounts = new Map<PromptCategory, number>();
     const totalModelCounts = new Map<TargetModel, number>();
 
-    for (const p of PROMPTS_PART_4) {
-      part4CatCounts.set(p.category, (part4CatCounts.get(p.category) ?? 0) + 1);
-      part4ModelCounts.set(p.model, (part4ModelCounts.get(p.model) ?? 0) + 1);
-    }
     for (const p of SEED_PROMPTS) {
+      totalCatCounts.set(p.category, (totalCatCounts.get(p.category) ?? 0) + 1);
       totalModelCounts.set(p.model, (totalModelCounts.get(p.model) ?? 0) + 1);
       expect(
         p.framework && p.framework.trim().length > 0,
@@ -98,15 +113,14 @@ describe('seedPrompts, PROMPTS_PART_4 & PROMPTS_PART_5 integrity (TC-SEED-01..05
     }
 
     for (const cat of ALL_CATEGORIES) {
-      expect(part4CatCounts.get(cat) ?? 0).toBeGreaterThanOrEqual(2);
+      expect(totalCatCounts.get(cat) ?? 0, `category ${cat}`).toBeGreaterThanOrEqual(17);
     }
     for (const model of ALL_MODELS) {
-      expect(part4ModelCounts.get(model) ?? 0).toBeGreaterThanOrEqual(3);
+      expect(totalModelCounts.get(model) ?? 0, `model ${model}`).toBeGreaterThanOrEqual(20);
     }
-    expect(totalModelCounts.get('DeepSeek') ?? 0).toBeGreaterThanOrEqual(8);
   });
 
-  it('TC-SEED-04: enforces valid lowercase tags and Legal reference disclaimer (PO-02)', () => {
+  it('TC-SEED-04: enforces valid lowercase tags, Legal disclaimers, and Fitness reference disclaimer', () => {
     const legalPrompts = PROMPTS_PART_4.filter((p) =>
       p.tags.includes('legal')
     );
@@ -118,7 +132,22 @@ describe('seedPrompts, PROMPTS_PART_4 & PROMPTS_PART_5 integrity (TC-SEED-01..05
       expect(lowered).toContain('không thay thế tư vấn pháp lý');
     }
 
-    for (const prompt of [...PROMPTS_PART_4, ...PROMPTS_PART_5]) {
+    const fitnessPrompt = SEED_PROMPTS.find(
+      (p) => p.id === 'fitness-nutrition-habit-planner'
+    );
+    expect(fitnessPrompt).toBeDefined();
+    const fitnessLowered = fitnessPrompt?.content.toLowerCase() ?? '';
+    expect(fitnessLowered).toContain('chỉ mang tính tham khảo');
+    expect(fitnessLowered).toContain('không thay thế tư vấn y tế/chuyên môn');
+
+    for (const prompt of [
+      ...PROMPTS_PART_4,
+      ...PROMPTS_PART_5,
+      ...PROMPTS_PART_6,
+      ...PROMPTS_PART_7,
+      ...PROMPTS_PART_8,
+      ...PROMPTS_PART_9,
+    ]) {
       expect(prompt.tags.length).toBeGreaterThanOrEqual(2);
       expect(prompt.tags.length).toBeLessThanOrEqual(5);
       expect(new Set(prompt.tags).size).toBe(prompt.tags.length);

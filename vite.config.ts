@@ -29,10 +29,18 @@ export default defineConfig({
           if (id.includes('node_modules/lucide-react/')) return 'lucide';
           if (id.includes('node_modules/jszip/')) return 'jszip';
           if (
+            id.includes('/src/data/promptsPart1') ||
+            id.includes('/src/data/promptsPart2') ||
+            id.includes('/src/data/promptsPart3') ||
+            id.includes('/src/data/promptsPart4')
+          ) {
+            return 'prompts-core';
+          }
+          if (
             id.includes('/src/data/promptsPart') ||
             id.includes('/src/data/seedPrompts')
           ) {
-            return 'prompts-data';
+            return 'prompts-extended';
           }
           return undefined;
         },

@@ -2,6 +2,10 @@ import { describe, it, expect } from 'vitest';
 import { PROMPTS_PART_1 } from '../../data/promptsPart1';
 import { PROMPTS_PART_2 } from '../../data/promptsPart2';
 import { PROMPTS_PART_5 } from '../../data/promptsPart5';
+import { PROMPTS_PART_6 } from '../../data/promptsPart6';
+import { PROMPTS_PART_7 } from '../../data/promptsPart7';
+import { PROMPTS_PART_8 } from '../../data/promptsPart8';
+import { PROMPTS_PART_9 } from '../../data/promptsPart9';
 import { SEED_PROMPTS } from '../../data/seedPrompts';
 import type { PromptItem } from '../../types/prompt';
 import {
@@ -134,16 +138,22 @@ Tự kiểm định checklist các trường hợp biên (edge cases) trước k
     expect(report.unusedDeclaredVariables).toEqual(['unused_var']);
   });
 
-  it('verifies Batch 1 quality gates across the full 86-prompt SEED_PROMPTS library', () => {
+  it('verifies Batch 2 quality gates across the full 150-prompt SEED_PROMPTS library', () => {
     const summary = benchmarkPromptLibrary(SEED_PROMPTS);
 
-    expect(summary.totalPrompts).toBe(86);
+    expect(summary.totalPrompts).toBe(150);
     expect(summary.frameworkCoveragePct).toBe(100);
     expect(summary.variableParityPct).toBe(100);
-    expect(summary.averageScore).toBeGreaterThanOrEqual(74);
+    expect(summary.averageScore).toBeGreaterThanOrEqual(84);
 
-    // Every prompt in PROMPTS_PART_5 must be Grade S (>= 88)
-    for (const p of PROMPTS_PART_5) {
+    // Every prompt in PROMPTS_PART_5..9 must be Grade S (>= 88)
+    for (const p of [
+      ...PROMPTS_PART_5,
+      ...PROMPTS_PART_6,
+      ...PROMPTS_PART_7,
+      ...PROMPTS_PART_8,
+      ...PROMPTS_PART_9,
+    ]) {
       const report = evaluatePromptQuality(p);
       expect(report.totalScore, `${p.id} must be Grade S`).toBeGreaterThanOrEqual(
         88
