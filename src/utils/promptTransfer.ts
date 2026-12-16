@@ -16,6 +16,7 @@ const MAX_ID_LENGTH = 120;
 const VALID_CATEGORIES = new Set<PromptCategory>([
   'Engineering',
   'Graphics & 3D',
+  'Game & 3D Art',
   'Product & Business',
   'Writing & Content',
   'Research & Data',
@@ -242,7 +243,7 @@ function validateAndRebuildPrompt(
   ) {
     return {
       ok: false,
-      error: `Mục #${index + 1} (${id}) có category không thuộc 8 danh mục hợp lệ.`,
+      error: `Mục #${index + 1} (${id}) có category không thuộc 9 danh mục hợp lệ.`,
     };
   }
   if (

@@ -15,6 +15,9 @@ import { RESEARCH_DATA_PACK } from './packs/researchDataPack';
 import { AI_AGENTS_PACK } from './packs/aiAgentsPack';
 import { OFFICE_SLIDES_PACK } from './packs/officeSlidesPack';
 import { LEARNING_CAREER_PACK } from './packs/learningCareerPack';
+import { GAME_DEV_PACK } from './packs/gameDevPack';
+import { ART_BLENDER_ASSET_PACK } from './packs/artBlenderAssetPack';
+import { GRAPHIC_DESIGN_PACK } from './packs/graphicDesignPack';
 import type { PromptItem } from '../types/prompt';
 
 export const SEED_PROMPTS: PromptItem[] = [
@@ -35,4 +38,7 @@ export const SEED_PROMPTS: PromptItem[] = [
   ...AI_AGENTS_PACK,
   ...OFFICE_SLIDES_PACK,
   ...LEARNING_CAREER_PACK,
+  ...GAME_DEV_PACK,
+  ...ART_BLENDER_ASSET_PACK,
+  ...GRAPHIC_DESIGN_PACK,
 ];

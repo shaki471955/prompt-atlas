@@ -17,6 +17,7 @@ interface ComposeModalProps {
 const CATEGORIES: PromptCategory[] = [
   'Engineering',
   'Graphics & 3D',
+  'Game & 3D Art',
   'Product & Business',
   'Writing & Content',
   'Research & Data',

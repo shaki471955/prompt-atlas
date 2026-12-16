@@ -138,16 +138,16 @@ Tự kiểm định checklist các trường hợp biên (edge cases) trước k
     expect(report.unusedDeclaredVariables).toEqual(['unused_var']);
   });
 
-  it('verifies v3.0 quality gates across the full 510-prompt SEED_PROMPTS library', () => {
+  it('verifies v3.2 quality gates across the full 600-prompt SEED_PROMPTS library', () => {
     const summary = benchmarkPromptLibrary(SEED_PROMPTS);
 
-    expect(summary.totalPrompts).toBe(510);
+    expect(summary.totalPrompts).toBe(600);
     expect(summary.averageScore).toBeGreaterThanOrEqual(92);
     expect(summary.frameworkCoveragePct).toBe(100);
     expect(summary.variableParityPct).toBe(100);
 
     const packReports = summary.reports.slice(150);
-    expect(packReports).toHaveLength(360);
+    expect(packReports).toHaveLength(450);
     for (const report of packReports) {
       expect(
         report.totalScore,

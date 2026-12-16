@@ -15,6 +15,7 @@ import { extractVariableKeys } from '../promptParser';
 const ALL_CATEGORIES: PromptCategory[] = [
   'Engineering',
   'Graphics & 3D',
+  'Game & 3D Art',
   'Product & Business',
   'Writing & Content',
   'Research & Data',
@@ -40,7 +41,7 @@ const PROTOTYPE_KEYS = new Set([
 ]);
 
 describe('seedPrompts & PROMPTS_PART_1..9 integrity (TC-SEED-01..04)', () => {
-  it('TC-SEED-01: expands seed library across Parts 1..9 and 8 domain packs to 510 unique curated prompts', () => {
+  it('TC-SEED-01: expands seed library across Parts 1..9 and 11 domain packs to 600 unique curated prompts', () => {
     expect(PROMPTS_PART_1.length).toBe(14);
     expect(PROMPTS_PART_2.length).toBe(16);
     expect(PROMPTS_PART_3.length).toBe(24);
@@ -50,7 +51,7 @@ describe('seedPrompts & PROMPTS_PART_1..9 integrity (TC-SEED-01..04)', () => {
     expect(PROMPTS_PART_7.length).toBe(16);
     expect(PROMPTS_PART_8.length).toBe(16);
     expect(PROMPTS_PART_9.length).toBe(16);
-    expect(SEED_PROMPTS.length).toBe(510);
+    expect(SEED_PROMPTS.length).toBe(600);
 
     const categoryCounts = new Map<string, number>();
     const modelCounts = new Map<string, number>();
@@ -58,19 +59,19 @@ describe('seedPrompts & PROMPTS_PART_1..9 integrity (TC-SEED-01..04)', () => {
       categoryCounts.set(prompt.category, (categoryCounts.get(prompt.category) ?? 0) + 1);
       modelCounts.set(prompt.model, (modelCounts.get(prompt.model) ?? 0) + 1);
     }
-    expect(categoryCounts.size).toBe(8);
+    expect(categoryCounts.size).toBe(9);
     for (const [cat, count] of categoryCounts.entries()) {
       expect(count, `Category "${cat}" below 60`).toBeGreaterThanOrEqual(60);
     }
     expect(modelCounts.size).toBe(5);
     for (const [model, count] of modelCounts.entries()) {
-      expect(count, `Model "${model}" below 95`).toBeGreaterThanOrEqual(95);
+      expect(count, `Model "${model}" below 115`).toBeGreaterThanOrEqual(115);
     }
 
     const titles = SEED_PROMPTS.map((p) => p.title);
     const contents = SEED_PROMPTS.map((p) => p.content);
-    expect(new Set(titles).size).toBe(510);
-    expect(new Set(contents).size).toBe(510);
+    expect(new Set(titles).size).toBe(600);
+    expect(new Set(contents).size).toBe(600);
 
     const refDisclaimerIds = [
       'pii-redaction-privacy-gateway-agent',
