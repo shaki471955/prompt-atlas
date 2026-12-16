@@ -7,6 +7,7 @@ import type {
   TargetModel,
 } from '../types/prompt';
 import { extractVariableKeys } from '../utils/promptParser';
+import { evaluatePromptQuality } from '../utils/promptQuality';
 
 interface ComposeModalProps {
   onClose: () => void;
@@ -52,6 +53,32 @@ export function ComposeModal({ onClose, onPublish }: ComposeModalProps) {
   }, [onClose]);
 
   const detectedVars = useMemo(() => extractVariableKeys(content), [content]);
+
+  const qualityReport = useMemo(() => {
+    const draft: PromptItem = {
+      id: 'draft-preview',
+      title: title.trim() || 'Draft',
+      summary: summary.trim() || 'Draft',
+      category,
+      model,
+      difficulty,
+      author: author.trim() || 'Author',
+      authorRole: 'Contributor',
+      tags: ['draft'],
+      framework: content.trim() ? 'Custom Studio Draft' : undefined,
+      content,
+      variables: detectedVars.map((key) => ({
+        key,
+        label: key.replace(/_/g, ' '),
+        placeholder: `Nhập ${key}...`,
+        defaultValue: 'Mẫu',
+      })),
+      votes: 1,
+      copies: 0,
+      createdAt: '2026-12-15',
+    };
+    return evaluatePromptQuality(draft);
+  }, [title, summary, category, model, difficulty, author, content, detectedVars]);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -284,6 +311,35 @@ export function ComposeModal({ onClose, onPublish }: ComposeModalProps) {
                 ))}
               </div>
             )}
+
+            {/* Live Quality Audit Meter */}
+            <div className="mt-3 rounded-xl border border-white/10 bg-[#070911]/90 p-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono-code text-[11px] uppercase tracking-wider text-slate-300">
+                  Quality Audit Trực Tiếp
+                </span>
+                <span
+                  className={`rounded-md border px-2 py-0.5 font-mono-code text-[11px] font-semibold tabular-nums ${
+                    qualityReport.grade === 'S'
+                      ? 'border-amber-400/45 bg-amber-400/15 text-amber-200'
+                      : qualityReport.grade === 'A'
+                        ? 'border-cyan-400/45 bg-cyan-400/14 text-cyan-200'
+                        : 'border-white/15 bg-white/[0.06] text-slate-200'
+                  }`}
+                >
+                  {qualityReport.totalScore}/100 · Hạng {qualityReport.grade}
+                </span>
+              </div>
+              {qualityReport.improvements.length > 0 && (
+                <ul className="mt-2 space-y-1 text-[11px] text-slate-400">
+                  {qualityReport.improvements.slice(0, 2).map((tip) => (
+                    <li key={tip} className="truncate">
+                      • {tip}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
 
           <div className="flex items-center justify-end gap-2.5 border-t border-white/[0.08] pt-4">

@@ -1,0 +1,125 @@
+import { describe, it, expect } from 'vitest';
+import { SEED_PROMPTS } from '../../data/seedPrompts';
+import {
+  damerauLevenshtein,
+  isFuzzyTokenMatch,
+  matchNaturalLanguageIntent,
+  normalizeVietnamese,
+} from '../intentMatcher';
+
+describe('intentMatcher (Vietnamese diacritics, typo tolerance & messy-input routing)', () => {
+  it('normalizes Vietnamese diacritics and đ/Đ accurately', () => {
+    expect(normalizeVietnamese('Tối ưu Truy vấn SQL & Đặt lịch!')).toBe(
+      'toi uu truy van sql dat lich'
+    );
+    expect(normalizeVietnamese('Đạo diễn Giao diện Studio')).toBe(
+      'dao dien giao dien studio'
+    );
+  });
+
+  it('computes Damerau-Levenshtein distance with adjacent transposition cost = 1', () => {
+    expect(damerauLevenshtein('phnog', 'phong')).toBe(1);
+    expect(damerauLevenshtein('refctor', 'refactor')).toBe(1);
+    expect(damerauLevenshtein('terrafom', 'terraform')).toBe(1);
+    expect(damerauLevenshtein('maketing', 'marketing')).toBe(1);
+  });
+
+  it('matches prefixes and mild typos while rejecting random strings', () => {
+    expect(isFuzzyTokenMatch('terrafom', 'terraform').matched).toBe(true);
+    expect(isFuzzyTokenMatch('refctor', 'refactor').matched).toBe(true);
+    expect(isFuzzyTokenMatch('zzzxxyy', 'terraform').matched).toBe(false);
+    expect(isFuzzyTokenMatch('book', 'cook').matched).toBe(false);
+  });
+
+  it('routes diacritic-free Vietnamese queries to the right domain prompts', () => {
+    const sqlRes = matchNaturalLanguageIntent('toi uu sql', SEED_PROMPTS);
+    expect(sqlRes.matches.length).toBeGreaterThan(0);
+    expect(
+      sqlRes.matches.some(
+        (m) =>
+          m.prompt.id === 'sql-query-turbo' ||
+          m.prompt.id === 'data-sql-datamart-kpi-architect'
+      )
+    ).toBe(true);
+
+    const legalRes = matchNaturalLanguageIntent(
+      'kiem toan hop dong nda',
+      SEED_PROMPTS
+    );
+    expect(
+      legalRes.matches.some(
+        (m) => m.prompt.id === 'legal-nda-contract-risk-review'
+      )
+    ).toBe(true);
+
+    const pitchRes = matchNaturalLanguageIntent(
+      'lam slide goi von',
+      SEED_PROMPTS
+    );
+    expect(
+      pitchRes.matches.some(
+        (m) => m.prompt.id === 'executive-pitch-deck-architect'
+      )
+    ).toBe(true);
+  });
+
+  it('handles messy, sloppy, unstructured, and typo-ridden requests', () => {
+    const reactLag = matchNaturalLanguageIntent(
+      'code react lag qua khong biet sua o dau',
+      SEED_PROMPTS
+    );
+    expect(reactLag.confidence).toBe('high');
+    expect(
+      reactLag.matches.some(
+        (m) =>
+          m.prompt.id === 'root-cause-debugger' ||
+          m.prompt.id === 'clean-refactor-surgeon'
+      )
+    ).toBe(true);
+
+    const aiSlopText = matchNaturalLanguageIntent(
+      'viet lai bai blog nghe do bi mui ai',
+      SEED_PROMPTS
+    );
+    expect(aiSlopText.matches[0]?.prompt.id).toBe('humanizer-de-ai-editor');
+
+    const messyNotes = matchNaturalLanguageIntent(
+      'ghi am cuoc hop roi tung len nho viet lai thanh ke hoach',
+      SEED_PROMPTS
+    );
+    expect(
+      messyNotes.matches.some(
+        (m) =>
+          m.prompt.id === 'messy-notes-to-pro-spec' ||
+          m.prompt.id === 'meeting-transcript-to-raci'
+      )
+    ).toBe(true);
+
+    const decision = matchNaturalLanguageIntent(
+      'phan van chon microservices hay monolith',
+      SEED_PROMPTS
+    );
+    expect(
+      decision.matches.some(
+        (m) =>
+          m.prompt.id === 'universal-decision-matrix-engine' ||
+          m.prompt.id === 'council-of-experts-debate'
+      )
+    ).toBe(true);
+
+    const typoQuery = matchNaturalLanguageIntent(
+      'phnog van refctor maketing',
+      SEED_PROMPTS
+    );
+    expect(typoQuery.matches.length).toBeGreaterThan(0);
+    expect(typoQuery.detectedIntents.length).toBeGreaterThan(0);
+  });
+
+  it('returns empty matches for completely nonexistent nonsense tokens', () => {
+    const res = matchNaturalLanguageIntent(
+      'zzzxxyy_nonexistent_token_999',
+      SEED_PROMPTS
+    );
+    expect(res.matches).toEqual([]);
+  });
+});

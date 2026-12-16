@@ -8,7 +8,8 @@ import type {
 } from '../types/prompt';
 
 export const STORAGE_KEYS = {
-  prompts: 'promptatlas_prompts_v4',
+  prompts: 'promptatlas_prompts_v5',
+  legacyV4: 'promptatlas_prompts_v4',
   legacyV3: 'promptatlas_prompts_v3',
   legacyV2: 'promptatlas_prompts_v2',
   legacyPrompts: 'promptatlas_prompts_v1',
@@ -167,19 +168,20 @@ function readPromptArray(
 }
 
 /**
- * Loads initial prompts from promptatlas_prompts_v4 when valid & non-empty.
- * Otherwise migrates all valid custom-* prompts from v3 > v2 > v1 (deduped by id)
+ * Loads initial prompts from promptatlas_prompts_v5 when valid & non-empty.
+ * Otherwise migrates all valid custom-* prompts from v4 > v3 > v2 > v1 (deduped by id)
  * and prepends them ahead of seedPrompts. Never deletes legacy keys so rollback is safe.
  */
 export function loadInitialPrompts(
   storage: StorageLike | null | undefined,
   seedPrompts: readonly PromptItem[]
 ): PromptItem[] {
-  const existingV4 = readPromptArray(storage, STORAGE_KEYS.prompts);
-  if (existingV4.length > 0) {
-    return existingV4;
+  const existingV5 = readPromptArray(storage, STORAGE_KEYS.prompts);
+  if (existingV5.length > 0) {
+    return existingV5;
   }
 
+  const legacyV4 = readPromptArray(storage, STORAGE_KEYS.legacyV4);
   const legacyV3 = readPromptArray(storage, STORAGE_KEYS.legacyV3);
   const legacyV2 = readPromptArray(storage, STORAGE_KEYS.legacyV2);
   const legacyV1 = readPromptArray(storage, STORAGE_KEYS.legacyPrompts);
@@ -187,7 +189,7 @@ export function loadInitialPrompts(
   const seenCustom = new Set<string>();
   const customOnes: PromptItem[] = [];
 
-  for (const item of [...legacyV3, ...legacyV2, ...legacyV1]) {
+  for (const item of [...legacyV4, ...legacyV3, ...legacyV2, ...legacyV1]) {
     if (item.id.startsWith('custom-') && !seenCustom.has(item.id)) {
       seenCustom.add(item.id);
       customOnes.push(item);

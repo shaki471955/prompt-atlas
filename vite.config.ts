@@ -16,9 +16,25 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          three: ['three'],
-          motion: ['framer-motion'],
+        manualChunks(id) {
+          if (
+            id.includes('node_modules/react/') ||
+            id.includes('node_modules/react-dom/') ||
+            id.includes('node_modules/scheduler/')
+          ) {
+            return 'react-vendor';
+          }
+          if (id.includes('node_modules/three/')) return 'three';
+          if (id.includes('node_modules/framer-motion/')) return 'motion';
+          if (id.includes('node_modules/lucide-react/')) return 'lucide';
+          if (id.includes('node_modules/jszip/')) return 'jszip';
+          if (
+            id.includes('/src/data/promptsPart') ||
+            id.includes('/src/data/seedPrompts')
+          ) {
+            return 'prompts-data';
+          }
+          return undefined;
         },
       },
     },

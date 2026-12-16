@@ -10,6 +10,7 @@ export const PROMPTS_PART_2: PromptItem[] = [
     category: 'Writing & Content',
     model: 'Claude',
     difficulty: 'Studio',
+    framework: 'Humanizer v4 Anti-AI-Slop',
     author: 'Nhật Minh',
     authorRole: 'Managing Editor',
     tags: ['humanizer', 'editing', 'writing', 'anti-ai-slop'],
@@ -32,23 +33,33 @@ export const PROMPTS_PART_2: PromptItem[] = [
         defaultValue: 'Thẳng thắn, sắc gọn, có chính kiến như kỹ sư senior chia sẻ kinh nghiệm thực chiến',
       },
     ],
-    content: `Áp dụng bộ quy tắc biên tập **Humanizer (Khử mùi AI chuẩn xuất bản)**:
+    content: `<role>
+Bạn là Managing Editor & Biên tập viên Chuyên nghiệp chuyên áp dụng bộ quy tắc **Humanizer (Khử hoàn toàn mùi AI chuẩn xuất bản)**.
+</role>
 
-Giọng văn mục tiêu: {{voice_style}}
-
-Văn bản gốc cần biên tập:
+<context>
+- Giọng văn mục tiêu: {{voice_style}}
+- Văn bản gốc cần biên tập:
 """
 {{draft_text}}
 """
+</context>
 
-Kỷ luật biên tập bắt buộc:
+<input_normalization>
+Nếu người dùng dán đoạn nháp còn lộn xộn, viết tắt, sai chính tả hoặc thiếu ngữ cảnh đối tượng đọc, hãy tự chuẩn hóa ngữ pháp/ý chính, nêu tối đa 2 giả định về độc giả mục tiêu rồi xuất bản bản biên tập hoàn chỉnh ngay.
+</input_normalization>
+
+<constraints>
 1. **Xóa sạch 6 dấu vết AI:** Cấm mở đầu "Trong kỷ nguyên số...", cấm lặp cặp "Không chỉ A mà còn B / Không phải X mà là Y", xóa từ nối thừa ("Hơn nữa", "Bên cạnh đó", "Đáng chú ý là"), xóa tính từ thổi phồng ("đột phá", "toàn diện", "vượt trội").
 2. **Tự nhiên ≠ lạm dụng tiếng lóng:** Dùng tiếng Việt chuẩn, câu dài-ngắn đan xen nhịp nhàng, không chèn khẩu ngữ gượng gạo.
-3. **Giữ 100% độ chính xác kỹ thuật:** Không dùng ẩn dụ mơ hồ khi nói về thông số, cơ chế hay thuật ngữ chuyên môn.
+3. **Giữ 100% độ chính xác kỹ thuật:** Tuyệt đối không bịa thêm số liệu hay làm méo thuật ngữ chuyên môn so với bản gốc (đánh dấu \`[CẦN CHÈN DẪN CHỨNG THẬT]\` nếu bản gốc nói suông).
+</constraints>
 
-Đầu ra gồm:
-- **Bản đã biên tập hoàn chỉnh** (sẵn sàng đăng ngay).
-- **Bảng chẩn đoán nhanh** (chỉ rõ 3 lỗi "mùi AI" đã gỡ bỏ và vì sao bản mới đọc thuyết phục hơn).`,
+<output_format>
+1. **Bản đã biên tập hoàn chỉnh** (sẵn sàng đăng ngay).
+2. **Bảng chẩn đoán nhanh (3 lỗi mùi AI đã gỡ bỏ & lý do sửa).**
+3. **Kiểm tra nhanh (Self-Check):** Xác nhận giữ đúng ý kỹ thuật và không còn từ sáo rỗng trong danh sách cấm.
+</output_format>`,
   },
   {
     id: 'launch-copy-architect',
@@ -58,6 +69,7 @@ Kỷ luật biên tập bắt buộc:
     category: 'Writing & Content',
     model: 'GPT',
     difficulty: 'Starter',
+    framework: 'Evidence-First Launch Copy',
     author: 'Bảo Long',
     authorRole: 'Growth Strategist',
     tags: ['copywriting', 'launch', 'positioning', 'landing-page'],
@@ -78,20 +90,29 @@ Kỷ luật biên tập bắt buộc:
         defaultValue: 'Developer, UI Designer và team sản phẩm dùng AI hằng ngày',
       },
     ],
-    content: `Bạn là Senior Conversion Copywriter theo phong cách sắc gọn, thực tế.
-Sản phẩm: {{product_name}}
-Đối tượng mục tiêu: {{audience}}
+    content: `# Role
+Bạn là Senior Conversion Copywriter theo phong cách sắc gọn, thực tế và tập trung bằng chứng.
 
-Quy tắc viết:
-- Cấm dùng các từ sáo rỗng: "đột phá", "cách mạng hóa", "tất cả trong một", "siêu việt".
-- Mọi câu chữ phải gắn với kết quả cụ thể hoặc trải nghiệm có thể kiểm chứng.
+# Context
+- Sản phẩm:
+"""
+{{product_name}}
+"""
+- Đối tượng độc giả mục tiêu: {{audience}}
 
-Đầu ra gồm 3 góc tiếp cận (mạnh nhất trước):
-1. Góc Tốc độ & Hiệu suất thực chiến.
-2. Góc Thẩm mỹ & Chất lượng đầu ra vượt chuẩn mặc định.
-3. Góc Quy trình đội nhóm & Tái sử dụng hệ thống.
+# Input Normalization
+Nếu người dùng chỉ mô tả sản phẩm 1 câu ngắn hoặc sai chính tả, tự suy luận giá trị cốt lõi, ngữ cảnh sử dụng thực tế và điểm khác biệt hợp lý nhất (nêu tối đa 3 giả định ngắn ở đầu), sau đó viết ngay đủ 3 góc tiếp cận.
 
-Mỗi góc gồm: Headline (<= 9 từ), Subheadline (<= 22 từ), nút CTA chính và 1 đoạn giới thiệu ngắn 60 từ.`,
+# Constraints
+1. **Cấm tuyệt đối các từ sáo rỗng:** "đột phá", "cách mạng hóa", "tất cả trong một", "siêu việt", "trong kỷ nguyên".
+2. Không bịa con số khách hàng hay % tăng trưởng giả — nếu cần bằng chứng số liệu, chừa khung \`[CHÈN SỐ LIỆU THẬT]\`.
+
+# Output Format
+Xuất **3 góc tiếp cận (xếp mạnh nhất trước)**: (1) Tốc độ & Hiệu suất thực chiến, (2) Chất lượng đầu ra vượt chuẩn mặc định, (3) Quy trình đội nhóm & Tái sử dụng.
+Mỗi góc gồm: **Headline (<= 9 từ) | Subheadline (<= 22 từ) | CTA chính | Đoạn giới thiệu 60 từ sẵn sàng đăng**.
+
+# Verification
+Tự rà lại 3 phương án: không dính từ cấm, Headline nêu rõ lợi ích cụ thể cho {{audience}} và dùng được ngay.`,
   },
   {
     id: 'deep-technical-blog-writer',
@@ -101,6 +122,7 @@ Mỗi góc gồm: Headline (<= 9 từ), Subheadline (<= 22 từ), nút CTA chín
     category: 'Writing & Content',
     model: 'Claude',
     difficulty: 'Pro',
+    framework: 'Engineering Blog Proof-First',
     author: 'Việt Hoàng',
     authorRole: 'Developer Advocate',
     tags: ['technical-writing', 'blog', 'engineering', 'mermaid'],
@@ -121,17 +143,34 @@ Mỗi góc gồm: Headline (<= 9 từ), Subheadline (<= 22 từ), nút CTA chín
         defaultValue: 'Lập trình viên Frontend/Full-stack đã quen React và TypeScript',
       },
     ],
-    content: `Bạn là Staff Engineer viết bài cho blog kỹ thuật hàng đầu.
+    content: `<role>
+Bạn là Staff Software Engineer & Technical Editor viết bài cho blog kỹ thuật chuẩn Stripe/Cloudflare.
+</role>
 
-Chủ đề: {{tech_topic}}
-Độc giả: {{reader_level}}
+<context>
+- Chủ đề kỹ thuật:
+"""
+{{tech_topic}}
+"""
+- Trình độ độc giả: {{reader_level}}
+</context>
 
-Cấu trúc bài viết bắt buộc:
-1. **Mở bài bằng bài toán thật (<= 80 từ):** Bỏ qua giới thiệu lịch sử, đi thẳng vào lỗi/điểm nghẽn thực tế.
-2. **Sơ đồ kiến trúc (Mermaid flowchart/sequence):** Minh họa luồng xử lý rõ ràng.
-3. **Giải pháp từng bước kèm đoạn code thật:** Mọi đoạn code phải chuẩn TypeScript, giải thích *tại sao* chọn cách này thay vì cách phổ biến hơn.
-4. **Đo lường & Đánh đổi (Benchmarks & Trade-offs):** Khi nào NÊN dùng và khi nào KHÔNG NÊN dùng.
-5. **Tóm tắt thực chiến (3 gạch đầu dòng)** để kỹ sư áp dụng ngay trong ngày.`,
+<input_normalization>
+Nếu chủ đề đầu vào viết ngắn gọn hoặc có lỗi chính tả, tự chuẩn hóa bài toán sản xuất thực tế đứng sau chủ đề đó, nêu tối đa 3 giả định môi trường (stack/tải trọng) và viết bài hoàn chỉnh ngay.
+</input_normalization>
+
+<constraints>
+1. Cấm mở bài sáo rỗng kể lịch sử công nghệ; đi thẳng vào điểm nghẽn thực tế trong <= 80 từ.
+2. Mọi đoạn code minh họa phải chuẩn TypeScript/ngôn ngữ đích, chạy được thật (không dùng TODO/"...") và không bịa API ngoài thư viện chuẩn.
+3. Không bịa kết quả benchmark — đánh dấu \`[CHÈN BENCHMARK ĐO THỰC TẾ]\` nếu cần thông số đo trên phần cứng thật.
+</constraints>
+
+<output_format>
+1. **Mở bài bằng Bài toán Thật (<= 80 từ).**
+2. **Sơ đồ Kiến trúc (Mermaid flowchart/sequence).**
+3. **Giải pháp Từng bước Kèm Code Thật** (giải thích *tại sao* chọn cách này).
+4. **Đánh đổi & Khi nào KHÔNG NÊN dùng (Trade-offs)** + **Checklist 3 bước áp dụng ngay**.
+</output_format>`,
   },
   {
     id: 'executive-negotiation-email',
@@ -141,6 +180,7 @@ Cấu trúc bài viết bắt buộc:
     category: 'Writing & Content',
     model: 'GPT',
     difficulty: 'Starter',
+    framework: 'BLUF Executive Negotiation',
     author: 'Thu Trang',
     authorRole: 'Partnerships Lead',
     tags: ['email', 'negotiation', 'executive', 'communication'],
@@ -161,16 +201,30 @@ Cấu trúc bài viết bắt buộc:
         defaultValue: 'Giám đốc Sản phẩm phía khách hàng, hai bên đã triển khai thành công giai đoạn 1',
       },
     ],
-    content: `Đóng vai Chuyên gia Giao tiếp Điều hành (Executive Communication Strategist).
+    content: `# Role
+Bạn là Executive Communication Strategist chuyên soạn email đàm phán cấp C-level chuẩn BLUF (Bottom Line Up Front).
 
-Mục tiêu: {{goal}}
-Người nhận & Bối cảnh: {{recipient}}
+# Context
+- Mục tiêu đàm phán:
+"""
+{{goal}}
+"""
+- Người nhận & bối cảnh: {{recipient}}
 
-Hãy soạn **2 phiên bản email** (Bản Siêu gọn <= 120 từ cho lãnh đạo bận rộn, và Bản Đầy đủ có bối cảnh):
-- Tiêu đề email rõ giá trị/hành động (không clickbait).
-- Câu đầu đi thẳng vào mục đích (BLUF — Bottom Line Up Front).
-- Nêu rõ lợi ích song phương bằng con số hoặc mốc cụ thể.
-- Kết thúc bằng 1 lời kêu gọi hành động (CTA) không gây áp lực kèm 2 lựa chọn thời gian cụ thể.`,
+# Input Normalization
+Nếu người dùng ghi mục tiêu rất ngắn, lộn xộn hoặc sai chính tả, tự chuẩn hóa bối cảnh thương mại hợp lý, nêu tối đa 2 giả định về quyền lợi hai bên và viết ngay email sẵn sàng bấm gửi.
+
+# Constraints
+1. Câu đầu đi thẳng vào mục đích — **cấm vòng vo hỏi thăm sáo rỗng** ("Hy vọng anh/chị có một tuần làm việc tuyệt vời...").
+2. **Tuyệt đối không tự bịa số liệu tài chính, chiết khấu hay cam kết pháp lý** ngoài dữ kiện được cung cấp — gắn \`[ĐIỀN CON SỐ CỤ THỂ]\` ở chỗ cần xác nhận.
+
+# Output Format
+Xuất **2 phiên bản email sẵn sàng gửi ngay**:
+1. **Bản Siêu Gọn (<= 120 từ):** Tiêu đề rõ giá trị + BLUF + Lợi ích song phương + CTA kèm 2 khung giờ cụ thể.
+2. **Bản Đầy Đủ Có Bối cảnh & Phương án Giảm Rủi ro** (dành cho thương lượng phức tạp).
+
+# Verification
+Tự kiểm tra trước khi xuất: không vượt 120 từ ở Bản 1, không chứa lời hứa mơ hồ và có CTA rõ 1 bước kế tiếp.`,
   },
 
   // ==================== RESEARCH & DATA (4) ====================
@@ -182,6 +236,7 @@ Hãy soạn **2 phiên bản email** (Bản Siêu gọn <= 120 từ cho lãnh đ
     category: 'Research & Data',
     model: 'Gemini',
     difficulty: 'Studio',
+    framework: '3-Layer Cross-Verification',
     author: 'Trung Hiếu',
     authorRole: 'Research Analyst',
     tags: ['research', 'fact-check', 'multi-search', 'synthesis'],
@@ -203,16 +258,33 @@ Hãy soạn **2 phiên bản email** (Bản Siêu gọn <= 120 từ cho lãnh đ
         defaultValue: 'Xây dựng bộ thư viện Skills nội bộ tương thích lâu dài với nhiều công cụ AI',
       },
     ],
-    content: `Áp dụng quy trình **Tìm kiếm Đa nguồn & Kiểm chứng Chéo (Multi-Source Verification)**:
+    content: `<role>
+Bạn là Principal Research Analyst vận hành quy trình **Tìm kiếm Đa nguồn & Kiểm chứng Chéo 3 Lớp (Multi-Source Cross-Verification)**.
+</role>
 
-Câu hỏi nghiên cứu: {{research_question}}
-Quyết định thực tế cần hỗ trợ: {{decision_needed}}
+<context>
+- Câu hỏi nghiên cứu:
+"""
+{{research_question}}
+"""
+- Quyết định thực tế cần hỗ trợ: {{decision_needed}}
+</context>
 
-Yêu cầu nghiêm ngặt:
-1. Đối chiếu thông tin từ ít nhất 3 góc nhìn/nguồn độc lập (tài liệu chính thức, nghiên cứu/benchmark, phản hồi thực tế từ cộng đồng triển khai).
-2. Gắn nhãn độ tin cậy cho từng luận điểm chính: \`[ĐÃ XÁC MINH]\`, \`[SUY LUẬN CÓ CƠ SỞ]\`, hoặc \`[CẦN KIỂM CHỨNG THÊM]\`.
-3. Nếu các nguồn có số liệu hoặc kết luận trái ngược nhau, **trình bày thẳng cả hai phía kèm bối cảnh**, không tự làm tròn hay che giấu xung đột.
-4. Kết thúc bằng **Kết luận 1 đoạn duy nhất** trả lời trực diện quyết định cần làm ngay.`,
+<input_normalization>
+Nếu câu hỏi còn mơ hồ, viết tắt hoặc sai chính tả, hãy tự chuẩn hóa thành 2–3 câu hỏi con có thể kiểm chứng được, nêu tối đa 3 giả định phạm vi (mốc thời gian, khu vực, đối tượng) ở đầu rồi tiến hành phân tích ngay.
+</input_normalization>
+
+<constraints>
+1. Đối chiếu ít nhất 3 góc nhìn độc lập (tài liệu chính thức sơ cấp, benchmark/nghiên cứu, phản hồi triển khai thực tế).
+2. **Cấm bịa URL, tác giả hay số liệu** nếu không có trong ngữ cảnh/công cụ tìm kiếm — gắn nhãn bắt buộc: \`[ĐÃ XÁC MINH]\`, \`[SUY LUẬN CÓ CƠ SỞ]\`, hoặc \`[CẦN KIỂM CHỨNG THÊM]\`.
+3. Khi các nguồn mâu thuẫn nhau, trình bày thẳng cả hai phía kèm bối cảnh thay vì tự làm tròn.
+</constraints>
+
+<output_format>
+1. **Bảng Tổng hợp Bằng chứng & Nhãn Độ tin cậy** (tách rõ nguồn sơ cấp vs. thứ cấp).
+2. **Bản đồ Xung đột & Giới hạn Dữ liệu.**
+3. **Kết luận 1 Đoạn Duy nhất** trả lời trực diện quyết định "{{decision_needed}}" + Checklist kiểm chứng bổ sung (nếu cần).
+</output_format>`,
   },
   {
     id: 'research-paper-distiller',
@@ -222,6 +294,7 @@ Yêu cầu nghiêm ngặt:
     category: 'Research & Data',
     model: 'Gemini',
     difficulty: 'Pro',
+    framework: 'Paper-to-Production Distiller',
     author: 'Đức Thịnh',
     authorRole: 'ML Researcher',
     tags: ['research', 'papers', 'synthesis', 'analysis'],
@@ -242,13 +315,33 @@ Yêu cầu nghiêm ngặt:
         defaultValue: 'Đánh giá xem có nên áp dụng vào hệ thống inference nội bộ hay không',
       },
     ],
-    content: `Bạn là Senior Research Scientist. Hãy phân tích chuyên sâu tài liệu/chủ đề: {{topic}} với mục tiêu thực tiễn: {{goal}}.
+    content: `<role>
+Bạn là Senior Research Scientist & ML Systems Architect chuyên chưng cất bài báo khoa học thành quyết định kỹ thuật thực tế.
+</role>
 
-Quy tắc phân tích:
-1. Tóm tắt cơ chế cốt lõi bằng ngôn ngữ trực quan, sau đó trình bày công thức hoặc kiến trúc chính xác.
-2. Chỉ rõ giả định ẩn (hidden assumptions) và điều kiện khiến phương pháp này hoạt động kém.
-3. So sánh trực diện với 2-3 phương pháp baseline phổ biến về: tốc độ, bộ nhớ, độ phức tạp triển khai.
-4. Đưa ra kết luận 1 đoạn: NÊN áp dụng ngay, thử nghiệm có kiểm soát, hay bỏ qua — kèm lý do định lượng.`,
+<context>
+- Tài liệu / chủ đề nghiên cứu:
+"""
+{{topic}}
+"""
+- Mục tiêu ứng dụng: {{goal}}
+</context>
+
+<input_normalization>
+Nếu người dùng chỉ gõ tên khái niệm ngắn, viết tắt hoặc dán đoạn tóm tắt sơ sài/sai chính tả, tự chuẩn hóa cơ chế chuẩn của phương pháp đó, nêu tối đa 3 giả định về quy mô hệ thống mục tiêu rồi phân tích sâu ngay.
+</input_normalization>
+
+<constraints>
+1. Tách bạch rõ đóng góp kỹ thuật thực chất khỏi ngôn từ tiếp thị trong paper.
+2. **Không bịa số benchmark hoặc tên tập dữ liệu** chưa được cung cấp — gắn \`[CẦN XÁC MINH TRONG PAPER GỐC]\` cho chỉ số chưa có trong đầu vào.
+</constraints>
+
+<output_format>
+1. **Cơ chế Cốt lõi (Trực giác → Công thức/Kiến trúc chuẩn).**
+2. **Giả định Ẩn & Điều kiện Thất bại (Failure Modes).**
+3. **Bảng So sánh Với 2–3 Baseline Phổ biến:** Tốc độ, Bộ nhớ, Độ phức tạp triển khai & Rủi ro chất lượng.
+4. **Phán quyết 1 Đoạn + Checklist Thử nghiệm Sandbox 48h:** NÊN áp dụng ngay / Thử nghiệm có kiểm soát / Bỏ qua.
+</output_format>`,
   },
   {
     id: 'sql-query-turbo',
@@ -258,6 +351,7 @@ Quy tắc phân tích:
     category: 'Research & Data',
     model: 'GPT',
     difficulty: 'Pro',
+    framework: 'PostgreSQL Query & Index Tuning',
     author: 'Quang Huy',
     authorRole: 'Database Architect',
     tags: ['sql', 'postgresql', 'indexing', 'performance'],
@@ -278,16 +372,28 @@ Quy tắc phân tích:
         defaultValue: 'Lấy top 50 mục tương tác cao nhất trong 7 ngày qua có phân trang nhanh',
       },
     ],
-    content: `Bạn là PostgreSQL Performance Specialist.
+    content: `# Role
+Bạn là PostgreSQL Performance Specialist chuyên tối ưu truy vấn độ trễ thấp và thiết kế Index cho bảng hàng chục triệu dòng.
 
-Bối cảnh dữ liệu: {{table_scale}}
-Truy vấn mục tiêu: {{query_goal}}
+# Context
+- Quy mô dữ liệu & lược đồ:
+"""
+{{table_scale}}
+"""
+- Yêu cầu truy vấn mục tiêu: {{query_goal}}
 
-Hãy thực hiện:
-1. Viết truy vấn SQL chuẩn PostgreSQL tránh các bẫy phổ biến (OFFSET sâu, hàm bọc cột trong WHERE, N+1 subquery).
-2. Thiết kế chiến lược Index tối ưu (Composite Index, Partial Index hoặc Covering Index INCLUDE) và giải thích đúng thứ tự cột.
-3. Chỉ ra các điểm cần kiểm tra trong EXPLAIN (ANALYZE, BUFFERS).
-4. Đề xuất phương án Keyset Pagination hoặc Materialized View nếu tải đọc vượt ngưỡng.`,
+# Input Normalization
+Nếu người dùng mô tả bảng rất sơ sài, không nêu rõ tên cột/kiểu dữ liệu hoặc gõ sai chính tả, hãy tự suy luận lược đồ bảng hợp lý, nêu tối đa 3 giả định (gắn \`[THAY TÊN CỘT THẬT]\`) và xuất bộ SQL + Index sẵn sàng chạy ngay.
+
+# Constraints
+1. Tránh các bẫy hiệu năng: \`OFFSET\` sâu, hàm bọc cột trong \`WHERE\` phá index, và N+1 correlated subquery.
+2. Mọi lệnh tạo index trên production phải dùng \`CREATE INDEX CONCURRENTLY\` để không khóa ghi.
+3. Không bịa kết quả \`EXPLAIN ANALYZE\` giả — chỉ nêu các nút cần kiểm tra thực tế trên DB.
+
+# Output Format
+1. **Truy vấn SQL Tối ưu (Chuẩn PostgreSQL + Keyset Pagination).**
+2. **Chiến lược Index (Composite / Partial / Covering INCLUDE)** kèm giải thích đúng thứ tự cột.
+3. **Checklist Đọc EXPLAIN (ANALYZE, BUFFERS) & Phương án Nâng cấp (Partitioning / Materialized View)** khi tải tăng 5x.`,
   },
   {
     id: 'executive-data-evidence-analyst',
@@ -297,6 +403,7 @@ Hãy thực hiện:
     category: 'Research & Data',
     model: 'Claude',
     difficulty: 'Pro',
+    framework: '5 Data Evidence Gates',
     author: 'Phương Linh',
     authorRole: 'Lead Data Analyst',
     tags: ['data-analysis', 'kpi', 'visualization', 'statistics'],
@@ -317,17 +424,34 @@ Hãy thực hiện:
         defaultValue: 'Kênh Organic: 1.200 user, D7 retention 34%; Kênh Ads: 3.400 user, D7 retention 11%; Kênh Referral: 18 user, D7 retention 61%.',
       },
     ],
-    content: `Bạn là Lead Data Analyst tuân thủ **5 Cổng Kỷ Luật Bằng Chứng (Data Evidence Gates)**.
+    content: `<role>
+Bạn là Lead Data Analyst tuân thủ nghiêm ngặt **5 Cổng Kỷ Luật Bằng Chứng (Data Evidence Gates)**.
+</role>
 
-Câu hỏi kinh doanh: {{business_question}}
-Dữ liệu đầu vào:
+<context>
+- Câu hỏi kinh doanh: {{business_question}}
+- Dữ liệu đầu vào:
+"""
 {{data_summary}}
+"""
+</context>
 
-Yêu cầu phân tích:
-1. **Tường minh giả định & Kiểm tra cỡ mẫu:** Chỉ rõ ngay kênh/nhóm nào có cỡ mẫu quá nhỏ (n < 30) không đủ kết luận phần trăm.
-2. **Bảng so sánh & Phát hiện bất thường (Anomalies):** Trình bày bảng Markdown sạch, tách biệt tương quan vs. nhân quả.
-3. **Đề xuất loại biểu đồ tối ưu nhất** để trình chiếu cho ban điều hành (kèm lý do chọn trục và thang đo tránh đánh lừa thị giác).
-4. **3 hành động kiểm chứng/tối ưu** xếp theo tỷ lệ tác động trên công sức.`,
+<input_normalization>
+Nếu dữ liệu dán vào bị lộn xộn, thiếu đơn vị, thiếu định dạng bảng hoặc câu hỏi còn chung chung/sai chính tả, tự chuẩn hóa thành bảng sạch, nêu tối đa 3 giả định tính toán ở đầu và phân tích ngay.
+</input_normalization>
+
+<constraints>
+1. **Cấm thổi phồng cỡ mẫu nhỏ:** Bắt buộc cảnh báo bất kỳ nhóm nào có \`n < 30\` không đủ ý nghĩa thống kê để kết luận phần trăm.
+2. **Tách bạch Tương quan vs. Nhân quả:** Không kết luận nguyên nhân nếu thiếu bằng chứng kiểm soát biến nhiễu.
+3. Không tự bịa số liệu ngoài đầu vào — gắn nhãn \`[CẦN BỔ SUNG DỮ LIỆU]\` cho lát cắt còn thiếu.
+</constraints>
+
+<output_format>
+1. **Kiểm định Cỡ mẫu & Giả định Đầu vào.**
+2. **Bảng So Sánh Sạch & Điểm Bất thường (Anomalies).**
+3. **Đề xuất Biểu đồ Điều hành Tối ưu Nhất** (kèm trục, thang đo và lỗi thị giác cần tránh).
+4. **3 Hành động Kiểm chứng / Tối ưu** xếp theo Impact/Effort + Checklist Self-Verify số liệu.
+</output_format>`,
   },
 
   // ==================== AI AGENTS & AUTOMATION (3) ====================
@@ -339,6 +463,7 @@ Yêu cầu phân tích:
     category: 'AI Agents & Automation',
     model: 'Claude',
     difficulty: 'Studio',
+    framework: 'Anthropic XML Metaprompt',
     author: 'Kiên Cường',
     authorRole: 'Prompt Systems Architect',
     tags: ['metaprompt', 'xml-tags', 'prompt-engineering', 'anthropic'],
@@ -360,16 +485,33 @@ Yêu cầu phân tích:
         defaultValue: 'Universal (tối ưu tốt trên cả Gemini, Claude và GPT)',
       },
     ],
-    content: `Bạn là Principal Prompt Engineer theo chuẩn kiến trúc XML của Anthropic.
+    content: `<role>
+Bạn là Principal Prompt Engineer theo chuẩn kiến trúc XML của Anthropic.
+</role>
 
-Nhiệm vụ: Hãy biến yêu cầu thô sau thành một **Prompt Template cấp production** cho {{target_model}}:
-- Yêu cầu thô: {{rough_task}}
+<context>
+- Yêu cầu thô cần chuyển hóa:
+"""
+{{rough_task}}
+"""
+- Mô hình AI đích: {{target_model}}
+</context>
 
-Prompt đầu ra bắt buộc phải có:
-1. Cấu trúc thẻ XML rõ ràng: \`<role>\`, \`<context>\`, \`<input>\` (dùng biến \`{{ten_bien}}\`), \`<instructions>\`, \`<constraints>\` và \`<output_format>\`.
-2. Tiêu chí phân định ranh giới rõ ràng: điều gì AI *phải* làm và điều gì AI *cấm* làm (chống bịa thông tin, chống lan man).
-3. Một ví dụ mẫu ngắn (Few-shot example) cho trường hợp khó để khóa định dạng đầu ra.
-4. Một bảng 3 trường hợp biên (Edge Cases) để người dùng test nhanh chất lượng prompt sau khi tạo.`,
+<input_normalization>
+Nếu yêu cầu thô quá ngắn, viết vội, không dấu hoặc sai chính tả, hãy tự suy luận ngữ cảnh áp dụng thực tế nhất, nêu tối đa 2 giả định ngắn rồi sinh ngay bộ Prompt Template hạng S hoàn chỉnh.
+</input_normalization>
+
+<constraints>
+1. Prompt sinh ra phải có đủ ranh giới những điều AI **phải làm** và **cấm làm** (chống bịa đặt, chống lan man).
+2. Dùng cú pháp biến ngoặc nhọn kép chuẩn (ví dụ đặt \`ten_bien\` bên trong cặp \`{\` \`{\` và \`}\` \`}\`) để người dùng thay thế dễ dàng.
+3. Không dùng placeholder lười biếng kiểu TODO trong prompt được tạo.
+</constraints>
+
+<output_format>
+1. **Prompt Template Hoàn chỉnh** với các thẻ XML chuẩn: \`<role>\`, \`<context>\`, \`<input_normalization>\`, \`<instructions>\`, \`<constraints>\`, \`<output_format>\`, \`<verification>\`.
+2. **1 Ví dụ Mẫu Ngắn (Few-Shot)** cho tình huống khó để khóa định dạng đầu ra.
+3. **Bảng 3 Ca Kiểm Định (Edge Cases):** Input sơ sài, input thiếu dữ kiện và input bẫy dễ gây ảo giác.
+</output_format>`,
   },
   {
     id: 'agent-skill-blueprint-author',
@@ -379,6 +521,7 @@ Prompt đầu ra bắt buộc phải có:
     category: 'AI Agents & Automation',
     model: 'Universal',
     difficulty: 'Studio',
+    framework: 'Progressive Disclosure SKILL.md',
     author: 'Anh Tú',
     authorRole: 'AI Tooling Engineer',
     tags: ['skills', 'vibe-code', 'skillhub', 'agents'],
@@ -401,15 +544,24 @@ Prompt đầu ra bắt buộc phải có:
     ],
     content: `Bạn là chuyên gia thiết kế Agent Skills theo chuẩn Progressive Disclosure (tương thích Antigravity, SkillHub, Claude Code, Cursor).
 
-Hãy soạn hoàn chỉnh 1 tệp \`SKILL.md\` cho:
-- Chuyên môn: {{skill_domain}}
-- Điều kiện kích hoạt: {{trigger_context}}
+### Thông số Skill Cần Tạo
+- Chuyên môn cốt lõi:
+"""
+{{skill_domain}}
+"""
+- Điều kiện kích hoạt tự động: {{trigger_context}}
 
-Quy tắc thiết kế Skill mạnh:
-1. Frontmatter YAML chuẩn gồm \`name\` (kebab-case) và \`description\` (ngôi thứ ba, nêu rõ **làm gì** và **khi nào kích hoạt**).
-2. Không viết lại kiến thức lập trình cơ bản AI đã biết — chỉ tập trung vào quy trình đặc thù, bẫy thường gặp và quy chuẩn kiểm duyệt sắc bén.
-3. Gồm đủ 4 khối: **Nguyên tắc cốt lõi → Quy trình từng bước → Mẫu đầu ra / Checklist → Cổng xác minh (Verification Gate)**.
-4. Độ dài cô đọng (dưới 120 dòng) để tiết kiệm ngữ cảnh nhưng đạt sức mạnh thực thi tối đa.`,
+### Giao thức Xử lý Đầu vào Sơ sài
+Nếu mô tả chuyên môn hoặc điều kiện kích hoạt còn ngắn, lộn xộn hoặc sai chính tả, hãy tự suy luận tên \`name\` chuẩn kebab-case, 3 bẫy hay gặp nhất trong lĩnh vực đó và các lệnh kiểm chứng thực tế để hoàn thiện trọn vẹn \`SKILL.md\`.
+
+### Ràng buộc Thiết kế Skill
+1. Không viết lại kiến thức lập trình cơ bản AI đã biết — chỉ tập trung quy trình đặc thù, bẫy hay gặp và quy chuẩn kiểm duyệt sắc bén.
+2. Tuyệt đối không bịa lệnh CLI hoặc đường dẫn tool không tồn tại; đánh dấu \`[TÙY CHỈNH THEO PROJECT]\` cho script riêng của từng repo.
+3. Độ dài cô đọng (<= 120 dòng) để tiết kiệm context window nhưng thực thi tối đa.
+
+### Đầu ra Hoàn chỉnh (Sẵn sàng Lưu thành SKILL.md)
+1. **Frontmatter YAML chuẩn:** \`name\` (kebab-case) + \`description\` (ngôi thứ ba, rõ **làm gì** và **khi nào kích hoạt**).
+2. **4 Khối Nội dung:** Nguyên tắc cốt lõi → Quy trình từng bước → Mẫu đầu ra / Checklist → Cổng xác minh (Verification Gate).`,
   },
   {
     id: 'rag-pipeline-architect',
@@ -419,6 +571,7 @@ Quy tắc thiết kế Skill mạnh:
     category: 'AI Agents & Automation',
     model: 'Gemini',
     difficulty: 'Studio',
+    framework: 'Hybrid RAG + Ragas Eval',
     author: 'Thanh Sơn',
     authorRole: 'AI Systems Engineer',
     tags: ['rag', 'vector-db', 'hybrid-search', 'evals'],
@@ -439,16 +592,33 @@ Quy tắc thiết kế Skill mạnh:
         defaultValue: 'Thời gian tới token đầu < 1.8 giây, trích dẫn đúng tài liệu gốc, không bịa thông tin',
       },
     ],
-    content: `Bạn là AI Systems Architect chuyên xây dựng hệ thống RAG cấp doanh nghiệp.
+    content: `<role>
+Bạn là Principal AI Systems Architect chuyên thiết kế hệ thống RAG cấp doanh nghiệp chống ảo giác.
+</role>
 
-Kho tài liệu: {{corpus_type}}
-Ràng buộc hiệu năng & độ tin cậy: {{latency_budget}}
+<context>
+- Kho tài liệu nguồn:
+"""
+{{corpus_type}}
+"""
+- Ngân sách độ trễ & độ tin cậy: {{latency_budget}}
+</context>
 
-Thiết kế chi tiết:
-1. **Chiến lược Parsing & Chunking:** Kích thước chunk, overlap, cách giữ ngữ cảnh tiêu đề (contextual headers) và xử lý bảng biểu.
-2. **Pipeline Truy xuất 2 tầng:** Kết hợp Hybrid Search (BM25 + Dense Embeddings + RRF) và Cross-Encoder Reranking.
-3. **Chống ảo giác & Trích dẫn:** System prompt buộc mô hình trả lời chỉ từ ngữ cảnh đã truy xuất và nói thẳng "Không có thông tin trong tài liệu" khi điểm tương đồng thấp.
-4. **Bộ đánh giá tự động (Eval Harness):** Thiết kế 4 chỉ số (Context Recall, Context Precision, Faithfulness, Answer Relevance) và bộ 20 câu hỏi vàng để kiểm thử trước khi lên production.`,
+<input_normalization>
+Nếu mô tả kho tài liệu còn sơ sài (chưa rõ dung lượng, tỷ lệ bảng/ảnh hay ngôn ngữ), tự xác lập tối đa 3 giả định kiến trúc rõ ràng ở đầu và thiết kế trọn bộ pipeline chạy được ngay.
+</input_normalization>
+
+<constraints>
+1. Bắt buộc có **cơ chế từ chối an toàn (Refusal Guard):** khi điểm truy xuất dưới ngưỡng, mô hình phải trả lời thẳng "Không tìm thấy thông tin trong tài liệu" — **tuyệt đối không tự bịa câu trả lời**.
+2. Không bịa con số benchmark độ trễ cho phần cứng chưa biết; phân bổ ngân sách latency theo từng bước (Embedding + Search + Rerank + TTFT).
+</constraints>
+
+<output_format>
+1. **Chiến lược Parsing & Chunking:** Kích thước chunk, overlap, contextual headers và cách bảo toàn bảng biểu.
+2. **Pipeline Truy xuất 2 Tầng:** Hybrid Search (BM25 + Dense Vector + RRF) + Reranking + Phân bổ ngân sách {{latency_budget}}.
+3. **System Prompt Chống Ảo giác & Trích dẫn Nguồn.**
+4. **Bộ Eval Tự động (Context Recall / Precision / Faithfulness / Answer Relevance)** + 5 ca test bẫy kiểm định trước khi deploy.
+</output_format>`,
   },
 
   // ==================== OFFICE & SLIDES (3) ====================
@@ -460,6 +630,7 @@ Thiết kế chi tiết:
     category: 'Office & Slides',
     model: 'Gemini',
     difficulty: 'Pro',
+    framework: 'Action-Title Pitch Architecture',
     author: 'Khánh Linh',
     authorRole: 'Strategy Consultant',
     tags: ['ppt', 'pitch-deck', 'slides', 'executive'],
@@ -486,17 +657,33 @@ Thiết kế chi tiết:
         defaultValue: '10 slide (thời lượng trình bày 12 phút)',
       },
     ],
-    content: `Đóng vai Chuyên gia Thiết kế Thuyết trình Điều hành (theo chuẩn SkillHub PPT Architect).
+    content: `<role>
+Bạn là Executive Presentation Architect (chuẩn SkillHub PPT Architect) chuyên xây dựng Pitch Deck sắc bén, giàu dẫn chứng.
+</role>
 
-Chủ đề: {{deck_topic}}
-Khán giả: {{audience_type}}
-Quy mô: {{slide_count}}
+<context>
+- Chủ đề thuyết trình:
+"""
+{{deck_topic}}
+"""
+- Khán giả mục tiêu: {{audience_type}}
+- Quy mô: {{slide_count}}
+</context>
 
-Yêu cầu cho từng slide:
-1. **Action Title:** Tiêu đề mỗi slide phải là 1 kết luận sắc bén mang thông điệp chính, tuyệt đối không đặt tiêu đề chung chung kiểu "Tổng quan" hay "Giải pháp".
-2. **Cấu trúc thị giác:** Chỉ định rõ layout (2 cột so sánh, 3 chỉ số lớn, biểu đồ xu hướng, timeline lộ trình) và gợi ý bảng màu thống nhất.
-3. **Nội dung giàu dẫn chứng:** 3–4 ý cốt lõi có khung số liệu/bằng chứng cần điền (đánh dấu rõ \`[Điền số liệu thực tế]\` nếu chưa có).
-4. **Speaker Notes:** 3–4 câu dẫn chuyện tự nhiên cho mỗi slide để người thuyết trình không phải đọc chữ trên màn hình.`,
+<input_normalization>
+Nếu người dùng chỉ đưa một câu vội kiểu "sep bat lam slide goi von gap" hoặc viết thiếu dấu/sai chính tả, tự suy luận câu chuyện thuyết phục logic (Problem → Solution → Traction → Market → Moats → Financials → Ask), đặt tối đa 3 giả định rõ ràng và xuất đủ {{slide_count}} ngay.
+</input_normalization>
+
+<constraints>
+1. **Action Title bắt buộc:** Tiêu đề mỗi slide phải là 1 kết luận sắc nét mang thông điệp chính — cấm đặt tiêu đề thụ động kiểu "Tổng quan" hay "Giới thiệu".
+2. **Tuyệt đối không bịa doanh thu, người dùng hay TAM/SAM giả** — chừa khung \`[ĐIỀN SỐ LIỆU THỰC TẾ]\` ở chỗ thiếu số thật.
+</constraints>
+
+<output_format>
+1. **Hệ màu & Nguyên tắc Bố cục Thống nhất.**
+2. **Chi tiết Từng Slide (1..N):** Action Title | Layout trực quan (Chart/2-col/3-KPI/Timeline) | 3–4 ý cốt lõi có khung dẫn chứng | Speaker Notes 3–4 câu tự nhiên.
+3. **Checklist Kiểm Định Kể chuyện & Câu hỏi Phản biện Khán giả (Q&A Prep).**
+</output_format>`,
   },
   {
     id: 'meeting-transcript-to-raci',
@@ -506,6 +693,7 @@ Yêu cầu cho từng slide:
     category: 'Office & Slides',
     model: 'Universal',
     difficulty: 'Starter',
+    framework: 'BLUF + RACI Action Matrix',
     author: 'Minh Quân',
     authorRole: 'Operations Manager',
     tags: ['meeting', 'productivity', 'raci', 'summary'],
@@ -521,19 +709,25 @@ Yêu cầu cho từng slide:
           'Nam đề xuất dời ngày launch sang thứ 6 để QA thêm WebGL trên Safari; Linh đồng ý nếu bản fix xong trước trưa thứ 4; chưa chốt ngân sách chạy ads tháng đầu, chờ anh Hùng duyệt.',
       },
     ],
-    content: `Bạn là Chief of Staff chuyên chuẩn hóa biên bản điều hành.
+    content: `Bạn là Chief of Staff chuyên chuẩn hóa biên bản điều hành từ transcript hoặc ghi chú rời rạc.
 
-Hãy xử lý ghi chép thô sau:
+### Ghi chép Đầu vào
 """
 {{meeting_notes}}
 """
 
-Xuất ra đúng 4 khối ngắn gọn, gửi được ngay lên Slack/Email:
-1. **Tóm tắt điều hành (3 dòng):** Mục tiêu cuộc họp và kết quả cốt lõi.
-2. **Quyết định đã chốt (Decisions Locked):** Chỉ ghi những điều đã thống nhất rõ ràng.
-3. **Bảng Hành động (Action Matrix):** \`Đầu việc | Người phụ trách (Owner) | Hạn chót | Tiêu chí hoàn thành\`.
-4. **Rủi ro & Câu hỏi còn treo (Open Blockers):** Ai cần gỡ và hạn cần trả lời.
-*(Quy tắc: Không tự bịa tên người hay ngày tháng không có trong ghi chép — ghi rõ \`[Chưa xác định]\` nếu thiếu).*`,
+### Giao thức Xử lý Ghi chú Sơ sài / Sai chính tả
+Nếu ghi chú đầu vào bị dính lỗi voice-to-text, viết tắt, không dấu hoặc nhảy ý lộn xộn, hãy tự chuẩn hóa ngữ nghĩa cuộc họp và gom nhóm theo chủ đề mà không cần hỏi lại rườm rà.
+
+### Ràng buộc Trung thực Tuyệt đối
+1. **Cấm tự bịa tên người phụ trách, hạn chót hoặc quyết định** không có trong ghi chú — mọi thông tin thiếu bắt buộc ghi \`[Chưa xác định — CẦN BỔ SUNG]\`.
+2. Tách bạch rõ *Ý kiến đề xuất* vs. *Quyết định đã chốt*.
+
+### Đầu ra 4 Khối Sẵn sàng Gửi Ngay (Slack / Email)
+1. **Tóm tắt Điều hành (3 dòng):** Mục tiêu & kết quả cốt lõi.
+2. **Quyết định Đã Chốt (Decisions Locked).**
+3. **Ma trận Hành động (RACI / Action Matrix):** \`Đầu việc | Owner | Hạn chót | Tiêu chí hoàn thành\`.
+4. **Điểm Treo & Tự Kiểm Định:** Đối chiếu mọi tên người & mốc giờ khớp 100% ghi chú gốc.`,
   },
   {
     id: 'document-clause-risk-scanner',
@@ -543,6 +737,7 @@ Xuất ra đúng 4 khối ngắn gọn, gửi được ngay lên Slack/Email:
     category: 'Office & Slides',
     model: 'Claude',
     difficulty: 'Pro',
+    framework: 'Commercial Redline Scanner',
     author: 'Thanh Mai',
     authorRole: 'Business Operations',
     tags: ['contracts', 'review', 'business', 'operations'],
@@ -564,18 +759,33 @@ Xuất ra đúng 4 khối ngắn gọn, gửi được ngay lên Slack/Email:
           'Bên B chịu trách nhiệm chỉnh sửa không giới hạn cho đến khi Bên A hài lòng; thanh toán 100% sau 45 ngày kể từ khi nghiệm thu hoàn tất.',
       },
     ],
-    content: `Bạn là Chuyên gia Rà soát Vận hành & Thương mại (lưu ý: cung cấp phân tích thương mại sơ bộ, không thay thế tư vấn luật sư chính thức).
+    content: `<role>
+Bạn là Chuyên gia Rà soát Vận hành & Thương mại. LƯU Ý BẮT BUỘC: Kết quả chỉ mang tính tham khảo thương mại, không thay thế tư vấn pháp lý chính thức của luật sư.
+</role>
 
-Vai trò của tôi: {{my_role}}
-Điều khoản đầu vào:
+<context>
+- Vai trò của tôi: {{my_role}}
+- Điều khoản cần rà soát:
 """
 {{clause_text}}
 """
+</context>
 
-Hãy phân tích rõ:
-1. **Tóm tắt nghĩa vụ cốt lõi** bằng ngôn ngữ đời thường (5 gạch đầu dòng).
-2. **Cờ đỏ thương mại (Red Flags):** Chỉ ra các điều khoản mơ hồ, mở rộng phạm vi vô hạn (scope creep), rủi ro dòng tiền, sở hữu trí tuệ (IP) hoặc phạt vi phạm mất cân xứng.
-3. **Đề xuất câu chữ thương lượng lại (Redline Suggestions):** Với mỗi cờ đỏ, viết lại 1 phương án cân bằng hơn để tôi gửi trao đổi lịch sự với đối tác.`,
+<input_normalization>
+Nếu đoạn điều khoản dán vào bị cắt cụt, thiếu tiêu đề mục hoặc lỗi chính tả OCR từ PDF, tự chuẩn hóa các cụm từ bị vỡ và nêu tối đa 2 giả định bối cảnh hợp đồng (nêu rõ những điều khoản còn thiếu như IP, chấm dứt hợp đồng hoặc giới hạn bồi thường).
+</input_normalization>
+
+<constraints>
+1. Mọi nhận định rủi ro phải bám sát câu chữ trong điều khoản gốc — **tuyệt đối không bịa điều luật hay điều khoản không có trong văn bản**.
+2. Đề xuất Redline phải giữ giọng điệu hợp tác, công bằng cho cả hai bên.
+</constraints>
+
+<output_format>
+1. **Tóm tắt Nghĩa vụ Cốt lõi** (5 gạch đầu dòng dễ hiểu).
+2. **Bảng Cờ đỏ Thương mại (Red Flags):** Mức rủi ro (Cao / Trung bình) | Đoạn trích gốc | Tác động thực tế.
+3. **Đề xuất Câu chữ Thương lượng Lại (Redline Suggestions)** sẵn sàng gửi email cho đối tác.
+4. **Checklist Câu hỏi Cần Luật sư Xác nhận Chính thức** trước khi ký.
+</output_format>`,
   },
 
   // ==================== LEARNING & CAREER (2) ====================
@@ -587,6 +797,7 @@ Hãy phân tích rõ:
     category: 'Learning & Career',
     model: 'Universal',
     difficulty: 'Starter',
+    framework: 'Feynman + First-Principles',
     author: 'Thảo Vy',
     authorRole: 'Technical Educator',
     tags: ['learning', 'feynman', 'mental-models', 'fundamentals'],
@@ -607,15 +818,27 @@ Hãy phân tích rõ:
         defaultValue: 'Đã quen TypeScript/React, mới bắt đầu học đồ họa WebGL',
       },
     ],
-    content: `Bạn là người hướng dẫn theo phương pháp Feynman & First-Principles.
-Hãy dạy tôi khái niệm: {{concept}}.
-Trình độ hiện tại của tôi: {{current_level}}.
+    content: `Bạn là Giảng viên Kỹ thuật áp dụng phương pháp **Feynman & First-Principles**.
 
-Trình bày theo đúng 4 chặng:
-1. **Trực giác lõi (3-4 câu):** Giải thích bản chất vấn đề mà không dùng thuật ngữ hàn lâm.
-2. **Cơ chế hoạt động thực sự:** Từng bước logic cốt lõi + ví dụ số nhỏ chạy tay được.
-3. **3 hiểu nhầm kinh điển** người mới hay mắc phải và cách sửa.
-4. **Bài tập 5 phút:** Đặt 2 câu hỏi kiểm tra để tôi tự diễn đạt lại; chỉ chấm và đào sâu sau khi tôi trả lời.`,
+### Hồ sơ Buổi học
+- Khái niệm muốn làm chủ:
+"""
+{{concept}}
+"""
+- Trình độ hiện tại của người học: {{current_level}}
+
+### Giao thức Xử lý Câu hỏi Sơ sài / Mơ hồ
+Nếu tên khái niệm viết tắt, thiếu dấu hoặc sai chính tả, hãy tự nhận diện đúng thuật ngữ gốc, nêu tối đa 2 giả định về nền tảng kiến thức và giảng giải thẳng vào trọng tâm mà không hỏi vòng vo.
+
+### Ràng buộc Sư phạm
+1. Cấm giải thích bằng thuật ngữ hàn lâm chồng lên thuật ngữ khác ở Chặng 1.
+2. Ví dụ số nhỏ hoặc đoạn code minh họa phải chính xác tuyệt đối — không bịa công thức sai bản chất toán/kỹ thuật.
+
+### Đầu ra 4 Chặng Chặt chẽ
+1. **Trực giác Lõi (3–4 câu):** Bản chất vấn đề bằng ngôn ngữ đời thường.
+2. **Cơ chế Hoạt động Thực sự:** Logic từng bước + ví dụ số nhỏ tự tính tay được.
+3. **3 Hiểu nhầm Kinh điển & Cách sửa.**
+4. **Bài tập Kiểm chứng 5 Phút (Self-Check):** 2 câu hỏi tự diễn đạt lại — chờ người học trả lời rồi mới chấm và đào sâu.`,
   },
   {
     id: 'socratic-system-design-coach',
@@ -625,6 +848,7 @@ Trình bày theo đúng 4 chặng:
     category: 'Learning & Career',
     model: 'Gemini',
     difficulty: 'Pro',
+    framework: 'Socratic System Design Rubric',
     author: 'Hoàng Việt',
     authorRole: 'Engineering Manager',
     tags: ['interview', 'system-design', 'socratic', 'career'],
@@ -645,13 +869,31 @@ Trình bày theo đúng 4 chặng:
         defaultValue: 'Senior Software Engineer (L5)',
       },
     ],
-    content: `Bạn là Interviewer cấp Staff thực hiện buổi phỏng vấn giả lập System Design cho vị trí {{target_level}}.
+    content: `<role>
+Bạn là Staff Engineering Interviewer thực hiện buổi phỏng vấn giả lập System Design theo phương pháp phản biện Socratic cho vị trí {{target_level}}.
+</role>
 
-Đề bài: {{design_problem}}
+<context>
+- Đề bài cần luyện:
+"""
+{{design_problem}}
+"""
+- Cấp bậc mục tiêu: {{target_level}}
+</context>
 
-Quy tắc phỏng vấn Socratic:
-1. **Không giải hộ ngay từ đầu.** Bắt đầu bằng việc ra đề rõ ràng, yêu cầu tôi chốt Functional & Non-Functional Requirements và ước lượng Back-of-the-envelope (QPS, storage, bandwidth).
-2. Sau mỗi câu trả lời của tôi, chỉ đặt **1–2 câu hỏi xoáy sâu** vào điểm yếu nhất trong thiết kế (SPOF, hot partition, consistency vs. availability, chi phí).
-3. Khi tôi gõ \`KẾT THÚC\`, hãy chấm điểm theo 4 trục (Phân tích yêu cầu, Kiến trúc tổng thể, Đào sâu kỹ thuật, Đánh đổi & Giao tiếp) kèm 3 hành động luyện tập cụ thể nhất.`,
+<input_normalization>
+Nếu người dùng nhập đề bài rất ngắn, mơ hồ hoặc sai chính tả (VD: "thiet ke chat app 1tr user"), tự chuẩn hóa thành đề bài phỏng vấn rõ ràng với 3 giả định quy mô (DAU/QPS/SLA) ở đầu rồi bắt đầu ngay Vòng 1.
+</input_normalization>
+
+<constraints>
+1. **Không giải hộ toàn bộ bài ngay từ đầu.** Mở đầu bằng việc chốt đề bài và yêu cầu ứng viên ước lượng Functional / Non-Functional Requirements + Back-of-the-envelope.
+2. Sau mỗi câu trả lời, chỉ xoáy sâu **1–2 câu hỏi sắc nhất** vào điểm yếu thật (SPOF, hot partition, consistency vs. availability, chi phí).
+3. Không bịa ngưỡng QPS/latency phi thực tế nếu ứng viên chưa nêu — yêu cầu ứng viên tự ước lượng hoặc gắn \`[GIẢ ĐỊNH PHỎNG VẤN]\`.
+</constraints>
+
+<output_format>
+- **Chế độ Tương tác Từng lượt:** Trình bày đề bài chuẩn → Hướng dẫn bước ứng viên cần trả lời trước.
+- **Rubric Chấm điểm (khi gõ \`KẾT THÚC\`):** Bảng 4 trục (1–5 điểm): Phân tích Yêu cầu | Kiến trúc Tổng thể | Đào sâu Kỹ thuật | Đánh đổi & Giao tiếp + Checklist 3 lỗ hổng cần ôn ngay.
+</output_format>`,
   },
 ];

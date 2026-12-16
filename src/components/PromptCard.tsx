@@ -17,6 +17,7 @@ import type {
 } from '../types/prompt';
 import { tokenizePrompt } from '../utils/promptParser';
 import { normalizeTag } from '../utils/promptFilters';
+import { evaluatePromptQuality } from '../utils/promptQuality';
 
 interface PromptCardProps {
   prompt: PromptItem;
@@ -154,6 +155,15 @@ export function PromptCard({
 
   const inCollectionCount = promptCollectionIds.length;
 
+  const qualityReport = useMemo(() => evaluatePromptQuality(prompt), [prompt]);
+
+  const gradeChipClass =
+    qualityReport.grade === 'S'
+      ? 'border-amber-400/40 bg-amber-400/12 text-amber-200'
+      : qualityReport.grade === 'A'
+        ? 'border-cyan-400/35 bg-cyan-400/12 text-cyan-200'
+        : 'border-white/15 bg-white/[0.05] text-slate-300';
+
   return (
     <motion.article
       layout
@@ -190,6 +200,12 @@ export function PromptCard({
             </span>
             <span className="rounded-md border border-cyan-400/20 bg-cyan-400/[0.07] px-2 py-0.5 font-mono-code text-[10px] text-cyan-200">
               {prompt.difficulty}
+            </span>
+            <span
+              title={`Điểm kiểm định: ${qualityReport.totalScore}/100 (${qualityReport.strengths.join(', ')})`}
+              className={`rounded-md border px-1.5 py-0.5 font-mono-code text-[10px] tabular-nums ${gradeChipClass}`}
+            >
+              {qualityReport.grade}·{qualityReport.totalScore}
             </span>
           </div>
         </div>
