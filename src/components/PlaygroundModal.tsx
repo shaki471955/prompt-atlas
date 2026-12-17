@@ -2,19 +2,31 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Award,
+  Box,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
   Cpu,
   FileCode2,
+  Image as ImageIcon,
   RotateCcw,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   X,
 } from 'lucide-react';
-import type { PromptItem, TargetModel } from '../types/prompt';
+import type {
+  AiToolTarget,
+  AspectRatioPreset,
+  PromptItem,
+  TargetModel,
+} from '../types/prompt';
+import {
+  AI_TOOL_PROFILES,
+  ASPECT_RATIO_PRESETS,
+  adaptPromptForAiTool,
+} from '../utils/aiToolAdapter';
 import {
   adaptPromptForModel,
   hasBuiltInMessyInputGuard,
@@ -32,6 +44,7 @@ interface PlaygroundModalProps {
   onCopied: (promptId: string) => void;
   initialDraftInput?: string;
   initialTargetModel?: TargetModel;
+  initialValuesOverride?: Record<string, string>;
 }
 
 const TARGET_MODELS: TargetModel[] = [
@@ -40,6 +53,12 @@ const TARGET_MODELS: TargetModel[] = [
   'Claude',
   'GPT',
   'DeepSeek',
+];
+
+const AI_TOOL_TARGETS: AiToolTarget[] = [
+  'comfyui-flux',
+  'midjourney',
+  'hunyuan3d-trellis',
 ];
 
 const GRADE_BADGE_STYLE: Record<'S' | 'A' | 'B' | 'C', string> = {
@@ -55,6 +74,7 @@ export function PlaygroundModal({
   onCopied,
   initialDraftInput,
   initialTargetModel,
+  initialValuesOverride,
 }: PlaygroundModalProps) {
   const variableList = useMemo(() => {
     const keys = extractVariableKeys(prompt.content);
@@ -82,13 +102,24 @@ export function PlaygroundModal({
         map[key] = '';
       }
     }
+    if (initialValuesOverride) {
+      for (const key of Object.keys(map)) {
+        if (
+          Object.prototype.hasOwnProperty.call(initialValuesOverride, key) &&
+          typeof initialValuesOverride[key] === 'string' &&
+          initialValuesOverride[key].trim().length > 0
+        ) {
+          map[key] = initialValuesOverride[key];
+        }
+      }
+    }
     const cleanDraft = initialDraftInput?.trim();
     const firstKey = variableList[0]?.key;
     if (cleanDraft && firstKey) {
       map[firstKey] = cleanDraft;
     }
     return map;
-  }, [prompt, initialDraftInput, variableList]);
+  }, [prompt, initialDraftInput, initialValuesOverride, variableList]);
 
   const builtInGuard = useMemo(
     () => hasBuiltInMessyInputGuard(prompt.content),
@@ -102,15 +133,21 @@ export function PlaygroundModal({
   const [enableMessyGuard, setEnableMessyGuard] = useState<boolean>(
     () => !builtInGuard
   );
+  const [outputMode, setOutputMode] = useState<'llm' | 'ai-tool'>('llm');
+  const [aiTool, setAiTool] = useState<AiToolTarget>('comfyui-flux');
+  const [aspectRatio, setAspectRatio] = useState<AspectRatioPreset>('1:1');
   const [showScorecard, setShowScorecard] = useState(false);
-  const [copiedMode, setCopiedMode] = useState<'compiled' | 'raw' | null>(null);
+  const [copiedMode, setCopiedMode] = useState<
+    'compiled' | 'raw' | 'ai-full' | 'ai-positive' | null
+  >(null);
 
   useEffect(() => {
     setValues(initialValues);
     setTargetModel(initialTargetModel ?? prompt.model);
     setEnableMessyGuard(!builtInGuard);
     setShowScorecard(false);
-  }, [initialValues, initialTargetModel, prompt.model, builtInGuard]);
+    setOutputMode('llm');
+  }, [initialValues, initialTargetModel, prompt.id, prompt.model, builtInGuard]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -135,15 +172,32 @@ export function PlaygroundModal({
     [compiledBase, targetModel, builtInGuard, enableMessyGuard, prompt.title, prompt.framework]
   );
 
-  const qualityReport = useMemo(() => evaluatePromptQuality(prompt), [prompt]);
-
-  const tokenCount = useMemo(
-    () => estimateTokens(adapted.adaptedPrompt),
-    [adapted.adaptedPrompt]
+  const aiAdapted = useMemo(
+    () => adaptPromptForAiTool(prompt, values, aiTool, aspectRatio),
+    [prompt, values, aiTool, aspectRatio]
   );
 
-  const handleCopy = async (mode: 'compiled' | 'raw') => {
-    const text = mode === 'compiled' ? adapted.adaptedPrompt : prompt.content;
+  const qualityReport = useMemo(() => evaluatePromptQuality(prompt), [prompt]);
+
+  const activeOutputText =
+    outputMode === 'ai-tool' ? aiAdapted.fullCopyText : adapted.adaptedPrompt;
+
+  const tokenCount = useMemo(
+    () => estimateTokens(activeOutputText),
+    [activeOutputText]
+  );
+
+  const handleCopy = async (
+    mode: 'compiled' | 'raw' | 'ai-full' | 'ai-positive'
+  ) => {
+    const text =
+      mode === 'raw'
+        ? prompt.content
+        : mode === 'ai-positive'
+          ? aiAdapted.positivePrompt
+          : mode === 'ai-full'
+            ? aiAdapted.fullCopyText
+            : adapted.adaptedPrompt;
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -383,99 +437,244 @@ export function PlaygroundModal({
             </div>
           </div>
 
-          {/* Right: Multi-Model Adapter Bar + Live Compiled Output */}
+          {/* Right: Output Mode Switcher + Multi-Model / AI Image & 3D Adapter + Live Output */}
           <div className="flex flex-col p-6 lg:col-span-7">
-            {/* Multi-Model Adapter Bar */}
-            <div className="mb-3 rounded-2xl border border-white/10 bg-[#070911]/90 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-300">
-                  <Cpu className="h-3.5 w-3.5 text-cyan-300" />
-                  <span>Tối ưu cú pháp cho mô hình:</span>
+            {/* Output Mode Toggle */}
+            <div
+              role="tablist"
+              aria-label="Chế độ đầu ra Playground"
+              className="mb-3 grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-[#06080F] p-1.5"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={outputMode === 'llm'}
+                onClick={() => setOutputMode('llm')}
+                className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                  outputMode === 'llm'
+                    ? 'border border-amber-400/45 bg-amber-400/15 text-amber-100 shadow-[0_0_16px_-6px_rgba(245,158,11,0.5)]'
+                    : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-white'
+                }`}
+              >
+                <Cpu className="h-3.5 w-3.5 text-amber-300" />
+                <span>Chat LLM (5 mô hình)</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={outputMode === 'ai-tool'}
+                onClick={() => setOutputMode('ai-tool')}
+                className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                  outputMode === 'ai-tool'
+                    ? 'border border-fuchsia-400/50 bg-fuchsia-500/18 text-fuchsia-100 shadow-[0_0_16px_-6px_rgba(232,121,249,0.55)]'
+                    : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-white'
+                }`}
+              >
+                <ImageIcon className="h-3.5 w-3.5 text-fuchsia-300" />
+                <span>Ảnh &amp; 3D AI (ComfyUI / MJ / 3D)</span>
+              </button>
+            </div>
+
+            {outputMode === 'llm' ? (
+              <div className="mb-3 rounded-2xl border border-white/10 bg-[#070911]/90 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-300">
+                    <Cpu className="h-3.5 w-3.5 text-cyan-300" />
+                    <span>Tối ưu cú pháp cho mô hình:</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {TARGET_MODELS.map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setTargetModel(m)}
+                        aria-pressed={targetModel === m}
+                        className={`rounded-lg border px-2 py-1 font-mono-code text-[11px] transition-all ${
+                          targetModel === m
+                            ? 'border-amber-400/50 bg-amber-400/15 text-amber-200'
+                            : 'border-white/10 bg-white/[0.02] text-slate-400 hover:border-white/25 hover:text-white'
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1">
-                  {TARGET_MODELS.map((m) => (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => setTargetModel(m)}
-                      aria-pressed={targetModel === m}
-                      className={`rounded-lg border px-2 py-1 font-mono-code text-[11px] transition-all ${
-                        targetModel === m
-                          ? 'border-amber-400/50 bg-amber-400/15 text-amber-200'
-                          : 'border-white/10 bg-white/[0.02] text-slate-400 hover:border-white/25 hover:text-white'
-                      }`}
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {adapted.appliedDirectives.map((dir) => (
+                    <span
+                      key={dir}
+                      className="rounded-md border border-cyan-400/25 bg-cyan-400/[0.08] px-2 py-0.5 font-mono-code text-[10px] text-cyan-200"
                     >
-                      {m}
-                    </button>
+                      {dir}
+                    </span>
                   ))}
                 </div>
               </div>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {adapted.appliedDirectives.map((dir) => (
-                  <span
-                    key={dir}
-                    className="rounded-md border border-cyan-400/25 bg-cyan-400/[0.08] px-2 py-0.5 font-mono-code text-[10px] text-cyan-200"
-                  >
-                    {dir}
+            ) : (
+              <div className="mb-3 rounded-2xl border border-fuchsia-400/25 bg-[#0A0C16]/95 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-200">
+                    <Box className="h-3.5 w-3.5 text-fuchsia-300" />
+                    <span>Công cụ Ảnh / 3D đích:</span>
                   </span>
-                ))}
+                  <div className="flex flex-wrap gap-1.5">
+                    {AI_TOOL_TARGETS.map((toolId) => {
+                      const profile = AI_TOOL_PROFILES[toolId];
+                      const active = aiTool === toolId;
+                      return (
+                        <button
+                          key={toolId}
+                          type="button"
+                          onClick={() => setAiTool(toolId)}
+                          aria-pressed={active}
+                          className={`rounded-lg border px-2.5 py-1 font-mono-code text-[11px] transition-all ${
+                            active
+                              ? 'border-fuchsia-400/60 bg-fuchsia-500/20 text-fuchsia-100'
+                              : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white'
+                          }`}
+                        >
+                          {profile.shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-2.5">
+                  <span className="font-mono-code text-[11px] text-slate-400">
+                    Tỷ lệ khung hình:
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {ASPECT_RATIO_PRESETS.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => setAspectRatio(preset.id)}
+                        aria-pressed={aspectRatio === preset.id}
+                        title={preset.label}
+                        className={`rounded-lg border px-2 py-0.5 font-mono-code text-[11px] transition-all ${
+                          aspectRatio === preset.id
+                            ? 'border-cyan-400/60 bg-cyan-400/18 text-cyan-100'
+                            : 'border-white/10 bg-white/[0.02] text-slate-400 hover:border-white/25 hover:text-white'
+                        }`}
+                      >
+                        {preset.id}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                  <span className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 font-mono-code text-[10px] text-amber-200">
+                    Vibe: {aiAdapted.vibeDetected}
+                  </span>
+                  <span className="rounded-md border border-cyan-400/25 bg-cyan-400/10 px-2 py-0.5 font-mono-code text-[10px] text-cyan-200">
+                    {aiAdapted.tool.badge}
+                  </span>
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
                 <FileCode2 className="h-3.5 w-3.5 text-cyan-300" />
-                <span>Prompt đã biên dịch ({targetModel})</span>
+                <span>
+                  {outputMode === 'ai-tool'
+                    ? `Preset ${aiAdapted.tool.shortLabel} (${aiAdapted.aspectRatio.id})`
+                    : `Prompt đã biên dịch (${targetModel})`}
+                </span>
               </div>
               <div className="flex items-center gap-3 font-mono-code text-[11px] text-slate-400">
                 <span>
-                  {adapted.adaptedPrompt.length.toLocaleString('vi-VN')} ký tự
+                  {activeOutputText.length.toLocaleString('vi-VN')} ký tự
                 </span>
                 <span className="text-cyan-300">~{tokenCount} tokens</span>
               </div>
             </div>
 
-            <div className="mt-3 flex-1 overflow-y-auto rounded-2xl border border-white/10 bg-[#05060A] p-4 font-mono-code text-xs leading-relaxed text-slate-200 whitespace-pre-wrap">
-              {adapted.adaptedPrompt}
+            <div className="mt-3 flex-1 overflow-y-auto whitespace-pre-wrap rounded-2xl border border-white/10 bg-[#05060A] p-4 font-mono-code text-xs leading-relaxed text-slate-200">
+              {activeOutputText}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => handleCopy('raw')}
-                className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-slate-200 transition-all hover:border-white/30 hover:bg-white/[0.08]"
-              >
-                {copiedMode === 'raw' ? (
-                  <>
-                    <Check className="h-4 w-4 text-emerald-400" />
-                    <span className="text-emerald-300">Đã chép bản gốc</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-4 w-4" />
-                    <span>Chép Template gốc</span>
-                  </>
-                )}
-              </button>
+            {outputMode === 'llm' ? (
+              <div className="mt-4 flex flex-wrap items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleCopy('raw')}
+                  className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-slate-200 transition-all hover:border-white/30 hover:bg-white/[0.08]"
+                >
+                  {copiedMode === 'raw' ? (
+                    <>
+                      <Check className="h-4 w-4 text-emerald-400" />
+                      <span className="text-emerald-300">Đã chép bản gốc</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4" />
+                      <span>Chép Template gốc</span>
+                    </>
+                  )}
+                </button>
 
-              <button
-                type="button"
-                onClick={() => handleCopy('compiled')}
-                className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-5 py-2.5 text-xs font-semibold text-slate-950 shadow-[0_10px_28px_-8px_rgba(245,158,11,0.75)] transition-all hover:brightness-110"
-              >
-                {copiedMode === 'compiled' ? (
-                  <>
-                    <Check className="h-4 w-4 stroke-[2.5]" />
-                    <span>Đã chép Prompt ({targetModel})!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-4 w-4 stroke-[2.2]" />
-                    <span>Sao chép Prompt ({targetModel})</span>
-                  </>
-                )}
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopy('compiled')}
+                  className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-5 py-2.5 text-xs font-semibold text-slate-950 shadow-[0_10px_28px_-8px_rgba(245,158,11,0.75)] transition-all hover:brightness-110"
+                >
+                  {copiedMode === 'compiled' ? (
+                    <>
+                      <Check className="h-4 w-4 stroke-[2.5]" />
+                      <span>Đã chép Prompt ({targetModel})!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4 stroke-[2.2]" />
+                      <span>Sao chép Prompt ({targetModel})</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            ) : (
+              <div className="mt-4 flex flex-wrap items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleCopy('ai-positive')}
+                  className="flex items-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-400/12 px-4 py-2.5 text-xs font-semibold text-cyan-100 transition-all hover:bg-cyan-400/22"
+                >
+                  {copiedMode === 'ai-positive' ? (
+                    <>
+                      <Check className="h-4 w-4 text-emerald-400" />
+                      <span className="text-emerald-300">Đã chép Positive!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4" />
+                      <span>Chỉ chép Prompt Positive</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleCopy('ai-full')}
+                  className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-fuchsia-400 to-amber-400 px-5 py-2.5 text-xs font-semibold text-slate-950 shadow-[0_10px_28px_-8px_rgba(232,121,249,0.65)] transition-all hover:brightness-110"
+                >
+                  {copiedMode === 'ai-full' ? (
+                    <>
+                      <Check className="h-4 w-4 stroke-[2.5]" />
+                      <span>Đã chép Preset {aiAdapted.tool.shortLabel}!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4 stroke-[2.2]" />
+                      <span>Chép Toàn bộ Preset ({aiAdapted.tool.shortLabel})</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </motion.div>

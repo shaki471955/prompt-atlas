@@ -12,6 +12,7 @@ import {
   Layers,
   Palette,
   Presentation,
+  Workflow,
 } from 'lucide-react';
 import type { PromptCategory, WorkspaceTab } from '../types/prompt';
 import { CATEGORY_META, DOMAIN_TAB_ORDER } from '../utils/promptTaxonomy';
@@ -20,10 +21,12 @@ interface DomainTabsBarProps {
   activeTab: WorkspaceTab;
   activeCategory: 'All' | PromptCategory;
   totalPromptsCount: number;
+  pipelinesCount: number;
   skillsCount: number;
   categoryCounts: Record<PromptCategory, number>;
   onSelectAllDomains: () => void;
   onSelectDomain: (category: PromptCategory) => void;
+  onSelectPipelinesTab: () => void;
   onSelectSkillsTab: () => void;
 }
 
@@ -64,13 +67,16 @@ export function DomainTabsBar({
   activeTab,
   activeCategory,
   totalPromptsCount,
+  pipelinesCount,
   skillsCount,
   categoryCounts,
   onSelectAllDomains,
   onSelectDomain,
+  onSelectPipelinesTab,
   onSelectSkillsTab,
 }: DomainTabsBarProps) {
   const isAllDomains = activeTab === 'prompts' && activeCategory === 'All';
+  const isPipelinesActive = activeTab === 'pipelines';
   const isSkillsActive = activeTab === 'skills';
 
   return (
@@ -83,7 +89,7 @@ export function DomainTabsBar({
         aria-label="Tab không gian theo từng lĩnh vực"
         className="glass-panel rounded-3xl border border-white/10 bg-[#0B0E18]/85 p-3 backdrop-blur-xl sm:p-4"
       >
-        {/* Top strip: Overview Tab vs SkillHub Tab */}
+        {/* Top strip: Overview Tab vs Production Pipelines Tab vs SkillHub Tab */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-1 font-mono-code text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -110,23 +116,43 @@ export function DomainTabsBar({
             </button>
           </div>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isSkillsActive}
-            onClick={onSelectSkillsTab}
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 sm:text-sm ${
-              isSkillsActive
-                ? 'border-cyan-400/55 bg-gradient-to-r from-cyan-400/22 to-amber-400/12 text-cyan-100 shadow-[0_0_22px_-8px_rgba(34,211,238,0.5)]'
-                : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-cyan-400/35 hover:bg-cyan-400/10 hover:text-cyan-100'
-            }`}
-          >
-            <Cpu className="h-3.5 w-3.5 text-cyan-300" />
-            <span>SkillHub Việt Hóa</span>
-            <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono-code text-[11px] tabular-nums">
-              {skillsCount}
-            </span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isPipelinesActive}
+              onClick={onSelectPipelinesTab}
+              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400/60 sm:text-sm ${
+                isPipelinesActive
+                  ? 'border-fuchsia-400/60 bg-gradient-to-r from-fuchsia-500/24 to-amber-400/15 text-fuchsia-100 shadow-[0_0_22px_-8px_rgba(232,121,249,0.55)]'
+                  : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-fuchsia-400/40 hover:bg-fuchsia-400/10 hover:text-fuchsia-100'
+              }`}
+            >
+              <Workflow className="h-3.5 w-3.5 text-fuchsia-300" />
+              <span>Dây chuyền Asset</span>
+              <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono-code text-[11px] tabular-nums">
+                {pipelinesCount}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isSkillsActive}
+              onClick={onSelectSkillsTab}
+              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 sm:text-sm ${
+                isSkillsActive
+                  ? 'border-cyan-400/55 bg-gradient-to-r from-cyan-400/22 to-amber-400/12 text-cyan-100 shadow-[0_0_22px_-8px_rgba(34,211,238,0.5)]'
+                  : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-cyan-400/35 hover:bg-cyan-400/10 hover:text-cyan-100'
+              }`}
+            >
+              <Cpu className="h-3.5 w-3.5 text-cyan-300" />
+              <span>SkillHub Việt Hóa</span>
+              <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono-code text-[11px] tabular-nums">
+                {skillsCount}
+              </span>
+            </button>
+          </div>
         </div>
 
         {/* Dedicated 9 Individual Domain Tabs (Creative/Design/Game first) */}

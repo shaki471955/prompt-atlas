@@ -366,7 +366,7 @@ Nếu người dùng mô tả sơ sài kiểu "đổi cột bảng đơn hàng k
 1. **Pha 1 — EXPAND (Mở rộng an toàn):** SQL thêm bảng/cột nullable + trigger hoặc dual-write từ ứng dụng.
 2. **Pha 2 — BACKFILL & VERIFY (Bù dữ liệu theo lô):** Script backfill idempotent theo batch nhỏ (kèm \`sleep\` chống nghẽn IOPS) và câu SQL đối soát lệch dữ liệu (Parity Check = 0 rows diff).
 3. **Pha 3 — SWITCH READ & CONTRACT (Chuyển đọc & Dọn dẹp):** Thứ tự deploy code an toàn và thời điểm gỡ cột/trigger cũ.
-4. **Kế hoạch Rollback Tức thì & Cổng Kiểm Định Pre-Flight:** Các câu lệnh kiểm tra lock/replication lag trước và trong khi chạy.`,
+4. **Cổng Tự Kiểm Tra & Nghiệm Thu Pre-Flight (Self-Verify):** Kiểm chứng đầy đủ kịch bản edge case replication lag/long transaction lock trên bảng thật với các lệnh kiểm tra trước và trong khi chạy migration.`,
   },
 
   // ==================== PRODUCT & BUSINESS (2) ====================

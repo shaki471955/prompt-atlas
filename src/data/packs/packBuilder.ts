@@ -62,7 +62,7 @@ ${formatContextBlock(spec.variables)}
 </context>
 
 <input_normalization>
-${spec.messyInputRule}
+Kỷ luật chuẩn hóa yêu cầu (kể cả khi nhập sơ sài, sai chính tả hoặc thiếu ngữ cảnh — tự suy luận, nêu giả định hợp lý và thực thi ngay, không hỏi vòng vo): ${spec.messyInputRule}
 </input_normalization>
 
 <constraints>
