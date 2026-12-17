@@ -1,15 +1,13 @@
-# PromptAtlas Studio (`v4.1`)
+# PromptAtlas Studio (`v4.2`)
 
-Thư viện **700 Master Prompt & Prompt Template** đạt **100% Grade S (`700/700`)** đa lĩnh vực, đa tác vụ và đa mô hình AI (`Claude`, `GPT`, `Gemini`, `DeepSeek`, `Universal`) — tích hợp **Dual-Track Cloud Asset Studio (2 Trường phái · Zero Local GPU)** chuyên sâu cho **`DST`**, **`Diablo IV`** và **`PoE 2`**.
+Thư viện **700 Master Prompt & Prompt Template** đạt **100% Grade S (`700/700`)** đa lĩnh vực, đa tác vụ và đa mô hình AI (`Claude`, `GPT`, `Gemini`, `DeepSeek`, `Universal`) — tích hợp **Dual-Track Cloud Asset Studio (2 Trường phái · Zero Local GPU)** kèm bộ ba công cụ hỗ trợ toàn diện **`P0 Param Finder` · `P1 Style DNA Lock` · `P2 Critic & Fix Loop`** cho **`DST`**, **`Diablo IV`** và **`PoE 2`**.
 
-## Điểm nổi bật (`v4.1`)
-- **700/700 mẫu đạt chuẩn Grade S (`100%`):** Trung bình toàn thư viện **`98.6/100`** (trung vị **`100/100`**, thấp nhất `89/100`), **`0` Grade A/B/C**, **`100%` Variable Parity 1:1**, **`100%` Messy-Input Guard**, **`100%` Self-Verify** và **`100%` Framework Coverage**. Gồm `150` mẫu nền (`PROMPTS_PART_1..9`) và **`550` mẫu thuộc 15 Domain Packs** (riêng `Game & 3D Art` đạt `165` prompts với pack **`gameCloudDualTrackPack`**).
-- **2 Trường phái Tạo Asset Game Không Cần AI Local (DST · Diablo IV · PoE 2):**
-  - **Trường phái 1 — Free / Cloud Code:** AI viết script `bpy` chạy Blender Cloud / Google Colab headless (`blender --background --python ...`), Python Pillow batcher/spritesheet, Pure SVG Skill Tree & shader thuần (`.gdshader` / HLSL).
-  - **Trường phái 2 — AI + Plugin Web Ngoài:** Prompt, tham số & QC pipeline cho **Leonardo.ai Web**, **Recraft V3**, **Meshy.ai / Tripo3D Web**, **Midjourney Web**, **Hunyuan3D Cloud Space**, **Ideogram**, **Mixamo Web**, **Photopea Web** & **Blender MCP QC**.
-- **Dây chuyền Sản xuất 5 Bước (`Dây chuyền Asset` — 12 Pipelines):** Khởi đầu với `6` dây chuyền cho **`DST`**, **`Diablo IV`** và **`PoE 2`** ở cả 2 Trường phái + `6` dây chuyền studio; tích hợp bộ lọc **Trường phái + Vibe Game**, tự lưu trạng thái `localStorage`, và **Output Chaining** truyền kết quả Bước `N-1` vào `<previous_step_output source_step="Bước N-1">` của Bước `N`. Tìm và mở trực tiếp từ **`Ctrl+K` (`CommandPalette`)** hoặc **`IntentStudioPanel`**.
-- **Playground Cloud & Script Adapter (`PlaygroundModal`):** Switcher **`Chat LLM (5 mô hình)`** ↔ **`Công cụ Cloud & Script (2 Trường phái)`** tách biệt vibe `Diablo IV`, `PoE 2`, `DST`, hỗ trợ `Blender Cloud (.py)` (kèm nút **`Tải script .py`** chạy ngay trên cloud), `Leonardo.ai`, `Meshy / Tripo 3D`, `Midjourney`, `Hunyuan3D Space`.
-- **Taxonomy & Discovery (`47` Subtopics · `17` Presets):** `9` tab lĩnh vực + `11` chuyên đề con cho `Game & 3D Art`, tìm kiếm tiếng Việt không dấu và `14` test suites / `86` tests xanh hoàn toàn.
+## Điểm nổi bật (`v4.2`)
+- **Trợ lý Tìm Params & JSON Auto-Fill (`ParamFinderDrawer` — P0):** Dành riêng cho người chưa rành thông số kỹ thuật — gồm preset 1-click (`DST 2.5D Ink`, `Diablo IV Grimdark`, `PoE 2 Vaal Baroque`, `Indie Nhẹ 60fps`), bộ sinh **Prompt Tìm Params** 2 chế độ (`1 phát ra JSON` hoặc `AI hỏi 3 câu trắc nghiệm A/B/C`), và ô dán phản hồi AI tự điền khít toàn bộ biến số.
+- **Khóa Style DNA Toàn Game (`ProjectStyleDnaBar` — P1):** Chọn ngay **`DST Kit`**, **`Diablo IV Kit`**, **`PoE 2 Kit`** hoặc trích xuất Style DNA từ ảnh mẫu của bạn; tự động lưu trên `localStorage` và tiêm `<project_style_dna>` vào Prompt, Playground Cloud/Script, và cả `12` Dây chuyền 5 Bước để giữ 50–100 asset đồng nhất ánh sáng, mã màu Hex, tỷ lệ `1m`, `--sref`/Seed.
+- **Vòng lặp Chẩn đoán & Sửa lỗi Asset (`Critic & Fix Loop` — P2):** Tab **`Sửa lỗi & Tinh chỉnh (Critic)`** ngay trong `PlaygroundModal` bắt bệnh và xuất bản vá cho **Ảnh 2D (Web AI)**, **Mesh 3D (Meshy/Tripo/Hunyuan Cloud)**, **Script Blender `.py` 4.2+ (Colab)**, và **Engine LookDev (Godot/Unity)** kèm ô dán Traceback.
+- **700/700 mẫu chuẩn Grade S (`100%`):** Trung bình **`98.6/100`** (trung vị **`100/100`**, thấp nhất `89/100`), `165` mẫu riêng cho `Game & 3D Art` (`15` Domain Packs), `47` subtopics, `17` presets, **`17` test suites / `94` tests** xanh hoàn toàn.
+- **2 Trường phái Tạo Asset Không Cần AI Local:** **T.Phái 1** (Google Colab / Blender Cloud `bpy` `.py` download, Python Pillow Atlas, Pure SVG Skill Tree, `.gdshader`/HLSL) & **T.Phái 2** (Leonardo.ai, Recraft V3, Meshy/Tripo3D Web, Midjourney Web, Hunyuan3D Cloud Space, Ideogram, Mixamo Web, Photopea Web, Blender MCP QC).
 
 ## Lệnh phát triển & kiểm chứng
 

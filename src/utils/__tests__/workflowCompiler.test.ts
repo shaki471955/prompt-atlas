@@ -152,5 +152,29 @@ describe('workflowCompiler & PRODUCTION_PIPELINES (v4.1 Dual-Track Cloud)', () =
     const md = exportPipelineToMarkdown(dstPipeline, defaults, steps);
     expect(md).toContain('Kế thừa output từ:** Bước 1');
     expect(md).toContain('Chốt mã mực #18181A');
+
+    const sampleDnaBlock =
+      '<project_style_dna project="DST Demo" vibe="DST" engine="Godot 4">\n- Palette: #18181A\n</project_style_dna>';
+    const dnaSteps = resolvePipelineSteps(
+      dstPipeline,
+      defaults,
+      promptsById,
+      handoffNotes,
+      sampleDnaBlock
+    );
+    expect(dnaSteps[0].compiledPrompt).toContain('<project_style_dna');
+    expect(dnaSteps[1].compiledPrompt).toContain('<project_style_dna');
+    expect(dnaSteps[1].compiledPrompt.indexOf('<project_style_dna')).toBeLessThan(
+      dnaSteps[1].compiledPrompt.indexOf('<previous_step_output')
+    );
+
+    const dnaMd = exportPipelineToMarkdown(
+      dstPipeline,
+      defaults,
+      dnaSteps,
+      sampleDnaBlock
+    );
+    expect(dnaMd).toContain('## Project Style DNA (Khóa Đồng Bộ Toàn Game)');
+    expect(dnaMd).toContain('<project_style_dna project="DST Demo"');
   });
 });

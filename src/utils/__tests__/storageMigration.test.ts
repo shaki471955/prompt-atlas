@@ -7,6 +7,7 @@ import {
   loadGraphicsMode,
   loadInitialPrompts,
   loadPipelineState,
+  loadProjectStyleDna,
   loadStringArray,
   saveCompactPromptState,
   saveJsonSafe,
@@ -362,5 +363,41 @@ describe('storageMigration', () => {
     const safeFallback = loadPipelineState(storage);
     expect(safeFallback.activePipelineId).toBe('');
     expect(safeFallback.completedByPipeline).toEqual({});
+  });
+
+  it('TC-MIG-09: round-trips loadProjectStyleDna and sanitizes invalid preset/vibe values', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      STORAGE_KEYS.projectStyleDna,
+      JSON.stringify({
+        enabled: true,
+        presetId: 'dst-25d-ink',
+        projectName: 'Survival Swamp Test',
+        vibeFocus: 'DST',
+        targetEngine: 'Godot 4 Sprite3D',
+        cameraSpec: 'Ortho 40 deg',
+        paletteHex: '#18181A · #D9C7A3',
+        materialAndLineRules: 'Dry ink wobble 6fps',
+        polyAndScaleBudget: 'Pivot z=0',
+        seedOrSrefLock: 'Sheet #01',
+        negativeGuardrails: 'No plastic PBR',
+      })
+    );
+
+    const hydrated = loadProjectStyleDna(storage);
+    expect(hydrated.enabled).toBe(true);
+    expect(hydrated.presetId).toBe('dst-25d-ink');
+    expect(hydrated.projectName).toBe('Survival Swamp Test');
+    expect(hydrated.vibeFocus).toBe('DST');
+
+    storage.setItem(
+      STORAGE_KEYS.projectStyleDna,
+      JSON.stringify({ enabled: true, presetId: 'bad', vibeFocus: 'bogus', projectName: '  ' })
+    );
+    const sanitized = loadProjectStyleDna(storage);
+    expect(sanitized.enabled).toBe(true);
+    expect(sanitized.presetId).toBe('diablo4-grimdark');
+    expect(sanitized.vibeFocus).toBe('Diablo IV');
+    expect(sanitized.projectName.length).toBeGreaterThan(5);
   });
 });
