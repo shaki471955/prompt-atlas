@@ -6,6 +6,7 @@ import {
   FileSpreadsheet,
   FolderKanban,
   Globe,
+  HelpCircle,
   Play,
   Plus,
   Search,
@@ -51,7 +52,8 @@ interface AssetBibleSectionProps {
     item: AssetBibleItem,
     mode: PlaygroundOutputMode,
     aiTool?: AiToolTarget,
-    criticCategory?: CriticDefectCategory
+    criticCategory?: CriticDefectCategory,
+    options?: { openParamFinder?: boolean; initialIdea?: string }
   ) => void;
   onLaunchAssetInPipeline: (item: AssetBibleItem) => void;
   onNotify: (
@@ -689,6 +691,21 @@ export function AssetBibleSection({
                 >
                   <Play className="h-3 w-3" />
                   <span>Mở Prompt</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onLaunchAssetInPlayground(item, 'llm', undefined, undefined, {
+                      openParamFinder: true,
+                      initialIdea: `[${item.code}] ${item.name} (${catMeta.shortLabel}): ${item.brief} | Ngân sách: ${item.budget} | Engine: ${project.styleDna.targetEngine}`,
+                    })
+                  }
+                  title="Mở trợ lý AI hỏi làm rõ giả định & chọn bộ Params cho asset này"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/45 bg-cyan-400/12 px-3 py-1.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-400/22"
+                >
+                  <HelpCircle className="h-3 w-3" />
+                  <span>Hỏi Params (AI)</span>
                 </button>
 
                 <button

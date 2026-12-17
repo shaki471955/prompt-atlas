@@ -751,11 +751,13 @@ export function WorkflowPipelinesSection({
             )}
 
             <ParamFinderDrawer
+              promptId={`pipeline:${activePipeline.id}`}
               targetTitle={activePipeline.title}
               targetSummary={activePipeline.summary}
               targetCategory="Game & 3D Art"
               variables={activePipeline.sharedVariables}
               styleDna={projectStyleDna}
+              currentValues={currentSharedValues}
               onApplyValues={handleApplySharedVarsBulk}
               onCopiedHelper={() =>
                 onNotify('Đã chép Prompt Tìm Params cho Dây chuyền!', {

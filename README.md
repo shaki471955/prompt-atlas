@@ -1,13 +1,17 @@
-# PromptAtlas Studio (`v4.3`)
+# PromptAtlas Studio (`v4.4`)
 
-Thư viện **700 Master Prompt & Prompt Template** đạt **100% Grade S (`700/700`)** đa lĩnh vực, đa tác vụ và đa mô hình AI (`Claude`, `GPT`, `Gemini`, `DeepSeek`, `Universal`) — nâng cấp lên **Full-Game Asset Production Studio (`v4.3`)**: từ 1 ý tưởng thô đến trọn bộ **20–100 assets đồng bộ** cho **`DST`**, **`Diablo IV`** và **`PoE 2`** trên công cụ **Cloud / Web Free (Zero Local AI GPU)**.
+Thư viện **700 Master Prompt & Prompt Template** đạt **100% Grade S (`700/700`)** đa lĩnh vực, đa tác vụ và đa mô hình AI (`Claude`, `GPT`, `Gemini`, `DeepSeek`, `Universal`) — tích hợp **Full-Game Asset Production Studio** và **Param Interviewer v2 (`v4.4`)**: tự bóc tách mọi giả định mơ hồ, phỏng vấn A/B/C đa lĩnh vực kèm trade-off, kiểm tra đầu vào & xung đột Style DNA trước khi chạy, và sản xuất trọn bộ **20–100 assets** cho **`DST`**, **`Diablo IV`** và **`PoE 2`** trên công cụ **Cloud / Web Free (Zero Local AI GPU)**.
 
-## Điểm nổi bật (`v4.3`)
-- **Asset Bible & Multi-Project Studio (`AssetBibleSection` + `ProjectStyleDnaBar`):** Chuyển đổi & tạo nhiều dự án song song (`DST — 18 assets`, `Diablo IV — 20 assets`, `PoE 2 — 20 assets` hoặc tự nhờ AI sinh danh sách Asset Bible JSON), đổi trạng thái tiến độ (`Chưa làm → Đã tạo Prompt → Đã sinh Asset → Đã vào Engine`), và bấm 1 phát mở thẳng từng asset sang Prompt / Colab / Dây chuyền 5 Bước / Critic đã điền sẵn Style DNA & ngân sách.
-- **1-Click Google Colab `.ipynb` Packager (`colabNotebookBuilder.ts`):** Tải trực tiếp file `.ipynb` chuẩn Google Colab Free cho **từng Asset** (kèm script Blender 4.2.3 LTS headless, xuất `.glb` + **bảng ảnh QA 4 góc `turntable_qa.png`** + `qa_report.json` nén `.zip`) hoặc **Batch Pack** hàng loạt props/environment trong Asset Bible.
-- **Nối mạch Pipeline ↔ Công cụ Web/Colab ↔ Critic + Full Project Kit Backup (`TransferModal` v2):** Bấm thẳng **`Công cụ / Colab`** hoặc **`Lỗi? Sửa Critic`** ngay trên từng bước của `12` dây chuyền; sao lưu & khôi phục trọn bộ Dự án Game (`Style DNA + Asset Bible + Tiến độ Pipeline + Custom Prompts`) qua 1 tệp `Project Kit .json`.
-- **Nền tảng v4.2 (`P0 + P1 + P2`) tích hợp sâu:** `ParamFinderDrawer` (preset 1-click + JSON Auto-Fill), `ProjectStyleDnaBar` (`<project_style_dna>` khóa toàn cục), và Tab **`Sửa lỗi & Tinh chỉnh (Critic)`** chẩn đoán lỗi 2D / Mesh 3D / Blender `.py` / Engine LookDev.
-- **700/700 mẫu chuẩn Grade S (`100%`):** Trung bình **`98.6/100`** (trung vị **`100/100`**, thấp nhất `89/100`), `165` mẫu riêng cho `Game & 3D Art` (`15` Domain Packs), `47` subtopics, `17` presets, **`20` test suites / `102` tests** xanh hoàn toàn.
+## Điểm nổi bật (`v4.4`)
+- **Param Interviewer v2 Đa Lĩnh Vực (`paramFinder.ts` + `ParamFinderDrawer.tsx`):** Mặc định mở chế độ **`Hỏi chốt giả định → JSON`** với 9 persona chuyên gia theo từng domain, tự rút trích `<constraints>` / `<output_format>` của prompt chính, giữ nguyên biến đã khóa (`<locked_params_do_not_change>`), và chế độ **`1-Chat: Hỏi xong chạy luôn`** (`all-in-one`) gộp hỏi giả định + chạy thẳng prompt chính trong 1 cuộc hội thoại.
+- **Smart Auto-Fill v2 & Bộ Param Đã Lưu:** Dán 1 phát từ Clipboard, **Xem trước Diff (`trước → sau`)** trước khi áp dụng, nút **Hoàn tác (Undo)** tức thì, khóa từng biến (`Lock`) chống ghi đè, và lưu/nạp **Param Snapshots** riêng cho từng prompt qua `promptatlas_param_snapshots_v1`.
+- **Compiled Input Linter & Style DNA Conflict Guard (`promptInputLinter.ts`):** Chấm điểm sẵn sàng (`0–100`) cho bộ biến sắp chạy, phát hiện biến trống, biến vẫn để nguyên `defaultValue` mẫu, input quá mỏng (`< 12` ký tự) và xung đột với Project Style DNA (vibe / engine / Zero Local GPU) kèm nút mở nhanh Trợ lý Hỏi Params.
+- **Nút 1-Click `Hỏi Params` trên `PromptCard` & `AssetBibleSection`:** Mở thẳng Playground kèm Trợ lý Hỏi Params và tự nạp ngữ cảnh asset (`code`, `brief`, `budget`, `targetEngine`).
+- **Build & CI Chuẩn Sản Xuất:** Tối ưu tách chunk (`workflows-data` `50.62 kB`, `skills-data` `32.15 kB`, `index` `419.10 kB`), đóng gói `sync-skills-bundle.mjs` deterministic (không làm bẩn `skillsIndex.json` khi build), khai báo tường minh `esbuild` trong `devDependencies`, chạy cổng `benchmark -- --min-avg 97` trong CI và **`21` test suites / `111` tests** xanh hoàn toàn.
+
+## Nền tảng cốt lõi (`v4.3` + `v4.2`)
+- **Asset Bible & Multi-Project Studio:** Quản lý đa dự án song song (`DST — 18 assets`, `Diablo IV — 20 assets`, `PoE 2 — 20 assets`), **1-Click Google Colab `.ipynb` Packager** (`turntable_qa.png` + `.glb` + `.zip`), **Project Style DNA Lock**, và **Tab Critic & Repair Loop**.
+- **700/700 mẫu chuẩn Grade S (`100%`):** Trung bình **`98.6/100`** (trung vị **`100/100`**, thấp nhất `89/100`), `165` mẫu riêng cho `Game & 3D Art` (`15` Domain Packs), `47` subtopics, `17` presets.
 
 ## Lệnh phát triển & kiểm chứng
 

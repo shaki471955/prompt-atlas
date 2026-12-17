@@ -79,6 +79,14 @@ function walkFiles(dir, baseDir) {
   });
 }
 
+const FIXED_ZIP_DATE = new Date('2026-01-01T00:00:00.000Z');
+
+function freezeZipDates(zip) {
+  for (const entry of Object.values(zip.files)) {
+    entry.date = FIXED_ZIP_DATE;
+  }
+}
+
 async function main() {
   if (!fs.existsSync(SKILLS_DIR)) {
     throw new Error(`Skills directory not found: ${SKILLS_DIR}`);
@@ -101,7 +109,9 @@ async function main() {
   const masterZip = new JSZip();
   const geminiRulesPath = path.join(ROOT, 'GEMINI.md');
   if (fs.existsSync(geminiRulesPath)) {
-    masterZip.file('GEMINI.md', fs.readFileSync(geminiRulesPath));
+    masterZip.file('GEMINI.md', fs.readFileSync(geminiRulesPath), {
+      date: FIXED_ZIP_DATE,
+    });
   }
   const masterSkillsFolder = masterZip.folder('.agents/skills');
 
@@ -124,15 +134,16 @@ async function main() {
     totalFiles += filesWithBuf.length;
     totalBytesAll += skillBytes;
 
-    // 1. Write individual skill ZIP archive (exact byte-for-byte files)
+    // 1. Write individual skill ZIP archive (exact byte-for-byte deterministic files)
     const singleZip = new JSZip();
     const singleRoot = singleZip.folder(slug);
     const masterSkillDir = masterSkillsFolder?.folder(slug);
 
     for (const f of filesWithBuf) {
-      singleRoot?.file(f.path, f.rawBuf);
-      masterSkillDir?.file(f.path, f.rawBuf);
+      singleRoot?.file(f.path, f.rawBuf, { date: FIXED_ZIP_DATE });
+      masterSkillDir?.file(f.path, f.rawBuf, { date: FIXED_ZIP_DATE });
     }
+    freezeZipDates(singleZip);
 
     const singleZipBuf = await singleZip.generateAsync({
       type: 'nodebuffer',
@@ -199,8 +210,10 @@ async function main() {
       '## Cách 2 — Cài toàn cục trên máy Windows (Global)',
       'Chép toàn bộ thư mục con trong `.agents/skills/*` vào:',
       '`C:\\Users\\<TenUser>\\.gemini\\config\\skills\\`',
-    ].join('\n')
+    ].join('\n'),
+    { date: FIXED_ZIP_DATE }
   );
+  freezeZipDates(masterZip);
 
   const masterZipBuf = await masterZip.generateAsync({
     type: 'nodebuffer',
@@ -220,7 +233,22 @@ async function main() {
     skills: indexSkills,
   };
 
-  fs.writeFileSync(INDEX_OUTPUT, JSON.stringify(indexPayload, null, 2), 'utf8');
+  let indexChanged = true;
+  if (fs.existsSync(INDEX_OUTPUT)) {
+    try {
+      const existing = JSON.parse(fs.readFileSync(INDEX_OUTPUT, 'utf8'));
+      const stripTs = ({ generatedAt: _ts, ...rest }) => JSON.stringify(rest);
+      if (stripTs(existing) === stripTs(indexPayload)) {
+        indexChanged = false;
+      }
+    } catch {
+      indexChanged = true;
+    }
+  }
+
+  if (indexChanged) {
+    fs.writeFileSync(INDEX_OUTPUT, JSON.stringify(indexPayload, null, 2), 'utf8');
+  }
 
   // Remove old monolithic JSON if it still exists
   const legacyFile = path.join(ROOT, 'src', 'data', 'generatedSkillsFiles.json');
@@ -229,7 +257,7 @@ async function main() {
   }
 
   console.log(
-    `[sync-skills] Synced ${skillDirs.length} skills (${totalFiles} files, ${(totalBytesAll / 1024).toFixed(1)} KB raw) -> public/skills-bundle/ & src/data/skillsIndex.json`
+    `[sync-skills] Synced ${skillDirs.length} skills (${totalFiles} files, ${(totalBytesAll / 1024).toFixed(1)} KB raw) -> public/skills-bundle/${indexChanged ? ' & src/data/skillsIndex.json' : ' (skillsIndex.json unchanged)'}`
   );
 }
 

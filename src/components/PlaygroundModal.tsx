@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
+  AlertTriangle,
   Award,
   Check,
   ChevronDown,
@@ -13,10 +14,12 @@ import {
   Image as ImageIcon,
   Lock,
   RotateCcw,
+  ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Terminal,
+  Unlock,
   Wrench,
   X,
 } from 'lucide-react';
@@ -48,6 +51,7 @@ import {
   hasBuiltInMessyInputGuard,
 } from '../utils/modelAdapter';
 import { formatProjectStyleDnaBlock } from '../utils/projectStyleDna';
+import { lintCompiledPromptInputs } from '../utils/promptInputLinter';
 import {
   compilePrompt,
   estimateTokens,
@@ -72,6 +76,8 @@ interface PlaygroundModalProps {
   initialAiTool?: AiToolTarget;
   initialCriticCategory?: CriticDefectCategory;
   initialCriticNote?: string;
+  initialOpenParamFinder?: boolean;
+  initialParamIdea?: string;
 }
 
 const TARGET_MODELS: TargetModel[] = [
@@ -110,6 +116,8 @@ export function PlaygroundModal({
   initialAiTool,
   initialCriticCategory,
   initialCriticNote,
+  initialOpenParamFinder,
+  initialParamIdea,
 }: PlaygroundModalProps) {
   const variableList = useMemo(() => {
     const keys = extractVariableKeys(prompt.content);
@@ -162,6 +170,8 @@ export function PlaygroundModal({
   );
 
   const [values, setValues] = useState<Record<string, string>>(initialValues);
+  const [lockedKeys, setLockedKeys] = useState<string[]>([]);
+  const [paramFinderTrigger, setParamFinderTrigger] = useState(0);
   const [targetModel, setTargetModel] = useState<TargetModel>(
     initialTargetModel ?? prompt.model
   );
@@ -193,6 +203,7 @@ export function PlaygroundModal({
 
   useEffect(() => {
     setValues(initialValues);
+    setLockedKeys([]);
     setTargetModel(initialTargetModel ?? prompt.model);
     setEnableMessyGuard(!builtInGuard);
     setApplyStyleDna(Boolean(projectStyleDna?.enabled));
@@ -295,6 +306,16 @@ export function PlaygroundModal({
 
   const qualityReport = useMemo(() => evaluatePromptQuality(prompt), [prompt]);
 
+  const inputLint = useMemo(
+    () =>
+      lintCompiledPromptInputs({
+        variables: variableList,
+        values,
+        styleDna: effectiveStyleDna,
+      }),
+    [variableList, values, effectiveStyleDna]
+  );
+
   const activeOutputText =
     outputMode === 'ai-tool'
       ? aiAdapted.fullCopyText
@@ -307,10 +328,22 @@ export function PlaygroundModal({
     [activeOutputText]
   );
 
+  const toggleLockedKey = (key: string) => {
+    setLockedKeys((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
+    );
+  };
+
   const handleApplyFoundParams = (incoming: Record<string, string>) => {
+    const lockedSet = new Set(lockedKeys);
     setValues((prev) => {
       const next = Object.create(null) as Record<string, string>;
-      Object.assign(next, prev, incoming);
+      Object.assign(next, prev);
+      for (const [k, v] of Object.entries(incoming)) {
+        if (!lockedSet.has(k)) {
+          next[k] = v;
+        }
+      }
       return next;
     });
   };
@@ -532,12 +565,85 @@ export function PlaygroundModal({
             </div>
 
             {variableList.length > 0 && (
+              <div
+                className={`mt-3 rounded-2xl border p-3 text-xs ${
+                  inputLint.status === 'conflict'
+                    ? 'border-rose-400/40 bg-rose-500/[0.07]'
+                    : inputLint.status === 'needs-review'
+                      ? 'border-amber-400/35 bg-amber-400/[0.06]'
+                      : 'border-emerald-400/30 bg-emerald-500/[0.06]'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1.5 font-semibold ${
+                      inputLint.status === 'conflict'
+                        ? 'text-rose-200'
+                        : inputLint.status === 'needs-review'
+                          ? 'text-amber-200'
+                          : 'text-emerald-200'
+                    }`}
+                  >
+                    {inputLint.status === 'conflict' ? (
+                      <ShieldAlert className="h-3.5 w-3.5 text-rose-300" />
+                    ) : inputLint.status === 'needs-review' ? (
+                      <AlertTriangle className="h-3.5 w-3.5 text-amber-300" />
+                    ) : (
+                      <ShieldCheck className="h-3.5 w-3.5 text-emerald-300" />
+                    )}
+                    <span>
+                      {inputLint.status === 'ready'
+                        ? `Đầu vào sẵn sàng · ${inputLint.readyScore}/100`
+                        : inputLint.status === 'needs-review'
+                          ? `Cần rà soát · ${inputLint.readyScore}/100`
+                          : `Cảnh báo đầu vào · ${inputLint.readyScore}/100`}
+                    </span>
+                  </span>
+
+                  {inputLint.issues.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setParamFinderTrigger((k) => k + 1)}
+                      className="rounded-lg border border-cyan-400/40 bg-cyan-400/15 px-2.5 py-1 text-[10.5px] font-semibold text-cyan-100 transition hover:bg-cyan-400/25"
+                    >
+                      Nhờ AI hỏi chốt Params
+                    </button>
+                  )}
+                </div>
+
+                {inputLint.issues.length > 0 && (
+                  <ul className="mt-2 space-y-1 text-[11px] leading-snug">
+                    {inputLint.issues.slice(0, 3).map((issue) => (
+                      <li
+                        key={issue.id}
+                        className={
+                          issue.severity === 'error'
+                            ? 'text-rose-200/95'
+                            : 'text-amber-100/90'
+                        }
+                      >
+                        • {issue.message}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            {variableList.length > 0 && (
               <ParamFinderDrawer
+                promptId={prompt.id}
                 targetTitle={prompt.title}
                 targetSummary={prompt.summary}
                 targetCategory={prompt.category}
+                promptContent={prompt.content}
                 variables={variableList}
                 styleDna={effectiveStyleDna}
+                currentValues={values}
+                lockedKeys={lockedKeys}
+                defaultOpen={Boolean(initialOpenParamFinder)}
+                openTriggerKey={paramFinderTrigger}
+                initialIdea={initialParamIdea}
                 onApplyValues={handleApplyFoundParams}
                 onCopiedHelper={() => onCopied(prompt.id)}
               />
@@ -551,42 +657,96 @@ export function PlaygroundModal({
               </div>
             ) : (
               <div className="mt-4 space-y-4">
-                {variableList.map((v) => (
-                  <div key={v.key}>
-                    <label
-                      htmlFor={`var-${v.key}`}
-                      className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-200"
-                    >
-                      <span>{v.label}</span>
-                      <code className="font-mono-code text-[10px] text-amber-300/90">
-                        {`{{${v.key}}}`}
-                      </code>
-                    </label>
-                    <textarea
-                      id={`var-${v.key}`}
-                      rows={2}
-                      value={
-                        Object.prototype.hasOwnProperty.call(values, v.key)
-                          ? values[v.key]
-                          : ''
-                      }
-                      onChange={(e) => {
-                        const nextVal = e.target.value;
-                        setValues((prev) => {
-                          const next = Object.create(null) as Record<
-                            string,
-                            string
-                          >;
-                          Object.assign(next, prev);
-                          next[v.key] = nextVal;
-                          return next;
-                        });
-                      }}
-                      placeholder={v.placeholder}
-                      className="w-full resize-none rounded-xl border border-white/10 bg-[#06070C] px-3.5 py-2.5 text-xs leading-relaxed text-[#F4F2EC] placeholder:text-slate-600 focus:border-amber-400/50 focus:outline-none"
-                    />
-                  </div>
-                ))}
+                {variableList.map((v) => {
+                  const currentVal = Object.prototype.hasOwnProperty.call(
+                    values,
+                    v.key
+                  )
+                    ? values[v.key]
+                    : '';
+                  const isLocked = lockedKeys.includes(v.key);
+                  const isSampleDefault =
+                    v.defaultValue.trim().length > 0 &&
+                    currentVal.trim() === v.defaultValue.trim();
+
+                  return (
+                    <div key={v.key}>
+                      <div className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-slate-200">
+                        <label htmlFor={`var-${v.key}`} className="min-w-0 truncate">
+                          {v.label}
+                        </label>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {isLocked ? (
+                            <span className="rounded bg-emerald-400/20 px-1.5 py-0.5 font-mono-code text-[9.5px] text-emerald-200">
+                              Đã khóa
+                            </span>
+                          ) : (
+                            isSampleDefault && (
+                              <span
+                                title="Đang dùng giá trị mẫu mặc định"
+                                className="rounded bg-amber-400/15 px-1.5 py-0.5 font-mono-code text-[9.5px] text-amber-300/90"
+                              >
+                                mẫu
+                              </span>
+                            )
+                          )}
+                          <code className="font-mono-code text-[10px] text-amber-300/90">
+                            {`{{${v.key}}}`}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => toggleLockedKey(v.key)}
+                            aria-pressed={isLocked}
+                            aria-label={
+                              isLocked
+                                ? `Bỏ khóa biến ${v.key}`
+                                : `Khóa biến ${v.key} để không bị ghi đè`
+                            }
+                            title={
+                              isLocked
+                                ? 'Đang khóa — Auto-Fill và AI sẽ giữ nguyên biến này'
+                                : 'Khóa biến này khi hỏi AI / Auto-Fill'
+                            }
+                            className={`rounded-md border p-1 transition ${
+                              isLocked
+                                ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                                : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white'
+                            }`}
+                          >
+                            {isLocked ? (
+                              <Lock className="h-3 w-3" />
+                            ) : (
+                              <Unlock className="h-3 w-3" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                      <textarea
+                        id={`var-${v.key}`}
+                        rows={2}
+                        value={currentVal}
+                        onChange={(e) => {
+                          const nextVal = e.target.value;
+                          setValues((prev) => {
+                            const next = Object.create(null) as Record<
+                              string,
+                              string
+                            >;
+                            Object.assign(next, prev);
+                            next[v.key] = nextVal;
+                            return next;
+                          });
+                        }}
+                        placeholder={v.placeholder}
+                        className={`w-full resize-none rounded-xl border bg-[#06070C] px-3.5 py-2.5 text-xs leading-relaxed text-[#F4F2EC] placeholder:text-slate-600 focus:outline-none ${
+                          isLocked
+                            ? 'border-emerald-400/40 focus:border-emerald-400/70'
+                            : 'border-white/10 focus:border-amber-400/50'
+                        }`}
+                      />
+                    </div>
+                  );
+                })}
               </div>
             )}
 

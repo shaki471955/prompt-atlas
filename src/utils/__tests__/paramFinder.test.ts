@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyStyleDnaPreset } from '../projectStyleDna';
 import {
   buildParamFinderPrompt,
+  computeParamDiff,
   getQuickPresetsForVariables,
   parseAiParamsResponse,
 } from '../paramFinder';
@@ -82,6 +83,107 @@ describe('paramFinder (P0 Param Discovery & Resilient JSON Auto-Fill)', () => {
     });
     expect(interview).toContain('ĐÚNG 3 CÂU HỎI TRẮC NGHIỆM');
     expect(interview).not.toContain('<project_style_dna');
+  });
+
+  it('generates domain-aware clarify-interview prompts across Engineering and Game & 3D Art, respecting locked params & constraints excerpt', () => {
+    const engInterview = buildParamFinderPrompt({
+      targetTitle: 'REST API Rate Limiter',
+      targetSummary: 'Thiết kế rate limiter phân tán',
+      targetCategory: 'Engineering',
+      promptContent:
+        '<constraints>\n1. Không dùng thư viện ngoài chưa kiểm chứng.\n</constraints>\n<output_format>\nXuất TypeScript + test.\n</output_format>',
+      variables: [
+        {
+          key: 'runtime_stack',
+          label: 'Runtime & Redis stack',
+          placeholder: 'VD: Node 22 + Redis 7',
+          defaultValue: 'Node 22 + Redis',
+        },
+        {
+          key: 'rps_target',
+          label: 'Mục tiêu RPS & Burst',
+          placeholder: 'VD: 5000 RPS',
+          defaultValue: '2000 RPS',
+        },
+      ],
+      userIdea: 'cần chặn spam OTP theo IP và userId',
+      mode: 'clarify-interview',
+      currentValues: {
+        runtime_stack: 'Node 22 + Upstash Redis',
+        rps_target: '',
+      },
+      lockedKeys: ['runtime_stack'],
+    });
+
+    expect(engInterview).toContain('Principal Software Architect');
+    expect(engInterview).not.toContain('Principal Technical Artist');
+    expect(engInterview).toContain('<target_prompt_constraints>');
+    expect(engInterview).toContain('Không dùng thư viện ngoài chưa kiểm chứng');
+    expect(engInterview).toContain('<locked_params_do_not_change>');
+    expect(engInterview).toContain('Node 22 + Upstash Redis');
+    expect(engInterview).toContain('open_count="1" total_count="2"');
+    expect(engInterview).toContain('TUYỆT ĐỐI KHÔNG xuất block JSON ngay');
+    expect(engInterview).toContain('"runtime_stack": "Node 22 + Upstash Redis"');
+
+    const gameInterview = buildParamFinderPrompt({
+      targetTitle: 'Dungeon Boss Generator',
+      targetSummary: 'Tạo boss hành động ARPG',
+      targetCategory: 'Game & 3D Art',
+      variables: sampleGameVars,
+      userIdea: 'boss quỷ băng',
+      mode: 'clarify-interview',
+    });
+    expect(gameInterview).toContain('Principal Technical Artist');
+    expect(gameInterview).toContain('Silhouette, tỉ lệ kích thước thật');
+  });
+
+  it('builds self-contained all-in-one interactive prompt substituting locked vars and keeping open tokens intact', () => {
+    const allInOne = buildParamFinderPrompt({
+      targetTitle: 'Boss Mesh Spec',
+      targetSummary: 'Dựng boss hầm ngục',
+      targetCategory: 'Game & 3D Art',
+      promptContent:
+        '<role>Tech Artist</role>\n<context>Module: {{diablo_module_type}} | Grid: {{grid_snap_spec}}</context>',
+      variables: sampleGameVars,
+      userIdea: 'boss rìu băng cho game gothic',
+      mode: 'all-in-one',
+      currentValues: {
+        diablo_module_type: 'Boss Quỷ Băng Rìu Đá',
+        grid_snap_spec: 'Grid 4.0m x 4.0m, GLB pivot đáy',
+      },
+      lockedKeys: ['grid_snap_spec'],
+    });
+
+    expect(allInOne).toContain('<pre_flight_clarification_protocol>');
+    expect(allInOne).toContain('<main_prompt_template>');
+    expect(allInOne).toContain('Grid: Grid 4.0m x 4.0m, GLB pivot đáy');
+    expect(allInOne).toContain('Module: {{diablo_module_type}}');
+    expect(allInOne).not.toContain('{{grid_snap_spec}}');
+  });
+
+  it('computes param diffs accurately and protects locked keys', () => {
+    const diff = computeParamDiff(
+      sampleGameVars,
+      {
+        diablo_module_type: 'Cổng vòm Gothic nhọn (4x4m)',
+        grid_snap_spec: 'Grid 4.0m x 4.0m, GLB pivot đáy',
+      },
+      {
+        diablo_module_type: 'Cổng Băng Vỡ Khắc Rune',
+        grid_snap_spec: 'Grid 2.0m Unity',
+      },
+      ['grid_snap_spec']
+    );
+
+    expect(diff.skippedLockedKeys).toEqual(['grid_snap_spec']);
+    expect(diff.changes).toHaveLength(1);
+    expect(diff.changes[0]).toEqual({
+      key: 'diablo_module_type',
+      label: 'Module kiến trúc hầm ngục cần dựng',
+      before: 'Cổng vòm Gothic nhọn (4x4m)',
+      after: 'Cổng Băng Vỡ Khắc Rune',
+    });
+    expect(Object.keys(diff.applicable)).toEqual(['diablo_module_type']);
   });
 
   it('parses fenced markdown JSON, wrapped params object, trailing commas, and rejects prototype keys safely', () => {
