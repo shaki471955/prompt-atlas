@@ -1,13 +1,13 @@
-# PromptAtlas Studio (`v4.2`)
+# PromptAtlas Studio (`v4.3`)
 
-Thư viện **700 Master Prompt & Prompt Template** đạt **100% Grade S (`700/700`)** đa lĩnh vực, đa tác vụ và đa mô hình AI (`Claude`, `GPT`, `Gemini`, `DeepSeek`, `Universal`) — tích hợp **Dual-Track Cloud Asset Studio (2 Trường phái · Zero Local GPU)** kèm bộ ba công cụ hỗ trợ toàn diện **`P0 Param Finder` · `P1 Style DNA Lock` · `P2 Critic & Fix Loop`** cho **`DST`**, **`Diablo IV`** và **`PoE 2`**.
+Thư viện **700 Master Prompt & Prompt Template** đạt **100% Grade S (`700/700`)** đa lĩnh vực, đa tác vụ và đa mô hình AI (`Claude`, `GPT`, `Gemini`, `DeepSeek`, `Universal`) — nâng cấp lên **Full-Game Asset Production Studio (`v4.3`)**: từ 1 ý tưởng thô đến trọn bộ **20–100 assets đồng bộ** cho **`DST`**, **`Diablo IV`** và **`PoE 2`** trên công cụ **Cloud / Web Free (Zero Local AI GPU)**.
 
-## Điểm nổi bật (`v4.2`)
-- **Trợ lý Tìm Params & JSON Auto-Fill (`ParamFinderDrawer` — P0):** Dành riêng cho người chưa rành thông số kỹ thuật — gồm preset 1-click (`DST 2.5D Ink`, `Diablo IV Grimdark`, `PoE 2 Vaal Baroque`, `Indie Nhẹ 60fps`), bộ sinh **Prompt Tìm Params** 2 chế độ (`1 phát ra JSON` hoặc `AI hỏi 3 câu trắc nghiệm A/B/C`), và ô dán phản hồi AI tự điền khít toàn bộ biến số.
-- **Khóa Style DNA Toàn Game (`ProjectStyleDnaBar` — P1):** Chọn ngay **`DST Kit`**, **`Diablo IV Kit`**, **`PoE 2 Kit`** hoặc trích xuất Style DNA từ ảnh mẫu của bạn; tự động lưu trên `localStorage` và tiêm `<project_style_dna>` vào Prompt, Playground Cloud/Script, và cả `12` Dây chuyền 5 Bước để giữ 50–100 asset đồng nhất ánh sáng, mã màu Hex, tỷ lệ `1m`, `--sref`/Seed.
-- **Vòng lặp Chẩn đoán & Sửa lỗi Asset (`Critic & Fix Loop` — P2):** Tab **`Sửa lỗi & Tinh chỉnh (Critic)`** ngay trong `PlaygroundModal` bắt bệnh và xuất bản vá cho **Ảnh 2D (Web AI)**, **Mesh 3D (Meshy/Tripo/Hunyuan Cloud)**, **Script Blender `.py` 4.2+ (Colab)**, và **Engine LookDev (Godot/Unity)** kèm ô dán Traceback.
-- **700/700 mẫu chuẩn Grade S (`100%`):** Trung bình **`98.6/100`** (trung vị **`100/100`**, thấp nhất `89/100`), `165` mẫu riêng cho `Game & 3D Art` (`15` Domain Packs), `47` subtopics, `17` presets, **`17` test suites / `94` tests** xanh hoàn toàn.
-- **2 Trường phái Tạo Asset Không Cần AI Local:** **T.Phái 1** (Google Colab / Blender Cloud `bpy` `.py` download, Python Pillow Atlas, Pure SVG Skill Tree, `.gdshader`/HLSL) & **T.Phái 2** (Leonardo.ai, Recraft V3, Meshy/Tripo3D Web, Midjourney Web, Hunyuan3D Cloud Space, Ideogram, Mixamo Web, Photopea Web, Blender MCP QC).
+## Điểm nổi bật (`v4.3`)
+- **Asset Bible & Multi-Project Studio (`AssetBibleSection` + `ProjectStyleDnaBar`):** Chuyển đổi & tạo nhiều dự án song song (`DST — 18 assets`, `Diablo IV — 20 assets`, `PoE 2 — 20 assets` hoặc tự nhờ AI sinh danh sách Asset Bible JSON), đổi trạng thái tiến độ (`Chưa làm → Đã tạo Prompt → Đã sinh Asset → Đã vào Engine`), và bấm 1 phát mở thẳng từng asset sang Prompt / Colab / Dây chuyền 5 Bước / Critic đã điền sẵn Style DNA & ngân sách.
+- **1-Click Google Colab `.ipynb` Packager (`colabNotebookBuilder.ts`):** Tải trực tiếp file `.ipynb` chuẩn Google Colab Free cho **từng Asset** (kèm script Blender 4.2.3 LTS headless, xuất `.glb` + **bảng ảnh QA 4 góc `turntable_qa.png`** + `qa_report.json` nén `.zip`) hoặc **Batch Pack** hàng loạt props/environment trong Asset Bible.
+- **Nối mạch Pipeline ↔ Công cụ Web/Colab ↔ Critic + Full Project Kit Backup (`TransferModal` v2):** Bấm thẳng **`Công cụ / Colab`** hoặc **`Lỗi? Sửa Critic`** ngay trên từng bước của `12` dây chuyền; sao lưu & khôi phục trọn bộ Dự án Game (`Style DNA + Asset Bible + Tiến độ Pipeline + Custom Prompts`) qua 1 tệp `Project Kit .json`.
+- **Nền tảng v4.2 (`P0 + P1 + P2`) tích hợp sâu:** `ParamFinderDrawer` (preset 1-click + JSON Auto-Fill), `ProjectStyleDnaBar` (`<project_style_dna>` khóa toàn cục), và Tab **`Sửa lỗi & Tinh chỉnh (Critic)`** chẩn đoán lỗi 2D / Mesh 3D / Blender `.py` / Engine LookDev.
+- **700/700 mẫu chuẩn Grade S (`100%`):** Trung bình **`98.6/100`** (trung vị **`100/100`**, thấp nhất `89/100`), `165` mẫu riêng cho `Game & 3D Art` (`15` Domain Packs), `47` subtopics, `17` presets, **`20` test suites / `102` tests** xanh hoàn toàn.
 
 ## Lệnh phát triển & kiểm chứng
 

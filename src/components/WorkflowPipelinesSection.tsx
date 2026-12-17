@@ -19,6 +19,9 @@ import {
   Wrench,
 } from 'lucide-react';
 import type {
+  AiToolTarget,
+  CriticDefectCategory,
+  PlaygroundOutputMode,
   ProductionPipeline,
   ProductionTrack,
   ProjectStyleDna,
@@ -40,18 +43,82 @@ import {
 } from '../utils/workflowCompiler';
 import { ParamFinderDrawer } from './ParamFinderDrawer';
 
+export interface PipelineStepLaunchOptions {
+  outputMode?: PlaygroundOutputMode;
+  aiTool?: AiToolTarget;
+  criticCategory?: CriticDefectCategory;
+  criticNote?: string;
+}
+
 interface WorkflowPipelinesSectionProps {
   pipelines: readonly ProductionPipeline[];
   prompts: readonly PromptItem[];
   projectStyleDna?: ProjectStyleDna | null;
   onOpenStepInPlayground: (
     prompt: PromptItem,
-    prefilledValues?: Record<string, string>
+    prefilledValues?: Record<string, string>,
+    launchOptions?: PipelineStepLaunchOptions
   ) => void;
   onCopyCompiled: (text: string, prompt?: PromptItem) => Promise<void>;
   onNotify: (message: string, options?: { variant?: 'success' | 'info' | 'error' }) => void;
   requestedPipelineId?: string | null;
   onRequestedPipelineHandled?: () => void;
+  requestedPipelinePrefill?: {
+    pipelineId: string;
+    values: Record<string, string>;
+    assetLabel?: string;
+  } | null;
+  onRequestedPipelinePrefillHandled?: () => void;
+  pipelineSyncVersion?: number;
+}
+
+function inferStepLaunchProfile(
+  step: { promptId: string; stageLabel: string; freeToolNote: string },
+  pipeline: ProductionPipeline
+): { aiTool: AiToolTarget; criticCategory: CriticDefectCategory } {
+  const hay = `${step.promptId} ${step.stageLabel} ${step.freeToolNote}`.toLowerCase();
+
+  let aiTool: AiToolTarget = 'blender-cloud-bpy';
+  if (hay.includes('meshy') || hay.includes('tripo') || hay.includes('mixamo')) {
+    aiTool = 'meshy-tripo-web';
+  } else if (hay.includes('hunyuan')) {
+    aiTool = 'hunyuan3d-space';
+  } else if (hay.includes('midjourney')) {
+    aiTool = 'midjourney';
+  } else if (
+    hay.includes('leonardo') ||
+    hay.includes('photopea') ||
+    hay.includes('ideogram') ||
+    hay.includes('recraft')
+  ) {
+    aiTool = 'leonardo-web';
+  } else if (pipeline.productionTrack === 'external-web-plugins' && !hay.includes('blender')) {
+    aiTool = 'leonardo-web';
+  }
+
+  let criticCategory: CriticDefectCategory = 'image-2d';
+  if (hay.includes('godot') || hay.includes('unity') || hay.includes('lookdev') || hay.includes('import')) {
+    criticCategory = 'engine-lookdev';
+  } else if (
+    hay.includes('bpy') ||
+    hay.includes('blender') ||
+    hay.includes('shader') ||
+    hay.includes('colab')
+  ) {
+    criticCategory = 'blender-bpy';
+  } else if (
+    hay.includes('meshy') ||
+    hay.includes('tripo') ||
+    hay.includes('hunyuan') ||
+    hay.includes('mixamo') ||
+    hay.includes('3d') ||
+    hay.includes('mesh') ||
+    hay.includes('rig')
+  ) {
+    criticCategory = 'mesh-3d';
+  }
+
+  return { aiTool, criticCategory };
 }
 
 const TRACK_FILTER_OPTIONS: ReadonlyArray<{
@@ -92,6 +159,9 @@ export function WorkflowPipelinesSection({
   onNotify,
   requestedPipelineId,
   onRequestedPipelineHandled,
+  requestedPipelinePrefill,
+  onRequestedPipelinePrefillHandled,
+  pipelineSyncVersion = 0,
 }: WorkflowPipelinesSectionProps) {
   const initialPersisted = useMemo(
     () => loadPipelineState(getBrowserStorage()),
@@ -141,6 +211,26 @@ export function WorkflowPipelinesSection({
   });
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  // Sync reloaded pipeline state after Project Kit import
+  useEffect(() => {
+    if (pipelineSyncVersion === 0) return;
+    const synced = loadPipelineState(getBrowserStorage());
+    setTrackFilter(synced.trackFilter);
+    setVibeFilter(synced.vibeFilter);
+    if (pipelines.some((p) => p.id === synced.activePipelineId)) {
+      setSelectedPipelineId(synced.activePipelineId);
+    }
+    const merged: Record<string, Record<string, string>> = {};
+    for (const pipeline of pipelines) {
+      const defaults = buildDefaultSharedValues(pipeline);
+      const saved = synced.valuesByPipeline[pipeline.id];
+      merged[pipeline.id] = saved ? { ...defaults, ...saved } : defaults;
+    }
+    setSharedValuesByPipeline(merged);
+    setCompletedByPipeline(synced.completedByPipeline);
+    setHandoffNotesByPipeline(synced.handoffNotesByPipeline);
+  }, [pipelineSyncVersion, pipelines]);
+
   // Sync external navigation jumps (from CommandPalette Ctrl+K or Intent Studio)
   useEffect(() => {
     if (!requestedPipelineId) return;
@@ -167,6 +257,46 @@ export function WorkflowPipelinesSection({
     trackFilter,
     vibeFilter,
     onRequestedPipelineHandled,
+  ]);
+
+  // Sync deep-link prefill launched from Asset Bible
+  useEffect(() => {
+    if (!requestedPipelinePrefill) return;
+    const target = pipelines.find(
+      (p) => p.id === requestedPipelinePrefill.pipelineId
+    );
+    if (!target) {
+      onRequestedPipelinePrefillHandled?.();
+      return;
+    }
+    setSelectedPipelineId(target.id);
+    if (trackFilter !== 'all' && target.productionTrack !== trackFilter) {
+      setTrackFilter('all');
+    }
+    if (vibeFilter !== 'all' && target.vibeFocus !== vibeFilter) {
+      setVibeFilter('all');
+    }
+    setSharedValuesByPipeline((prev) => {
+      const base = prev[target.id] ?? buildDefaultSharedValues(target);
+      return {
+        ...prev,
+        [target.id]: {
+          ...base,
+          ...requestedPipelinePrefill.values,
+        },
+      };
+    });
+    setExpandedSteps((prev) => ({
+      ...prev,
+      [`${target.id}:1`]: true,
+    }));
+    onRequestedPipelinePrefillHandled?.();
+  }, [
+    requestedPipelinePrefill,
+    pipelines,
+    trackFilter,
+    vibeFilter,
+    onRequestedPipelinePrefillHandled,
   ]);
 
   // Persist pipeline workspace state safely to localStorage
@@ -842,29 +972,82 @@ export function WorkflowPipelinesSection({
                           </span>
                         </button>
 
-                        {step.prompt && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (!step.prompt) return;
-                              const prefilled = { ...step.resolvedVariables };
-                              const firstKey = step.prompt.variables[0]?.key;
-                              if (
-                                firstKey &&
-                                step.inheritedFromStep !== null &&
-                                prevHandoffText
-                              ) {
-                                prefilled[firstKey] = `${prefilled[firstKey] ?? ''}\n\n[Kế thừa output từ Bước ${step.inheritedFromStep}]: ${prevHandoffText}`.trim();
-                              }
-                              onOpenStepInPlayground(step.prompt, prefilled);
-                            }}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-400/40 bg-fuchsia-400/12 px-3 py-1.5 text-xs font-semibold text-fuchsia-100 transition hover:bg-fuchsia-400/25"
-                          >
-                            <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" />
-                            <span>Mở trong Playground</span>
-                            <ExternalLink className="h-3 w-3 opacity-75" />
-                          </button>
-                        )}
+                        {step.prompt && (() => {
+                          const buildPrefilled = () => {
+                            const prefilled = { ...step.resolvedVariables };
+                            const firstKey = step.prompt?.variables[0]?.key;
+                            if (
+                              firstKey &&
+                              step.inheritedFromStep !== null &&
+                              prevHandoffText
+                            ) {
+                              prefilled[firstKey] = `${prefilled[firstKey] ?? ''}\n\n[Kế thừa output từ Bước ${step.inheritedFromStep}]: ${prevHandoffText}`.trim();
+                            }
+                            return prefilled;
+                          };
+                          const launchProfile = inferStepLaunchProfile(
+                            step,
+                            activePipeline
+                          );
+                          const stepPrompt = step.prompt;
+                          return (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onOpenStepInPlayground(
+                                    stepPrompt,
+                                    buildPrefilled(),
+                                    { outputMode: 'llm' }
+                                  )
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-400/40 bg-fuchsia-400/12 px-3 py-1.5 text-xs font-semibold text-fuchsia-100 transition hover:bg-fuchsia-400/25"
+                              >
+                                <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" />
+                                <span>Mở Playground</span>
+                                <ExternalLink className="h-3 w-3 opacity-75" />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onOpenStepInPlayground(
+                                    stepPrompt,
+                                    buildPrefilled(),
+                                    {
+                                      outputMode: 'ai-tool',
+                                      aiTool: launchProfile.aiTool,
+                                    }
+                                  )
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/12 px-2.5 py-1.5 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-500/24"
+                              >
+                                <Terminal className="h-3.5 w-3.5 text-emerald-300" />
+                                <span>Công cụ / Colab</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onOpenStepInPlayground(
+                                    stepPrompt,
+                                    buildPrefilled(),
+                                    {
+                                      outputMode: 'critic',
+                                      criticCategory:
+                                        launchProfile.criticCategory,
+                                      criticNote: `[${activePipeline.title} · Bước ${step.stepNumber}] ${step.stageLabel}`,
+                                    }
+                                  )
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/40 bg-rose-500/12 px-2.5 py-1.5 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/24"
+                              >
+                                <Wrench className="h-3.5 w-3.5 text-rose-300" />
+                                <span>Lỗi? Sửa Critic</span>
+                              </button>
+                            </>
+                          );
+                        })()}
 
                         <button
                           type="button"

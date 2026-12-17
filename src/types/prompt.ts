@@ -26,7 +26,7 @@ export type TagMatchMode = 'and' | 'or';
 
 export type QualityGradeFilter = 'All' | 'S' | 'A';
 
-export type WorkspaceTab = 'prompts' | 'pipelines' | 'skills';
+export type WorkspaceTab = 'prompts' | 'pipelines' | 'bible' | 'skills';
 
 export interface PromptVariable {
   key: string;
@@ -241,4 +241,57 @@ export type CriticDefectCategory =
   | 'blender-bpy'
   | 'engine-lookdev';
 
+export type PlaygroundOutputMode = 'llm' | 'ai-tool' | 'critic';
 
+export type AssetItemCategory =
+  | 'character'
+  | 'mob-boss'
+  | 'prop'
+  | 'environment'
+  | 'vfx-anim'
+  | 'ui-icon';
+
+export type AssetProductionStatus =
+  | 'todo'
+  | 'prompted'
+  | 'generated'
+  | 'in-engine';
+
+export interface AssetBibleItem {
+  id: string;
+  code: string;
+  name: string;
+  category: AssetItemCategory;
+  track: ProductionTrack;
+  status: AssetProductionStatus;
+  budget: string;
+  brief: string;
+  promptId: string;
+  pipelineId?: string;
+  recommendedTool: AiToolTarget;
+  notes?: string;
+}
+
+export interface GameProjectProfile {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  styleDna: ProjectStyleDna;
+  assets: AssetBibleItem[];
+}
+
+export interface GameProjectsWorkspace {
+  activeProjectId: string;
+  projects: GameProjectProfile[];
+}
+
+export interface ProjectKitExportEnvelope {
+  schemaVersion: 2;
+  kind: 'promptatlas-project-kit';
+  exportedAt: string;
+  activeProjectId: string;
+  projects: GameProjectProfile[];
+  pipelineState?: PipelinePersistedState;
+  customPrompts: PromptItem[];
+}
