@@ -356,11 +356,48 @@ export const SUBTOPIC_DEFINITIONS: readonly SubtopicDefinition[] = [
     ],
   },
 
-  // Game & 3D Art (9)
+  // Game & 3D Art (11)
+  {
+    id: 'game-cloud-bpy-procedural',
+    category: 'Game & 3D Art',
+    label: 'Trường phái 1: AI + Blender Cloud & Script Thuần',
+    shortLabel: 'T.Phái 1 · Cloud & Code',
+    keywords: [
+      'cloud-bpy-',
+      'cloud-python-',
+      'cloud-shader-',
+      'cloud-svg-',
+      'blender-cloud',
+      'free-cloud-code',
+      'bpy-script',
+      'headless-bpy',
+      'shader-code',
+    ],
+  },
+  {
+    id: 'game-external-web-plugins',
+    category: 'Game & 3D Art',
+    label: 'Trường phái 2: AI + Plugin Web (Leonardo, Meshy, Tripo)',
+    shortLabel: 'T.Phái 2 · Plugin Web',
+    keywords: [
+      'plugin-',
+      'external-plugins',
+      'leonardo-web',
+      'recraft-web',
+      'meshy-web',
+      'tripo3d-web',
+      'hunyuan3d-cloud',
+      'midjourney-web',
+      'ideogram-web',
+      'mixamo-web',
+      'photopea-web',
+      'blender-mcp',
+    ],
+  },
   {
     id: 'game-ai-free-pipeline',
     category: 'Game & 3D Art',
-    label: 'AI + Công cụ Free (Hunyuan3D, ComfyUI, Krita, Blender)',
+    label: 'AI + Công cụ Free (Hunyuan3D Cloud, Blender, Krita, Material Maker)',
     shortLabel: 'AI + Công cụ Free',
     keywords: [
       'free-',
@@ -1216,9 +1253,23 @@ export const SUBTOPIC_DEFINITIONS: readonly SubtopicDefinition[] = [
 
 export const QUICK_USECASE_PRESETS: readonly QuickUsecasePreset[] = [
   {
+    id: 'preset-cloud-bpy-dual-track',
+    label: 'Trường phái 1 · Blender Cloud & Script Thuần',
+    hint: 'Headless bpy, Colab, Shader, Pillow Atlas cho DST, Diablo IV, PoE 2',
+    category: 'Game & 3D Art',
+    subtopicId: 'game-cloud-bpy-procedural',
+  },
+  {
+    id: 'preset-external-web-plugins',
+    label: 'Trường phái 2 · AI + Plugin Web Ngoài',
+    hint: 'Leonardo, Meshy, Tripo3D, Midjourney, Mixamo, Hunyuan3D Cloud',
+    category: 'Game & 3D Art',
+    subtopicId: 'game-external-web-plugins',
+  },
+  {
     id: 'preset-ai-free-assets',
     label: 'AI + Tool Free Tạo Asset Game',
-    hint: 'Hunyuan3D, TRELLIS, ComfyUI, Material Maker, Krita, Blender',
+    hint: 'Hunyuan3D Cloud, Blender, Krita, Material Maker, Godot',
     category: 'Game & 3D Art',
     subtopicId: 'game-ai-free-pipeline',
   },

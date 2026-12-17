@@ -138,11 +138,11 @@ Tự kiểm định checklist các trường hợp biên (edge cases) trước k
     expect(report.unusedDeclaredVariables).toEqual(['unused_var']);
   });
 
-  it('verifies v4.0 100% Grade S quality gates across the full 680-prompt SEED_PROMPTS library', () => {
+  it('verifies v4.1 100% Grade S quality gates across the full 700-prompt SEED_PROMPTS library', () => {
     const summary = benchmarkPromptLibrary(SEED_PROMPTS);
 
-    expect(summary.totalPrompts).toBe(680);
-    expect(summary.gradeCounts.S).toBe(680);
+    expect(summary.totalPrompts).toBe(700);
+    expect(summary.gradeCounts.S).toBe(700);
     expect(summary.gradeCounts.A).toBe(0);
     expect(summary.gradeCounts.B).toBe(0);
     expect(summary.gradeCounts.C).toBe(0);
@@ -162,7 +162,7 @@ Tự kiểm định checklist các trường hợp biên (edge cases) trước k
     }
 
     const packReports = summary.reports.slice(150);
-    expect(packReports).toHaveLength(530);
+    expect(packReports).toHaveLength(550);
     for (const report of packReports) {
       expect(
         report.totalScore,

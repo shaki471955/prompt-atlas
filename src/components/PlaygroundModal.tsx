@@ -2,18 +2,20 @@ import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Award,
-  Box,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
   Cpu,
+  Download,
   FileCode2,
+  Globe,
   Image as ImageIcon,
   RotateCcw,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Terminal,
   X,
 } from 'lucide-react';
 import type {
@@ -56,9 +58,11 @@ const TARGET_MODELS: TargetModel[] = [
 ];
 
 const AI_TOOL_TARGETS: AiToolTarget[] = [
-  'comfyui-flux',
+  'blender-cloud-bpy',
+  'leonardo-web',
+  'meshy-tripo-web',
   'midjourney',
-  'hunyuan3d-trellis',
+  'hunyuan3d-space',
 ];
 
 const GRADE_BADGE_STYLE: Record<'S' | 'A' | 'B' | 'C', string> = {
@@ -134,7 +138,7 @@ export function PlaygroundModal({
     () => !builtInGuard
   );
   const [outputMode, setOutputMode] = useState<'llm' | 'ai-tool'>('llm');
-  const [aiTool, setAiTool] = useState<AiToolTarget>('comfyui-flux');
+  const [aiTool, setAiTool] = useState<AiToolTarget>('blender-cloud-bpy');
   const [aspectRatio, setAspectRatio] = useState<AspectRatioPreset>('1:1');
   const [showScorecard, setShowScorecard] = useState(false);
   const [copiedMode, setCopiedMode] = useState<
@@ -211,6 +215,24 @@ export function PlaygroundModal({
     onCopied(prompt.id);
     setCopiedMode(mode);
     window.setTimeout(() => setCopiedMode(null), 1800);
+  };
+
+  const handleDownloadBlenderScript = () => {
+    if (!aiAdapted.blenderScript) return;
+    const filename =
+      aiAdapted.scriptFilename ?? 'promptatlas_blender_cloud.py';
+    const blob = new Blob([aiAdapted.blenderScript], {
+      type: 'text/x-python;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    onCopied(prompt.id);
   };
 
   return (
@@ -472,7 +494,7 @@ export function PlaygroundModal({
                 }`}
               >
                 <ImageIcon className="h-3.5 w-3.5 text-fuchsia-300" />
-                <span>Ảnh &amp; 3D AI (ComfyUI / MJ / 3D)</span>
+                <span>Công cụ Cloud &amp; Script (2 Trường phái)</span>
               </button>
             </div>
 
@@ -514,37 +536,73 @@ export function PlaygroundModal({
               </div>
             ) : (
               <div className="mb-3 rounded-2xl border border-fuchsia-400/25 bg-[#0A0C16]/95 p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-200">
-                    <Box className="h-3.5 w-3.5 text-fuchsia-300" />
-                    <span>Công cụ Ảnh / 3D đích:</span>
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {AI_TOOL_TARGETS.map((toolId) => {
-                      const profile = AI_TOOL_PROFILES[toolId];
-                      const active = aiTool === toolId;
-                      return (
-                        <button
-                          key={toolId}
-                          type="button"
-                          onClick={() => setAiTool(toolId)}
-                          aria-pressed={active}
-                          className={`rounded-lg border px-2.5 py-1 font-mono-code text-[11px] transition-all ${
-                            active
-                              ? 'border-fuchsia-400/60 bg-fuchsia-500/20 text-fuchsia-100'
-                              : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white'
-                          }`}
-                        >
-                          {profile.shortLabel}
-                        </button>
-                      );
-                    })}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-200">
+                      <Terminal className="h-3.5 w-3.5 text-emerald-300" />
+                      <span>Trường phái 1 · Free/Cloud Code:</span>
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {AI_TOOL_TARGETS.filter(
+                        (toolId) =>
+                          AI_TOOL_PROFILES[toolId].track === 'free-cloud-code'
+                      ).map((toolId) => {
+                        const profile = AI_TOOL_PROFILES[toolId];
+                        const active = aiTool === toolId;
+                        return (
+                          <button
+                            key={toolId}
+                            type="button"
+                            onClick={() => setAiTool(toolId)}
+                            aria-pressed={active}
+                            className={`rounded-lg border px-2.5 py-1 font-mono-code text-[11px] transition-all ${
+                              active
+                                ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-100'
+                                : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white'
+                            }`}
+                          >
+                            {profile.shortLabel}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-fuchsia-200">
+                      <Globe className="h-3.5 w-3.5 text-fuchsia-300" />
+                      <span>Trường phái 2 · Plugin Web Ngoài:</span>
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {AI_TOOL_TARGETS.filter(
+                        (toolId) =>
+                          AI_TOOL_PROFILES[toolId].track === 'external-web-plugins'
+                      ).map((toolId) => {
+                        const profile = AI_TOOL_PROFILES[toolId];
+                        const active = aiTool === toolId;
+                        return (
+                          <button
+                            key={toolId}
+                            type="button"
+                            onClick={() => setAiTool(toolId)}
+                            aria-pressed={active}
+                            className={`rounded-lg border px-2.5 py-1 font-mono-code text-[11px] transition-all ${
+                              active
+                                ? 'border-fuchsia-400/60 bg-fuchsia-500/20 text-fuchsia-100'
+                                : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white'
+                            }`}
+                          >
+                            {profile.shortLabel}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 
                 <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-2.5">
                   <span className="font-mono-code text-[11px] text-slate-400">
-                    Tỷ lệ khung hình:
+                    Tỷ lệ khung hình / Render:
                   </span>
                   <div className="flex flex-wrap gap-1">
                     {ASPECT_RATIO_PRESETS.map((preset) => (
@@ -638,6 +696,17 @@ export function PlaygroundModal({
               </div>
             ) : (
               <div className="mt-4 flex flex-wrap items-center justify-end gap-2.5">
+                {aiAdapted.blenderScript && (
+                  <button
+                    type="button"
+                    onClick={handleDownloadBlenderScript}
+                    className="flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-semibold text-emerald-100 transition-all hover:bg-emerald-500/25"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>Tải script .py</span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => handleCopy('ai-positive')}

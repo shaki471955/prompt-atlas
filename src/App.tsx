@@ -139,6 +139,7 @@ export function App() {
   const [isTransferOpen, setIsTransferOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [requestedSkillSlug, setRequestedSkillSlug] = useState<string | null>(null);
+  const [requestedPipelineId, setRequestedPipelineId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -512,6 +513,19 @@ export function App() {
     setRequestedSkillSlug(null);
   }, []);
 
+  const handleCommandSelectPipeline = useCallback((pipeline: { id: string }) => {
+    setIsCommandPaletteOpen(false);
+    setPlaygroundState(null);
+    setIsComposeOpen(false);
+    setIsTransferOpen(false);
+    setActiveTab('pipelines');
+    setRequestedPipelineId(pipeline.id);
+  }, []);
+
+  const handleRequestedPipelineHandled = useCallback(() => {
+    setRequestedPipelineId(null);
+  }, []);
+
   const resetFilters = () => {
     setSearchQuery('');
     setActiveCategory('All');
@@ -775,13 +789,17 @@ export function App() {
                 );
               }}
               onNotify={showToast}
+              requestedPipelineId={requestedPipelineId}
+              onRequestedPipelineHandled={handleRequestedPipelineHandled}
             />
           ) : (
             <>
               {/* Natural-Language Messy-Input Intent Router & Compiler */}
               <IntentStudioPanel
                 prompts={prompts}
+                pipelines={PRODUCTION_PIPELINES}
                 onOpenPlaygroundWithDraft={handleOpenPlaygroundWithDraft}
+                onOpenPipeline={handleCommandSelectPipeline}
                 onCopyCompiled={handleCopyCompiledText}
               />
 
@@ -959,7 +977,7 @@ export function App() {
               </span>
               <span>·</span>
               <span>
-                {prompts.length} Prompts · {SKILLS_CATALOG.length} Skills VI · Three.js GLSL
+                {prompts.length} Prompts · {PRODUCTION_PIPELINES.length} Pipelines · {SKILLS_CATALOG.length} Skills VI · Three.js GLSL
               </span>
             </div>
             <div className="font-mono-code text-[11px] text-slate-500">
@@ -1023,9 +1041,11 @@ export function App() {
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         prompts={prompts}
+        pipelines={PRODUCTION_PIPELINES}
         skills={SKILLS_CATALOG}
         onClose={() => setIsCommandPaletteOpen(false)}
         onSelectPrompt={handleCommandSelectPrompt}
+        onSelectPipeline={handleCommandSelectPipeline}
         onSelectSkill={handleCommandSelectSkill}
         onCopyPrompt={handleCopyPrompt}
         onCopySkill={handleCopySkill}

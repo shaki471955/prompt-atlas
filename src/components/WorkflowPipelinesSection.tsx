@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -8,13 +8,27 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Filter,
+  GitMerge,
+  Globe,
   Layers,
   RotateCcw,
   Sparkles,
+  Terminal,
   Wrench,
 } from 'lucide-react';
-import type { ProductionPipeline, PromptItem } from '../types/prompt';
+import type {
+  ProductionPipeline,
+  ProductionTrack,
+  PromptItem,
+  VibeFocus,
+} from '../types/prompt';
 import { evaluatePromptQuality } from '../utils/promptQuality';
+import {
+  STORAGE_KEYS,
+  loadPipelineState,
+  saveJsonSafe,
+} from '../utils/storageMigration';
 import {
   buildDefaultSharedValues,
   buildPipelineMarkdownFilename,
@@ -31,6 +45,37 @@ interface WorkflowPipelinesSectionProps {
   ) => void;
   onCopyCompiled: (text: string, prompt?: PromptItem) => Promise<void>;
   onNotify: (message: string, options?: { variant?: 'success' | 'info' | 'error' }) => void;
+  requestedPipelineId?: string | null;
+  onRequestedPipelineHandled?: () => void;
+}
+
+const TRACK_FILTER_OPTIONS: ReadonlyArray<{
+  id: ProductionTrack | 'all';
+  label: string;
+}> = [
+  { id: 'all', label: 'Tất cả Trường phái' },
+  { id: 'free-cloud-code', label: 'Trường phái 1 · Free / Cloud Code' },
+  { id: 'external-web-plugins', label: 'Trường phái 2 · Plugin Web Ngoài' },
+];
+
+const VIBE_FILTER_OPTIONS: ReadonlyArray<{
+  id: VibeFocus | 'all';
+  label: string;
+}> = [
+  { id: 'all', label: 'Tất cả Vibe' },
+  { id: 'DST', label: 'DST' },
+  { id: 'Diablo IV', label: 'Diablo IV' },
+  { id: 'PoE 2', label: 'PoE 2' },
+  { id: 'Multi-Vibe', label: 'Đa Vibe & Studio' },
+];
+
+function getBrowserStorage(): Storage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 export function WorkflowPipelinesSection({
@@ -39,25 +84,103 @@ export function WorkflowPipelinesSection({
   onOpenStepInPlayground,
   onCopyCompiled,
   onNotify,
+  requestedPipelineId,
+  onRequestedPipelineHandled,
 }: WorkflowPipelinesSectionProps) {
-  const [selectedPipelineId, setSelectedPipelineId] = useState<string>(
-    () => pipelines[0]?.id ?? ''
+  const initialPersisted = useMemo(
+    () => loadPipelineState(getBrowserStorage()),
+    []
   );
+
+  const [trackFilter, setTrackFilter] = useState<ProductionTrack | 'all'>(
+    () => initialPersisted.trackFilter
+  );
+  const [vibeFilter, setVibeFilter] = useState<VibeFocus | 'all'>(
+    () => initialPersisted.vibeFilter
+  );
+  const [selectedPipelineId, setSelectedPipelineId] = useState<string>(() => {
+    const exists = pipelines.some(
+      (p) => p.id === initialPersisted.activePipelineId
+    );
+    return exists ? initialPersisted.activePipelineId : (pipelines[0]?.id ?? '');
+  });
+
   const [sharedValuesByPipeline, setSharedValuesByPipeline] = useState<
     Record<string, Record<string, string>>
   >(() => {
     const initial: Record<string, Record<string, string>> = {};
     for (const pipeline of pipelines) {
-      initial[pipeline.id] = buildDefaultSharedValues(pipeline);
+      const defaults = buildDefaultSharedValues(pipeline);
+      const saved = initialPersisted.valuesByPipeline[pipeline.id];
+      initial[pipeline.id] = saved ? { ...defaults, ...saved } : defaults;
     }
     return initial;
   });
-  const [completedSteps, setCompletedSteps] = useState<Record<string, boolean>>({});
+
+  const [completedByPipeline, setCompletedByPipeline] = useState<
+    Record<string, number[]>
+  >(() => initialPersisted.completedByPipeline);
+
+  const [handoffNotesByPipeline, setHandoffNotesByPipeline] = useState<
+    Record<string, Record<number, string>>
+  >(() => initialPersisted.handoffNotesByPipeline);
+
   const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>(() => {
-    const first = pipelines[0];
-    return first ? { [`${first.id}:1`]: true } : {};
+    const initialId = pipelines.some(
+      (p) => p.id === initialPersisted.activePipelineId
+    )
+      ? initialPersisted.activePipelineId
+      : pipelines[0]?.id;
+    return initialId ? { [`${initialId}:1`]: true } : {};
   });
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Sync external navigation jumps (from CommandPalette Ctrl+K or Intent Studio)
+  useEffect(() => {
+    if (!requestedPipelineId) return;
+    const target = pipelines.find((p) => p.id === requestedPipelineId);
+    if (!target) {
+      onRequestedPipelineHandled?.();
+      return;
+    }
+    setSelectedPipelineId(target.id);
+    if (trackFilter !== 'all' && target.productionTrack !== trackFilter) {
+      setTrackFilter('all');
+    }
+    if (vibeFilter !== 'all' && target.vibeFocus !== vibeFilter) {
+      setVibeFilter('all');
+    }
+    setExpandedSteps((prev) => ({
+      ...prev,
+      [`${target.id}:1`]: true,
+    }));
+    onRequestedPipelineHandled?.();
+  }, [
+    requestedPipelineId,
+    pipelines,
+    trackFilter,
+    vibeFilter,
+    onRequestedPipelineHandled,
+  ]);
+
+  // Persist pipeline workspace state safely to localStorage
+  useEffect(() => {
+    saveJsonSafe(getBrowserStorage(), STORAGE_KEYS.pipelineState, {
+      activePipelineId: selectedPipelineId,
+      completedByPipeline,
+      valuesByPipeline: sharedValuesByPipeline,
+      handoffNotesByPipeline,
+      trackFilter,
+      vibeFilter,
+    });
+  }, [
+    selectedPipelineId,
+    completedByPipeline,
+    sharedValuesByPipeline,
+    handoffNotesByPipeline,
+    trackFilter,
+    vibeFilter,
+  ]);
 
   const promptsById = useMemo(() => {
     const map = new Map<string, PromptItem>();
@@ -67,10 +190,25 @@ export function WorkflowPipelinesSection({
     return map;
   }, [prompts]);
 
-  const activePipeline = useMemo(
-    () => pipelines.find((p) => p.id === selectedPipelineId) ?? pipelines[0],
-    [pipelines, selectedPipelineId]
-  );
+  const filteredPipelines = useMemo(() => {
+    return pipelines.filter((pipeline) => {
+      if (trackFilter !== 'all' && pipeline.productionTrack !== trackFilter) {
+        return false;
+      }
+      if (vibeFilter !== 'all' && pipeline.vibeFocus !== vibeFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [pipelines, trackFilter, vibeFilter]);
+
+  const activePipeline = useMemo(() => {
+    const listToSearch =
+      filteredPipelines.length > 0 ? filteredPipelines : pipelines;
+    return (
+      listToSearch.find((p) => p.id === selectedPipelineId) ?? listToSearch[0]
+    );
+  }, [filteredPipelines, pipelines, selectedPipelineId]);
 
   const currentSharedValues = useMemo(() => {
     if (!activePipeline) return {};
@@ -80,17 +218,30 @@ export function WorkflowPipelinesSection({
     );
   }, [activePipeline, sharedValuesByPipeline]);
 
+  const currentHandoffNotes = useMemo(() => {
+    if (!activePipeline) return {};
+    return handoffNotesByPipeline[activePipeline.id] ?? {};
+  }, [activePipeline, handoffNotesByPipeline]);
+
   const resolvedSteps = useMemo(() => {
     if (!activePipeline) return [];
-    return resolvePipelineSteps(activePipeline, currentSharedValues, promptsById);
-  }, [activePipeline, currentSharedValues, promptsById]);
+    return resolvePipelineSteps(
+      activePipeline,
+      currentSharedValues,
+      promptsById,
+      currentHandoffNotes
+    );
+  }, [activePipeline, currentSharedValues, promptsById, currentHandoffNotes]);
 
   if (!activePipeline) {
     return null;
   }
 
-  const completedCount = resolvedSteps.filter(
-    (step) => completedSteps[`${activePipeline.id}:${step.stepNumber}`]
+  const activeCompletedSet = new Set<number>(
+    completedByPipeline[activePipeline.id] ?? []
+  );
+  const completedCount = resolvedSteps.filter((step) =>
+    activeCompletedSet.has(step.stepNumber)
   ).length;
   const progressPct =
     resolvedSteps.length > 0
@@ -122,6 +273,21 @@ export function WorkflowPipelinesSection({
     }));
   };
 
+  const handleChangeHandoffNote = (stepNumber: number, value: string) => {
+    setHandoffNotesByPipeline((prev) => {
+      const currentMap = { ...(prev[activePipeline.id] ?? {}) };
+      if (value.trim().length === 0 && value.length === 0) {
+        delete currentMap[stepNumber];
+      } else {
+        currentMap[stepNumber] = value;
+      }
+      return {
+        ...prev,
+        [activePipeline.id]: currentMap,
+      };
+    });
+  };
+
   const handleResetSharedVars = () => {
     setSharedValuesByPipeline((prev) => ({
       ...prev,
@@ -133,11 +299,17 @@ export function WorkflowPipelinesSection({
   };
 
   const toggleStepCompleted = (stepNumber: number) => {
-    const key = `${activePipeline.id}:${stepNumber}`;
-    setCompletedSteps((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
+    setCompletedByPipeline((prev) => {
+      const existing = prev[activePipeline.id] ?? [];
+      const has = existing.includes(stepNumber);
+      const nextList = has
+        ? existing.filter((n) => n !== stepNumber)
+        : [...existing, stepNumber].sort((a, b) => a - b);
+      return {
+        ...prev,
+        [activePipeline.id]: nextList,
+      };
+    });
   };
 
   const toggleStepExpanded = (stepNumber: number) => {
@@ -188,14 +360,14 @@ export function WorkflowPipelinesSection({
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-fuchsia-400/35 bg-fuchsia-400/10 px-3 py-1 font-mono-code text-[11px] font-semibold uppercase tracking-wider text-fuchsia-200">
               <Layers className="h-3.5 w-3.5 text-fuchsia-300" />
-              Asset &amp; Studio Production Pipelines · 0đ Toolchain
+              Dual-Track Cloud Asset Studio · {pipelines.length} Dây chuyền · Zero Local GPU
             </span>
             <h2 className="font-display mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Dây chuyền Sản xuất Đa bước Khép kín
+              Dây chuyền 2 Trường phái · DST · Diablo IV · PoE 2
             </h2>
             <p className="mt-1.5 max-w-3xl text-sm text-slate-300">
-              Điền bối cảnh chung 1 lần duy nhất ở dưới — toàn bộ 5 bước từ Art Bible, Concept 2D, Mesh 3D,
-              Animation/VFX/Audio tới Engine LookDev tự động đồng bộ theo thời gian thực.
+              Chọn <strong className="text-emerald-300">Trường phái 1 (Free/Cloud Code)</strong> hoặc{' '}
+              <strong className="text-fuchsia-300">Trường phái 2 (AI + Plugin Web Ngoài)</strong>, điền bối cảnh chung và ghi kết quả chuyển tiếp Output Chaining từ Bước 1→5.
             </p>
           </div>
 
@@ -227,68 +399,162 @@ export function WorkflowPipelinesSection({
           </div>
         </div>
 
-        {/* 8 Pipeline Picker Cards */}
-        <div
-          role="listbox"
-          aria-label="Chọn dây chuyền sản xuất"
-          className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
-        >
-          {pipelines.map((pipeline) => {
-            const isSelected = pipeline.id === activePipeline.id;
-            const doneForCard = pipeline.steps.filter(
-              (s) => completedSteps[`${pipeline.id}:${s.stepNumber}`]
-            ).length;
+        {/* Dual-Track + Vibe Filter Rows */}
+        <div className="mt-4 space-y-2.5 rounded-2xl border border-white/[0.08] bg-[#070A12]/80 p-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 font-mono-code text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <Filter className="h-3 w-3 text-cyan-300" />
+              Trường phái:
+            </span>
+            {TRACK_FILTER_OPTIONS.map((opt) => {
+              const count =
+                opt.id === 'all'
+                  ? pipelines.length
+                  : pipelines.filter((p) => p.productionTrack === opt.id).length;
+              const isActive = trackFilter === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTrackFilter(opt.id)}
+                  aria-pressed={isActive}
+                  className={`rounded-lg border px-2.5 py-1 font-mono-code text-[11px] transition-all ${
+                    isActive
+                      ? opt.id === 'free-cloud-code'
+                        ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-100'
+                        : opt.id === 'external-web-plugins'
+                          ? 'border-fuchsia-400/60 bg-fuchsia-500/20 text-fuchsia-100'
+                          : 'border-amber-400/60 bg-amber-400/18 text-amber-100'
+                      : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white'
+                  }`}
+                >
+                  {opt.label} ({count})
+                </button>
+              );
+            })}
+          </div>
 
-            return (
-              <button
-                key={pipeline.id}
-                type="button"
-                role="option"
-                aria-selected={isSelected}
-                onClick={() => handleSelectPipeline(pipeline)}
-                className={`group flex flex-col justify-between rounded-2xl border p-3.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400/60 ${
-                  isSelected
-                    ? 'border-fuchsia-400/60 bg-gradient-to-br from-fuchsia-500/18 via-[#121629] to-amber-500/10 shadow-[0_0_26px_-10px_rgba(232,121,249,0.55)]'
-                    : 'border-white/10 bg-[#080B13]/85 hover:border-white/25 hover:bg-white/[0.05]'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={`rounded-md border px-2 py-0.5 font-mono-code text-[10px] font-semibold ${
-                        isSelected
-                          ? 'border-fuchsia-300/45 bg-fuchsia-400/15 text-fuchsia-100'
-                          : 'border-white/10 bg-white/[0.04] text-slate-300'
-                      }`}
-                    >
-                      {pipeline.badge}
-                    </span>
-                    <span className="font-mono-code text-[11px] tabular-nums text-slate-400">
-                      {doneForCard}/{pipeline.steps.length}
-                    </span>
-                  </div>
-                  <h3 className="mt-2 line-clamp-2 text-sm font-semibold text-white">
-                    {pipeline.title}
-                  </h3>
-                  <p className="mt-1 line-clamp-1 font-mono-code text-[11px] text-amber-200/80">
-                    {pipeline.vibeStyle}
-                  </p>
-                </div>
-
-                <div className="mt-3 flex flex-wrap gap-1">
-                  {pipeline.zeroCostToolchain.slice(0, 3).map((tool) => (
-                    <span
-                      key={tool}
-                      className="rounded border border-white/10 bg-black/30 px-1.5 py-0.5 font-mono-code text-[10px] text-slate-300"
-                    >
-                      {tool}
-                    </span>
-                  ))}
-                </div>
-              </button>
-            );
-          })}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono-code text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Vibe Game:
+            </span>
+            {VIBE_FILTER_OPTIONS.map((opt) => {
+              const count =
+                opt.id === 'all'
+                  ? pipelines.length
+                  : pipelines.filter((p) => p.vibeFocus === opt.id).length;
+              const isActive = vibeFilter === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setVibeFilter(opt.id)}
+                  aria-pressed={isActive}
+                  className={`rounded-lg border px-2.5 py-1 font-mono-code text-[11px] transition-all ${
+                    isActive
+                      ? 'border-cyan-400/60 bg-cyan-400/18 text-cyan-100'
+                      : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white'
+                  }`}
+                >
+                  {opt.label} ({count})
+                </button>
+              );
+            })}
+          </div>
         </div>
+
+        {/* Filtered Pipeline Picker Cards */}
+        {filteredPipelines.length === 0 ? (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] p-5 text-sm text-slate-300">
+            <span>
+              Không có dây chuyền nào khớp cả bộ lọc Trường phái + Vibe đang chọn.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setTrackFilter('all');
+                setVibeFilter('all');
+              }}
+              className="rounded-xl border border-amber-400/45 bg-amber-400/15 px-3.5 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-400/25"
+            >
+              Đặt lại bộ lọc
+            </button>
+          </div>
+        ) : (
+          <div
+            role="listbox"
+            aria-label="Chọn dây chuyền sản xuất"
+            className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {filteredPipelines.map((pipeline) => {
+              const isSelected = pipeline.id === activePipeline.id;
+              const doneSet = new Set(completedByPipeline[pipeline.id] ?? []);
+              const doneForCard = pipeline.steps.filter((s) =>
+                doneSet.has(s.stepNumber)
+              ).length;
+              const isSchool1 = pipeline.productionTrack === 'free-cloud-code';
+
+              return (
+                <button
+                  key={pipeline.id}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => handleSelectPipeline(pipeline)}
+                  className={`group flex flex-col justify-between rounded-2xl border p-3.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400/60 ${
+                    isSelected
+                      ? 'border-fuchsia-400/60 bg-gradient-to-br from-fuchsia-500/18 via-[#121629] to-amber-500/10 shadow-[0_0_26px_-10px_rgba(232,121,249,0.55)]'
+                      : 'border-white/10 bg-[#080B13]/85 hover:border-white/25 hover:bg-white/[0.05]'
+                  }`}
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono-code text-[10px] font-semibold ${
+                            isSchool1
+                              ? 'border-emerald-400/40 bg-emerald-500/12 text-emerald-200'
+                              : 'border-fuchsia-400/40 bg-fuchsia-500/12 text-fuchsia-200'
+                          }`}
+                        >
+                          {isSchool1 ? (
+                            <Terminal className="h-2.5 w-2.5" />
+                          ) : (
+                            <Globe className="h-2.5 w-2.5" />
+                          )}
+                          {isSchool1 ? 'T.Phái 1' : 'T.Phái 2'}
+                        </span>
+                        <span className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 font-mono-code text-[10px] font-semibold text-amber-200">
+                          {pipeline.vibeFocus}
+                        </span>
+                      </div>
+                      <span className="font-mono-code text-[11px] tabular-nums text-slate-400">
+                        {doneForCard}/{pipeline.steps.length}
+                      </span>
+                    </div>
+                    <h3 className="mt-2 line-clamp-2 text-sm font-semibold text-white">
+                      {pipeline.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-1 font-mono-code text-[11px] text-amber-200/80">
+                      {pipeline.vibeStyle}
+                    </p>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-1">
+                    {pipeline.zeroCostToolchain.slice(0, 3).map((tool) => (
+                      <span
+                        key={tool}
+                        className="rounded border border-white/10 bg-black/30 px-1.5 py-0.5 font-mono-code text-[10px] text-slate-300"
+                      >
+                        {tool}
+                      </span>
+                    ))}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Active Pipeline Workspace: Shared Context + 5-Step Timeline */}
@@ -311,7 +577,8 @@ export function WorkflowPipelinesSection({
             </div>
 
             <p className="mt-1.5 text-xs text-slate-400">
-              Chỉnh sửa các ô dưới đây để cập nhật tự động toàn bộ {resolvedSteps.length} bước bên phải.
+              Chỉnh sửa các ô dưới đây để tự động đồng bộ toàn bộ{' '}
+              {resolvedSteps.length} bước và lưu vào trình duyệt.
             </p>
 
             <div className="mt-4 space-y-3.5">
@@ -376,7 +643,7 @@ export function WorkflowPipelinesSection({
               </div>
               <div>
                 <span className="font-mono-code text-[10px] uppercase tracking-wider text-slate-400">
-                  Công cụ 0đ khuyên dùng
+                  Toolchain Cloud / Web / 0đ
                 </span>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {activePipeline.zeroCostToolchain.map((tool) => (
@@ -400,7 +667,7 @@ export function WorkflowPipelinesSection({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-4">
               <div>
                 <span className="font-mono-code text-xs font-semibold uppercase tracking-wider text-cyan-300">
-                  2. Chuỗi Thực Thi {resolvedSteps.length} Bước Tuần Tự
+                  2. Chuỗi Thực Thi {resolvedSteps.length} Bước · Output Chaining
                 </span>
                 <p className="mt-1 text-sm font-medium text-white">
                   {activePipeline.title}
@@ -412,14 +679,19 @@ export function WorkflowPipelinesSection({
             </div>
 
             <div className="mt-5 space-y-4">
-              {resolvedSteps.map((step) => {
+              {resolvedSteps.map((step, stepIndex) => {
                 const stateKey = `${activePipeline.id}:${step.stepNumber}`;
-                const isDone = Boolean(completedSteps[stateKey]);
+                const isDone = activeCompletedSet.has(step.stepNumber);
                 const isExpanded = Boolean(expandedSteps[stateKey]);
                 const quality = step.prompt
                   ? evaluatePromptQuality(step.prompt)
                   : null;
                 const copyBtnKey = `step-${step.stepNumber}`;
+                const isLastStep = stepIndex === resolvedSteps.length - 1;
+                const prevHandoffText =
+                  step.inheritedFromStep !== null
+                    ? (currentHandoffNotes[step.inheritedFromStep] ?? '').trim()
+                    : '';
 
                 return (
                   <article
@@ -458,6 +730,12 @@ export function WorkflowPipelinesSection({
                             <span className="rounded-md border border-cyan-400/25 bg-cyan-400/10 px-2 py-0.5 font-mono-code text-[11px] text-cyan-200">
                               {step.freeToolNote}
                             </span>
+                            {step.inheritedFromStep !== null && (
+                              <span className="inline-flex items-center gap-1 rounded-md border border-fuchsia-400/40 bg-fuchsia-500/15 px-2 py-0.5 font-mono-code text-[11px] font-semibold text-fuchsia-200">
+                                <GitMerge className="h-3 w-3" />
+                                Kế thừa output từ Bước {step.inheritedFromStep}
+                              </span>
+                            )}
                             {quality && (
                               <span className="rounded-md border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 font-mono-code text-[11px] text-emerald-200">
                                 {quality.totalScore}/100 · Hạng {quality.grade}
@@ -514,13 +792,19 @@ export function WorkflowPipelinesSection({
                         {step.prompt && (
                           <button
                             type="button"
-                            onClick={() =>
-                              step.prompt &&
-                              onOpenStepInPlayground(
-                                step.prompt,
-                                step.resolvedVariables
-                              )
-                            }
+                            onClick={() => {
+                              if (!step.prompt) return;
+                              const prefilled = { ...step.resolvedVariables };
+                              const firstKey = step.prompt.variables[0]?.key;
+                              if (
+                                firstKey &&
+                                step.inheritedFromStep !== null &&
+                                prevHandoffText
+                              ) {
+                                prefilled[firstKey] = `${prefilled[firstKey] ?? ''}\n\n[Kế thừa output từ Bước ${step.inheritedFromStep}]: ${prevHandoffText}`.trim();
+                              }
+                              onOpenStepInPlayground(step.prompt, prefilled);
+                            }}
                             className="inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-400/40 bg-fuchsia-400/12 px-3 py-1.5 text-xs font-semibold text-fuchsia-100 transition hover:bg-fuchsia-400/25"
                           >
                             <Sparkles className="h-3.5 w-3.5 text-fuchsia-300" />
@@ -545,10 +829,49 @@ export function WorkflowPipelinesSection({
                       </div>
                     </div>
 
+                    {/* Output Chaining Handoff Box */}
+                    {!isLastStep && (
+                      <div className="mt-3 rounded-xl border border-white/[0.08] bg-[#060811]/90 p-3">
+                        <label
+                          htmlFor={`handoff-${activePipeline.id}-${step.stepNumber}`}
+                          className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-slate-300"
+                        >
+                          <span className="inline-flex items-center gap-1.5 text-fuchsia-200">
+                            <GitMerge className="h-3.5 w-3.5 text-fuchsia-300" />
+                            Ghi chú / Kết quả chuyển sang Bước {step.stepNumber + 1} (Output Chaining)
+                          </span>
+                          {step.handoffNoteForNext.length > 0 && (
+                            <span className="font-mono-code text-[10px] text-emerald-300">
+                              Đang nối tự động vào Bước {step.stepNumber + 1}
+                            </span>
+                          )}
+                        </label>
+                        <textarea
+                          id={`handoff-${activePipeline.id}-${step.stepNumber}`}
+                          rows={2}
+                          value={currentHandoffNotes[step.stepNumber] ?? ''}
+                          onChange={(e) =>
+                            handleChangeHandoffNote(
+                              step.stepNumber,
+                              e.target.value
+                            )
+                          }
+                          placeholder={`Dán kết quả chốt từ Bước ${step.stepNumber} (VD: Bảng màu Hex, Seed đã khóa, Poly budget...) để tự động truyền vào Prompt Bước ${step.stepNumber + 1}...`}
+                          className="mt-1.5 w-full rounded-lg border border-white/10 bg-[#04050A] px-2.5 py-2 text-xs text-slate-100 placeholder-slate-500 transition focus:border-fuchsia-400/60 focus:outline-none"
+                        />
+                      </div>
+                    )}
+
                     {isExpanded && (
                       <div className="mt-3.5 border-t border-white/[0.08] pt-3">
-                        <div className="flex items-center justify-between text-[11px] font-mono-code text-slate-400">
-                          <span>Compiled Prompt (Đồng bộ trực tiếp với Bối cảnh Chung)</span>
+                        <div className="flex items-center justify-between font-mono-code text-[11px] text-slate-400">
+                          <span>
+                            Compiled Prompt (Đồng bộ Bối cảnh Chung
+                            {step.inheritedFromStep !== null
+                              ? ` + Output Bước ${step.inheritedFromStep}`
+                              : ''}
+                            )
+                          </span>
                           <span>ID: {step.promptId}</span>
                         </div>
                         <pre className="font-mono-code mt-2 max-h-72 overflow-y-auto whitespace-pre-wrap rounded-xl border border-white/10 bg-[#05070D] p-3.5 text-xs leading-relaxed text-slate-200">

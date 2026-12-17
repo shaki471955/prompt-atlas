@@ -19,7 +19,7 @@ import {
 
 describe('promptTaxonomy & faceted discovery', () => {
   it('maps 100% of curated prompts to >= 1 subtopic within their own category', () => {
-    expect(SEED_PROMPTS.length).toBeGreaterThanOrEqual(680);
+    expect(SEED_PROMPTS.length).toBeGreaterThanOrEqual(700);
     expect(DOMAIN_TAB_ORDER[0]).toBe('Graphics & 3D');
     expect(DOMAIN_TAB_ORDER[1]).toBe('Game & 3D Art');
 
@@ -41,8 +41,8 @@ describe('promptTaxonomy & faceted discovery', () => {
     }
   });
 
-  it('guarantees all curated subtopics have at least 5 matching prompts', () => {
-    expect(SUBTOPIC_DEFINITIONS).toHaveLength(45);
+  it('guarantees all curated subtopics have at least 5 matching prompts (Dual-Track >= 10)', () => {
+    expect(SUBTOPIC_DEFINITIONS).toHaveLength(47);
 
     const facetCounts = computeFacetCounts(
       SEED_PROMPTS,
@@ -56,10 +56,17 @@ describe('promptTaxonomy & faceted discovery', () => {
       expect(catSubs.some((s) => s.id === sub.id)).toBe(true);
       expect(facetCounts.subtopics[sub.id] ?? 0).toBeGreaterThanOrEqual(5);
     }
+
+    expect(
+      facetCounts.subtopics['game-cloud-bpy-procedural'] ?? 0
+    ).toBeGreaterThanOrEqual(10);
+    expect(
+      facetCounts.subtopics['game-external-web-plugins'] ?? 0
+    ).toBeGreaterThanOrEqual(10);
   });
 
   it('resolves every quick use-case preset to non-empty matching prompts', () => {
-    expect(QUICK_USECASE_PRESETS).toHaveLength(15);
+    expect(QUICK_USECASE_PRESETS).toHaveLength(17);
 
     for (const preset of QUICK_USECASE_PRESETS) {
       const sub = getSubtopicById(preset.subtopicId);
@@ -150,7 +157,9 @@ describe('promptTaxonomy & faceted discovery', () => {
       [],
       []
     );
-    expect(gameFacets.categories['Game & 3D Art']).toBe(145);
+    expect(gameFacets.categories['Game & 3D Art']).toBe(165);
+    expect(gameFacets.subtopics['game-cloud-bpy-procedural']).toBeGreaterThanOrEqual(10);
+    expect(gameFacets.subtopics['game-external-web-plugins']).toBeGreaterThanOrEqual(10);
     expect(gameFacets.subtopics['game-ai-free-pipeline']).toBeGreaterThanOrEqual(30);
     expect(gameFacets.subtopics['game-vibe-diablo-poe2']).toBeGreaterThanOrEqual(10);
     expect(gameFacets.subtopics['game-vibe-dst-indie']).toBeGreaterThanOrEqual(15);
