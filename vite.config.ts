@@ -82,6 +82,12 @@ export default defineConfig({
           ) {
             return 'prompts-core';
           }
+          if (id.includes('/src/data/assetBibleTemplates')) {
+            return 'asset-bible-data';
+          }
+          if (id.includes('/src/utils/colabNotebookBuilder')) {
+            return 'colab-builder';
+          }
           if (
             id.includes('/src/data/promptsPart') ||
             id.includes('/src/data/seedPrompts')

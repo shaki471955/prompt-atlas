@@ -1,4 +1,10 @@
 import type {
+  AiToolTarget,
+  AssetBibleItem,
+  AssetItemCategory,
+  AssetProductionStatus,
+  GameProjectProfile,
+  GameProjectsWorkspace,
   GraphicsMode,
   PipelinePersistedState,
   ProductionTrack,
@@ -11,6 +17,7 @@ import type {
   TargetModel,
   VibeFocus,
 } from '../types/prompt';
+import { buildDefaultGameProjectsWorkspace } from '../data/assetBibleTemplates';
 import { DEFAULT_PROJECT_STYLE_DNA } from './projectStyleDna';
 
 export const STORAGE_KEYS = {
@@ -28,6 +35,7 @@ export const STORAGE_KEYS = {
   mode: 'promptatlas_graphics_mode_v1',
   pipelineState: 'promptatlas_pipeline_state_v1',
   projectStyleDna: 'promptatlas_project_style_dna_v1',
+  gameProjects: 'promptatlas_game_projects_v1',
 } as const;
 
 export interface StorageLike {
@@ -559,52 +567,212 @@ const VALID_STYLE_PRESETS = new Set<ProjectStyleDnaPresetId>([
   'custom',
 ]);
 
+const VALID_ASSET_CATEGORIES = new Set<AssetItemCategory>([
+  'character',
+  'mob-boss',
+  'prop',
+  'environment',
+  'vfx-anim',
+  'ui-icon',
+]);
+
+const VALID_ASSET_TRACKS = new Set<ProductionTrack>([
+  'free-cloud-code',
+  'external-web-plugins',
+]);
+
+const VALID_ASSET_STATUSES = new Set<AssetProductionStatus>([
+  'todo',
+  'prompted',
+  'generated',
+  'in-engine',
+]);
+
+const VALID_AI_TOOLS = new Set<AiToolTarget>([
+  'blender-cloud-bpy',
+  'leonardo-web',
+  'meshy-tripo-web',
+  'midjourney',
+  'hunyuan3d-space',
+]);
+
+export function sanitizeProjectStyleDna(raw: unknown): ProjectStyleDna | null {
+  if (!isRecord(raw)) return null;
+  const fallback: ProjectStyleDna = { ...DEFAULT_PROJECT_STYLE_DNA };
+
+  const presetId: ProjectStyleDnaPresetId =
+    typeof raw.presetId === 'string' &&
+    VALID_STYLE_PRESETS.has(raw.presetId as ProjectStyleDnaPresetId)
+      ? (raw.presetId as ProjectStyleDnaPresetId)
+      : fallback.presetId;
+
+  const vibeFocus: VibeFocus =
+    typeof raw.vibeFocus === 'string' &&
+    VALID_PIPELINE_VIBES.has(raw.vibeFocus as VibeFocus) &&
+    raw.vibeFocus !== 'all'
+      ? (raw.vibeFocus as VibeFocus)
+      : fallback.vibeFocus;
+
+  const readNonEmpty = (val: unknown, def: string): string =>
+    typeof val === 'string' && val.trim().length > 0 ? val.trim() : def;
+
+  return {
+    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : fallback.enabled,
+    presetId,
+    projectName: readNonEmpty(raw.projectName, fallback.projectName),
+    vibeFocus,
+    targetEngine: readNonEmpty(raw.targetEngine, fallback.targetEngine),
+    cameraSpec: readNonEmpty(raw.cameraSpec, fallback.cameraSpec),
+    paletteHex: readNonEmpty(raw.paletteHex, fallback.paletteHex),
+    materialAndLineRules: readNonEmpty(
+      raw.materialAndLineRules,
+      fallback.materialAndLineRules
+    ),
+    polyAndScaleBudget: readNonEmpty(
+      raw.polyAndScaleBudget,
+      fallback.polyAndScaleBudget
+    ),
+    seedOrSrefLock: readNonEmpty(raw.seedOrSrefLock, fallback.seedOrSrefLock),
+    negativeGuardrails: readNonEmpty(
+      raw.negativeGuardrails,
+      fallback.negativeGuardrails
+    ),
+  };
+}
+
 export function loadProjectStyleDna(
   storage: StorageLike | null | undefined,
   key: string = STORAGE_KEYS.projectStyleDna
 ): ProjectStyleDna {
   const fallback: ProjectStyleDna = { ...DEFAULT_PROJECT_STYLE_DNA };
   const parsed = readRawJson(storage, key);
-  if (!isRecord(parsed)) return fallback;
+  return sanitizeProjectStyleDna(parsed) ?? fallback;
+}
 
-  const presetId: ProjectStyleDnaPresetId =
-    typeof parsed.presetId === 'string' &&
-    VALID_STYLE_PRESETS.has(parsed.presetId as ProjectStyleDnaPresetId)
-      ? (parsed.presetId as ProjectStyleDnaPresetId)
-      : fallback.presetId;
+function sanitizeAssetBibleItem(raw: unknown): AssetBibleItem | null {
+  if (!isRecord(raw)) return null;
+  const id = typeof raw.id === 'string' ? raw.id.trim() : '';
+  const code = typeof raw.code === 'string' ? raw.code.trim() : '';
+  const name = typeof raw.name === 'string' ? raw.name.trim() : '';
+  const promptId = typeof raw.promptId === 'string' ? raw.promptId.trim() : '';
+  if (!id || (!code && !name) || !promptId) return null;
 
-  const vibeFocus: VibeFocus =
-    typeof parsed.vibeFocus === 'string' &&
-    VALID_PIPELINE_VIBES.has(parsed.vibeFocus as VibeFocus) &&
-    parsed.vibeFocus !== 'all'
-      ? (parsed.vibeFocus as VibeFocus)
-      : fallback.vibeFocus;
+  const category: AssetItemCategory =
+    typeof raw.category === 'string' &&
+    VALID_ASSET_CATEGORIES.has(raw.category as AssetItemCategory)
+      ? (raw.category as AssetItemCategory)
+      : 'prop';
 
-  const readNonEmpty = (raw: unknown, def: string): string =>
-    typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : def;
+  const track: ProductionTrack =
+    typeof raw.track === 'string' &&
+    VALID_ASSET_TRACKS.has(raw.track as ProductionTrack)
+      ? (raw.track as ProductionTrack)
+      : 'free-cloud-code';
+
+  const status: AssetProductionStatus =
+    typeof raw.status === 'string' &&
+    VALID_ASSET_STATUSES.has(raw.status as AssetProductionStatus)
+      ? (raw.status as AssetProductionStatus)
+      : 'todo';
+
+  const recommendedTool: AiToolTarget =
+    typeof raw.recommendedTool === 'string' &&
+    VALID_AI_TOOLS.has(raw.recommendedTool as AiToolTarget)
+      ? (raw.recommendedTool as AiToolTarget)
+      : 'blender-cloud-bpy';
 
   return {
-    enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : fallback.enabled,
-    presetId,
-    projectName: readNonEmpty(parsed.projectName, fallback.projectName),
-    vibeFocus,
-    targetEngine: readNonEmpty(parsed.targetEngine, fallback.targetEngine),
-    cameraSpec: readNonEmpty(parsed.cameraSpec, fallback.cameraSpec),
-    paletteHex: readNonEmpty(parsed.paletteHex, fallback.paletteHex),
-    materialAndLineRules: readNonEmpty(
-      parsed.materialAndLineRules,
-      fallback.materialAndLineRules
-    ),
-    polyAndScaleBudget: readNonEmpty(
-      parsed.polyAndScaleBudget,
-      fallback.polyAndScaleBudget
-    ),
-    seedOrSrefLock: readNonEmpty(parsed.seedOrSrefLock, fallback.seedOrSrefLock),
-    negativeGuardrails: readNonEmpty(
-      parsed.negativeGuardrails,
-      fallback.negativeGuardrails
-    ),
+    id,
+    code: code || name,
+    name: name || code,
+    category,
+    track,
+    status,
+    budget:
+      typeof raw.budget === 'string' && raw.budget.trim().length > 0
+        ? raw.budget.trim()
+        : '< 4,000 tris · PBR 1K',
+    brief:
+      typeof raw.brief === 'string' && raw.brief.trim().length > 0
+        ? raw.brief.trim()
+        : name || code,
+    promptId,
+    pipelineId:
+      typeof raw.pipelineId === 'string' && raw.pipelineId.trim().length > 0
+        ? raw.pipelineId.trim()
+        : undefined,
+    recommendedTool,
+    notes:
+      typeof raw.notes === 'string' && raw.notes.trim().length > 0
+        ? raw.notes.trim()
+        : undefined,
   };
+}
+
+export function sanitizeGameProjectProfile(
+  raw: unknown
+): GameProjectProfile | null {
+  if (!isRecord(raw)) return null;
+  const id = typeof raw.id === 'string' ? raw.id.trim() : '';
+  const name = typeof raw.name === 'string' ? raw.name.trim() : '';
+  const styleDna = sanitizeProjectStyleDna(raw.styleDna);
+  if (!id || !name || !styleDna) return null;
+
+  const assetsRaw = Array.isArray(raw.assets) ? raw.assets : [];
+  const assets: AssetBibleItem[] = [];
+  const seenAssetIds = new Set<string>();
+  for (const entry of assetsRaw) {
+    const cleanAsset = sanitizeAssetBibleItem(entry);
+    if (cleanAsset && !seenAssetIds.has(cleanAsset.id)) {
+      seenAssetIds.add(cleanAsset.id);
+      assets.push(cleanAsset);
+    }
+  }
+
+  const now = new Date().toISOString();
+  return {
+    id,
+    name,
+    createdAt:
+      typeof raw.createdAt === 'string' && raw.createdAt.trim()
+        ? raw.createdAt.trim()
+        : now,
+    updatedAt:
+      typeof raw.updatedAt === 'string' && raw.updatedAt.trim()
+        ? raw.updatedAt.trim()
+        : now,
+    styleDna,
+    assets,
+  };
+}
+
+export function loadGameProjectsWorkspace(
+  storage: StorageLike | null | undefined,
+  legacyStyleDna?: ProjectStyleDna,
+  key: string = STORAGE_KEYS.gameProjects
+): GameProjectsWorkspace {
+  const parsed = readRawJson(storage, key);
+  if (isRecord(parsed) && Array.isArray(parsed.projects)) {
+    const projects: GameProjectProfile[] = [];
+    const seenIds = new Set<string>();
+    for (const entry of parsed.projects) {
+      const clean = sanitizeGameProjectProfile(entry);
+      if (clean && !seenIds.has(clean.id)) {
+        seenIds.add(clean.id);
+        projects.push(clean);
+      }
+    }
+    if (projects.length > 0) {
+      const requestedId =
+        typeof parsed.activeProjectId === 'string' ? parsed.activeProjectId : '';
+      const activeProjectId = projects.some((p) => p.id === requestedId)
+        ? requestedId
+        : projects[0].id;
+      return { activeProjectId, projects };
+    }
+  }
+
+  return buildDefaultGameProjectsWorkspace(legacyStyleDna);
 }
 
 export function saveJsonSafe(

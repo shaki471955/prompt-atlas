@@ -24,6 +24,7 @@ import type {
   AiToolTarget,
   AspectRatioPreset,
   CriticDefectCategory,
+  PlaygroundOutputMode,
   ProjectStyleDna,
   PromptItem,
   TargetModel,
@@ -37,6 +38,11 @@ import {
   CRITIC_DEFECT_PROFILES,
   buildAssetCriticPrompt,
 } from '../utils/assetCriticBuilder';
+import {
+  buildColabNotebookFilename,
+  buildSingleAssetColabNotebook,
+  serializeColabNotebook,
+} from '../utils/colabNotebookBuilder';
 import {
   adaptPromptForModel,
   hasBuiltInMessyInputGuard,
@@ -55,9 +61,17 @@ interface PlaygroundModalProps {
   projectStyleDna?: ProjectStyleDna | null;
   onClose: () => void;
   onCopied: (promptId: string) => void;
+  onNotify?: (
+    message: string,
+    options?: { variant?: 'success' | 'info' | 'error' }
+  ) => void;
   initialDraftInput?: string;
   initialTargetModel?: TargetModel;
   initialValuesOverride?: Record<string, string>;
+  initialOutputMode?: PlaygroundOutputMode;
+  initialAiTool?: AiToolTarget;
+  initialCriticCategory?: CriticDefectCategory;
+  initialCriticNote?: string;
 }
 
 const TARGET_MODELS: TargetModel[] = [
@@ -88,9 +102,14 @@ export function PlaygroundModal({
   projectStyleDna,
   onClose,
   onCopied,
+  onNotify,
   initialDraftInput,
   initialTargetModel,
   initialValuesOverride,
+  initialOutputMode,
+  initialAiTool,
+  initialCriticCategory,
+  initialCriticNote,
 }: PlaygroundModalProps) {
   const variableList = useMemo(() => {
     const keys = extractVariableKeys(prompt.content);
@@ -149,18 +168,23 @@ export function PlaygroundModal({
   const [enableMessyGuard, setEnableMessyGuard] = useState<boolean>(
     () => !builtInGuard
   );
-  const [outputMode, setOutputMode] = useState<'llm' | 'ai-tool' | 'critic'>(
-    'llm'
+  const [outputMode, setOutputMode] = useState<PlaygroundOutputMode>(
+    () => initialOutputMode ?? 'llm'
   );
-  const [aiTool, setAiTool] = useState<AiToolTarget>('blender-cloud-bpy');
+  const [aiTool, setAiTool] = useState<AiToolTarget>(
+    () => initialAiTool ?? 'blender-cloud-bpy'
+  );
   const [aspectRatio, setAspectRatio] = useState<AspectRatioPreset>('1:1');
   const [applyStyleDna, setApplyStyleDna] = useState<boolean>(() =>
     Boolean(projectStyleDna?.enabled)
   );
-  const [criticCategory, setCriticCategory] =
-    useState<CriticDefectCategory>('image-2d');
+  const [criticCategory, setCriticCategory] = useState<CriticDefectCategory>(
+    () => initialCriticCategory ?? 'image-2d'
+  );
   const [criticSymptoms, setCriticSymptoms] = useState<string[]>([]);
-  const [criticNote, setCriticNote] = useState('');
+  const [criticNote, setCriticNote] = useState<string>(
+    () => initialCriticNote ?? ''
+  );
   const [criticErrorLog, setCriticErrorLog] = useState('');
   const [showScorecard, setShowScorecard] = useState(false);
   const [copiedMode, setCopiedMode] = useState<
@@ -172,14 +196,22 @@ export function PlaygroundModal({
     setTargetModel(initialTargetModel ?? prompt.model);
     setEnableMessyGuard(!builtInGuard);
     setApplyStyleDna(Boolean(projectStyleDna?.enabled));
+    setCriticCategory(initialCriticCategory ?? 'image-2d');
     setCriticSymptoms([]);
-    setCriticNote('');
+    setCriticNote(initialCriticNote ?? '');
     setCriticErrorLog('');
     setShowScorecard(false);
-    setOutputMode('llm');
+    setOutputMode(initialOutputMode ?? 'llm');
+    if (initialAiTool) {
+      setAiTool(initialAiTool);
+    }
   }, [
     initialValues,
     initialTargetModel,
+    initialOutputMode,
+    initialAiTool,
+    initialCriticCategory,
+    initialCriticNote,
     prompt.id,
     prompt.model,
     builtInGuard,
@@ -335,6 +367,34 @@ export function PlaygroundModal({
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
     onCopied(prompt.id);
+  };
+
+  const handleDownloadColabNotebook = () => {
+    if (!aiAdapted.blenderScript) return;
+    const doc = buildSingleAssetColabNotebook({
+      prompt,
+      values,
+      aspectRatio,
+      styleDna: effectiveStyleDna,
+      blenderScript: aiAdapted.blenderScript,
+    });
+    const filename = buildColabNotebookFilename(prompt.id);
+    const blob = new Blob([serializeColabNotebook(doc)], {
+      type: 'application/x-ipynb+json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    onCopied(prompt.id);
+    onNotify?.(
+      `Đã tải Notebook Colab (${filename}) — mở trên Google Colab bấm Runtime → Run all!`,
+      { variant: 'success' }
+    );
   };
 
   return (
@@ -787,6 +847,16 @@ export function PlaygroundModal({
                     {aiAdapted.tool.badge}
                   </span>
                 </div>
+                {aiTool === 'blender-cloud-bpy' && (
+                  <p className="mt-2 rounded-lg border border-emerald-400/25 bg-emerald-500/[0.06] px-2.5 py-1.5 text-[11px] text-emerald-100/90">
+                    Không cần cài Blender hay GPU Local: bấm{' '}
+                    <strong className="text-emerald-200">
+                      Tải Colab (.ipynb)
+                    </strong>{' '}
+                    bên dưới → mở Google Colab → <code className="font-mono-code">Run All</code>{' '}
+                    để tự xuất <code className="font-mono-code">.glb</code> + ảnh kiểm lỗi 4 góc.
+                  </p>
+                )}
               </div>
             ) : (
               <div className="mb-3 rounded-2xl border border-rose-400/25 bg-[#100A10]/95 p-3.5">
@@ -940,14 +1010,25 @@ export function PlaygroundModal({
             ) : outputMode === 'ai-tool' ? (
               <div className="mt-4 flex flex-wrap items-center justify-end gap-2.5">
                 {aiAdapted.blenderScript && (
-                  <button
-                    type="button"
-                    onClick={handleDownloadBlenderScript}
-                    className="flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-semibold text-emerald-100 transition-all hover:bg-emerald-500/25"
-                  >
-                    <Download className="h-4 w-4" />
-                    <span>Tải script .py</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleDownloadColabNotebook}
+                      className="flex items-center gap-1.5 rounded-xl border border-cyan-400/45 bg-gradient-to-r from-emerald-500/20 to-cyan-500/20 px-4 py-2.5 text-xs font-semibold text-emerald-100 transition-all hover:brightness-110"
+                    >
+                      <Download className="h-4 w-4 text-cyan-300" />
+                      <span>Tải Colab (.ipynb)</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleDownloadBlenderScript}
+                      className="flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-semibold text-emerald-100 transition-all hover:bg-emerald-500/25"
+                    >
+                      <Download className="h-4 w-4" />
+                      <span>Tải script .py</span>
+                    </button>
+                  </>
                 )}
 
                 <button

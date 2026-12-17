@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import type { PromptItem } from '../../types/prompt';
 import { SEED_PROMPTS } from '../../data/seedPrompts';
+import { PROJECT_STYLE_DNA_PRESETS } from '../projectStyleDna';
 import {
   STORAGE_KEYS,
   loadCollections,
+  loadGameProjectsWorkspace,
   loadGraphicsMode,
   loadInitialPrompts,
   loadPipelineState,
@@ -399,5 +401,35 @@ describe('storageMigration', () => {
     expect(sanitized.presetId).toBe('diablo4-grimdark');
     expect(sanitized.vibeFocus).toBe('Diablo IV');
     expect(sanitized.projectName.length).toBeGreaterThan(5);
+  });
+
+  it('TC-MIG-10: hydrates 3 default projects, migrates active v4.2 Style DNA, and recovers from corrupt payloads', () => {
+    const emptyStorage = new MemoryStorage();
+    const defaultWs = loadGameProjectsWorkspace(emptyStorage);
+    expect(defaultWs.projects).toHaveLength(3);
+    expect(defaultWs.activeProjectId).toBe('proj-diablo4-grimdark');
+
+    // Legacy v4.2 DST lock automatically activates & carries over into DST project
+    const legacyDst = {
+      ...PROJECT_STYLE_DNA_PRESETS['dst-25d-ink'],
+      projectName: 'DST Custom Monsoon Run',
+      enabled: true,
+    };
+    const migratedWs = loadGameProjectsWorkspace(emptyStorage, legacyDst);
+    expect(migratedWs.activeProjectId).toBe('proj-dst-25d-ink');
+    const dstProj = migratedWs.projects.find((p) => p.id === 'proj-dst-25d-ink');
+    expect(dstProj?.name).toBe('DST Custom Monsoon Run');
+    expect(dstProj?.styleDna.enabled).toBe(true);
+
+    // Valid stored workspace round-trips cleanly
+    saveJsonSafe(emptyStorage, STORAGE_KEYS.gameProjects, migratedWs);
+    const reloaded = loadGameProjectsWorkspace(emptyStorage);
+    expect(reloaded.activeProjectId).toBe('proj-dst-25d-ink');
+    expect(reloaded.projects).toHaveLength(3);
+
+    // Corrupt workspace JSON falls back safely to defaults
+    emptyStorage.setItem(STORAGE_KEYS.gameProjects, '{corrupted_json');
+    const safeRecovery = loadGameProjectsWorkspace(emptyStorage);
+    expect(safeRecovery.projects).toHaveLength(3);
   });
 });

@@ -7,6 +7,7 @@ import {
   Code2,
   Cpu,
   Feather,
+  FolderKanban,
   Gamepad2,
   GraduationCap,
   Layers,
@@ -22,11 +23,14 @@ interface DomainTabsBarProps {
   activeCategory: 'All' | PromptCategory;
   totalPromptsCount: number;
   pipelinesCount: number;
+  assetBibleCount: number;
+  assetBibleDoneCount: number;
   skillsCount: number;
   categoryCounts: Record<PromptCategory, number>;
   onSelectAllDomains: () => void;
   onSelectDomain: (category: PromptCategory) => void;
   onSelectPipelinesTab: () => void;
+  onSelectAssetBibleTab: () => void;
   onSelectSkillsTab: () => void;
 }
 
@@ -68,15 +72,19 @@ export function DomainTabsBar({
   activeCategory,
   totalPromptsCount,
   pipelinesCount,
+  assetBibleCount,
+  assetBibleDoneCount,
   skillsCount,
   categoryCounts,
   onSelectAllDomains,
   onSelectDomain,
   onSelectPipelinesTab,
+  onSelectAssetBibleTab,
   onSelectSkillsTab,
 }: DomainTabsBarProps) {
   const isAllDomains = activeTab === 'prompts' && activeCategory === 'All';
   const isPipelinesActive = activeTab === 'pipelines';
+  const isBibleActive = activeTab === 'bible';
   const isSkillsActive = activeTab === 'skills';
 
   return (
@@ -89,7 +97,7 @@ export function DomainTabsBar({
         aria-label="Tab không gian theo từng lĩnh vực"
         className="glass-panel rounded-3xl border border-white/10 bg-[#0B0E18]/85 p-3 backdrop-blur-xl sm:p-4"
       >
-        {/* Top strip: Overview Tab vs Production Pipelines Tab vs SkillHub Tab */}
+        {/* Top strip: Overview Tab vs Production Pipelines Tab vs Asset Bible vs SkillHub Tab */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-1 font-mono-code text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -132,6 +140,24 @@ export function DomainTabsBar({
               <span>Dây chuyền Asset</span>
               <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono-code text-[11px] tabular-nums">
                 {pipelinesCount}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isBibleActive}
+              onClick={onSelectAssetBibleTab}
+              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 sm:text-sm ${
+                isBibleActive
+                  ? 'border-emerald-400/60 bg-gradient-to-r from-emerald-500/24 to-cyan-400/15 text-emerald-100 shadow-[0_0_22px_-8px_rgba(16,185,129,0.55)]'
+                  : 'border-white/10 bg-white/[0.03] text-slate-300 hover:border-emerald-400/40 hover:bg-emerald-400/10 hover:text-emerald-100'
+              }`}
+            >
+              <FolderKanban className="h-3.5 w-3.5 text-emerald-300" />
+              <span>Asset Bible</span>
+              <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono-code text-[11px] tabular-nums">
+                {assetBibleDoneCount}/{assetBibleCount}
               </span>
             </button>
 

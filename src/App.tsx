@@ -12,7 +12,10 @@ import { PromptCard } from './components/PromptCard';
 import { PlaygroundModal } from './components/PlaygroundModal';
 import { ComposeModal } from './components/ComposeModal';
 import { SkillsVaultSection } from './components/SkillsVaultSection';
-import { WorkflowPipelinesSection } from './components/WorkflowPipelinesSection';
+import {
+  WorkflowPipelinesSection,
+  type PipelineStepLaunchOptions,
+} from './components/WorkflowPipelinesSection';
 import { FilterWorkbench } from './components/FilterWorkbench';
 import { BulkSelectionBar } from './components/BulkSelectionBar';
 import { CommandPalette } from './components/CommandPalette';
@@ -22,11 +25,19 @@ import { ProjectStyleDnaBar } from './components/ProjectStyleDnaBar';
 import { SEED_PROMPTS } from './data/seedPrompts';
 import { PRODUCTION_PIPELINES } from './data/workflows';
 import { SKILLS_CATALOG } from './data/skillsCatalog';
+import { createProjectProfileFromPreset } from './data/assetBibleTemplates';
+import {
+  buildAssetPipelinePrefill,
+  buildAssetPromptPrefill,
+} from './utils/assetBible';
+import type { ProjectKitImportResult } from './utils/projectKitTransfer';
 import {
   STORAGE_KEYS,
   loadCollections,
+  loadGameProjectsWorkspace,
   loadGraphicsMode,
   loadInitialPrompts,
+  loadPipelineState,
   loadProjectStyleDna,
   loadStringArray,
   saveCompactPromptState,
@@ -51,9 +62,16 @@ import {
   serializePromptsToMarkdown,
 } from './utils/promptTransfer';
 import type {
+  AiToolTarget,
+  AssetBibleItem,
+  CriticDefectCategory,
+  GameProjectProfile,
+  GameProjectsWorkspace,
   GraphicsMode,
   ImportValidationResult,
+  PlaygroundOutputMode,
   ProjectStyleDna,
+  ProjectStyleDnaPresetId,
   PromptCategory,
   PromptCollection,
   PromptItem,
@@ -72,6 +90,12 @@ const ShaderBackdrop = lazy(() =>
   }))
 );
 
+const AssetBibleSection = lazy(() =>
+  import('./components/AssetBibleSection').then((m) => ({
+    default: m.AssetBibleSection,
+  }))
+);
+
 interface ToastState {
   message: string;
   variant: 'info' | 'success' | 'error';
@@ -82,6 +106,10 @@ interface PlaygroundState {
   draftInput?: string;
   targetModel?: TargetModel;
   initialValuesOverride?: Record<string, string>;
+  outputMode?: PlaygroundOutputMode;
+  aiTool?: AiToolTarget;
+  criticCategory?: CriticDefectCategory;
+  criticNote?: string;
 }
 
 const PAGE_SIZE = 24;
@@ -111,17 +139,36 @@ export function App() {
   const [graphicsMode, setGraphicsMode] = useState<GraphicsMode>(() =>
     loadGraphicsMode(getBrowserStorage(), STORAGE_KEYS.mode)
   );
-  const [projectStyleDna, setProjectStyleDna] = useState<ProjectStyleDna>(() =>
-    loadProjectStyleDna(getBrowserStorage(), STORAGE_KEYS.projectStyleDna)
+  const [gameProjectsWorkspace, setGameProjectsWorkspace] =
+    useState<GameProjectsWorkspace>(() => {
+      const storage = getBrowserStorage();
+      const legacyDna = loadProjectStyleDna(
+        storage,
+        STORAGE_KEYS.projectStyleDna
+      );
+      return loadGameProjectsWorkspace(
+        storage,
+        legacyDna,
+        STORAGE_KEYS.gameProjects
+      );
+    });
+
+  const activeProject = useMemo(
+    () =>
+      gameProjectsWorkspace.projects.find(
+        (p) => p.id === gameProjectsWorkspace.activeProjectId
+      ) ?? gameProjectsWorkspace.projects[0],
+    [gameProjectsWorkspace]
   );
 
+  const projectStyleDna = activeProject.styleDna;
+
   useEffect(() => {
-    saveJsonSafe(
-      getBrowserStorage(),
-      STORAGE_KEYS.projectStyleDna,
-      projectStyleDna
-    );
-  }, [projectStyleDna]);
+    const storage = getBrowserStorage();
+    saveJsonSafe(storage, STORAGE_KEYS.gameProjects, gameProjectsWorkspace);
+    saveJsonSafe(storage, STORAGE_KEYS.projectStyleDna, activeProject.styleDna);
+  }, [gameProjectsWorkspace, activeProject.styleDna]);
+
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -154,6 +201,12 @@ export function App() {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [requestedSkillSlug, setRequestedSkillSlug] = useState<string | null>(null);
   const [requestedPipelineId, setRequestedPipelineId] = useState<string | null>(null);
+  const [requestedPipelinePrefill, setRequestedPipelinePrefill] = useState<{
+    pipelineId: string;
+    values: Record<string, string>;
+    assetLabel?: string;
+  } | null>(null);
+  const [pipelineSyncVersion, setPipelineSyncVersion] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -488,13 +541,201 @@ export function App() {
   );
 
   const handleOpenPipelineStepInPlayground = useCallback(
-    (prompt: PromptItem, prefilledValues?: Record<string, string>) => {
+    (
+      prompt: PromptItem,
+      prefilledValues?: Record<string, string>,
+      launchOptions?: PipelineStepLaunchOptions
+    ) => {
       setPlaygroundState({
         prompt,
         initialValuesOverride: prefilledValues,
+        outputMode: launchOptions?.outputMode,
+        aiTool: launchOptions?.aiTool,
+        criticCategory: launchOptions?.criticCategory,
+        criticNote: launchOptions?.criticNote,
       });
     },
     []
+  );
+
+  const handleChangeActiveProjectStyleDna = useCallback(
+    (nextDna: ProjectStyleDna) => {
+      const now = new Date().toISOString();
+      setGameProjectsWorkspace((prev) => ({
+        ...prev,
+        projects: prev.projects.map((proj) =>
+          proj.id === prev.activeProjectId
+            ? {
+                ...proj,
+                name: nextDna.projectName,
+                updatedAt: now,
+                styleDna: nextDna,
+              }
+            : proj
+        ),
+      }));
+    },
+    []
+  );
+
+  const handleSelectProject = useCallback(
+    (projectId: string) => {
+      setGameProjectsWorkspace((prev) => {
+        const target = prev.projects.find((p) => p.id === projectId);
+        if (!target) return prev;
+        showToast(
+          `Đã chuyển sang dự án "${target.name}" (${target.assets.length} assets)`,
+          { variant: 'info' }
+        );
+        return {
+          ...prev,
+          activeProjectId: target.id,
+        };
+      });
+    },
+    [showToast]
+  );
+
+  const handleCreateProject = useCallback(
+    (
+      name: string,
+      presetId: Exclude<ProjectStyleDnaPresetId, 'custom'>
+    ) => {
+      const created = createProjectProfileFromPreset(presetId, name, {
+        enabled: true,
+      });
+      setGameProjectsWorkspace((prev) => ({
+        activeProjectId: created.id,
+        projects: [created, ...prev.projects],
+      }));
+      showToast(
+        `Đã khởi tạo dự án "${created.name}" kèm ${created.assets.length} Starter Assets!`,
+        { variant: 'success' }
+      );
+    },
+    [showToast]
+  );
+
+  const handleUpdateProject = useCallback((nextProj: GameProjectProfile) => {
+    setGameProjectsWorkspace((prev) => ({
+      ...prev,
+      projects: prev.projects.map((proj) =>
+        proj.id === nextProj.id ? nextProj : proj
+      ),
+    }));
+  }, []);
+
+  const handleLaunchAssetInPlayground = useCallback(
+    (
+      item: AssetBibleItem,
+      mode: PlaygroundOutputMode,
+      aiTool?: AiToolTarget,
+      criticCategory?: CriticDefectCategory
+    ) => {
+      const targetPrompt =
+        prompts.find((p) => p.id === item.promptId) ?? prompts[0];
+      if (!targetPrompt) return;
+      const prefilled = buildAssetPromptPrefill(
+        item,
+        targetPrompt,
+        projectStyleDna
+      );
+      if (item.status === 'todo') {
+        const now = new Date().toISOString();
+        setGameProjectsWorkspace((prev) => ({
+          ...prev,
+          projects: prev.projects.map((proj) =>
+            proj.id === prev.activeProjectId
+              ? {
+                  ...proj,
+                  updatedAt: now,
+                  assets: proj.assets.map((a) =>
+                    a.id === item.id ? { ...a, status: 'prompted' } : a
+                  ),
+                }
+              : proj
+          ),
+        }));
+      }
+      setPlaygroundState({
+        prompt: targetPrompt,
+        initialValuesOverride: prefilled,
+        outputMode: mode,
+        aiTool,
+        criticCategory,
+        criticNote: `[${item.code}] ${item.name} — ${item.brief}`,
+      });
+    },
+    [prompts, projectStyleDna]
+  );
+
+  const handleLaunchAssetInPipeline = useCallback(
+    (item: AssetBibleItem) => {
+      const targetPipeline =
+        PRODUCTION_PIPELINES.find((p) => p.id === item.pipelineId) ??
+        PRODUCTION_PIPELINES[0];
+      if (!targetPipeline) return;
+      const values = buildAssetPipelinePrefill(
+        item,
+        targetPipeline,
+        projectStyleDna
+      );
+      setRequestedPipelinePrefill({
+        pipelineId: targetPipeline.id,
+        values,
+        assetLabel: item.code,
+      });
+      setActiveTab('pipelines');
+      showToast(
+        `Đã nạp [${item.code}] vào Dây chuyền "${targetPipeline.title}"`,
+        { variant: 'success' }
+      );
+    },
+    [projectStyleDna, showToast]
+  );
+
+  const handleRequestedPipelinePrefillHandled = useCallback(() => {
+    setRequestedPipelinePrefill(null);
+  }, []);
+
+  const handleImportProjectKit = useCallback(
+    (kit: Extract<ProjectKitImportResult, { ok: true }>) => {
+      setGameProjectsWorkspace((prev) => {
+        const byId = new Map(prev.projects.map((p) => [p.id, p]));
+        for (const incoming of kit.projects) {
+          byId.set(incoming.id, incoming);
+        }
+        return {
+          activeProjectId: kit.activeProjectId,
+          projects: Array.from(byId.values()),
+        };
+      });
+
+      if (kit.pipelineState) {
+        saveJsonSafe(
+          getBrowserStorage(),
+          STORAGE_KEYS.pipelineState,
+          kit.pipelineState
+        );
+        setPipelineSyncVersion((v) => v + 1);
+      }
+
+      if (kit.promptImport.validPrompts.length > 0) {
+        setPrompts((prev) => {
+          const existingIds = new Set(prev.map((p) => p.id));
+          const fresh = kit.promptImport.validPrompts.filter(
+            (p) => !existingIds.has(p.id)
+          );
+          return fresh.length > 0 ? [...fresh, ...prev] : prev;
+        });
+      }
+
+      showToast(
+        `Đã khôi phục Project Kit (${kit.projects.length} dự án, ${kit.totalAssetsCount} assets)!`,
+        { variant: 'success', durationMs: 4200 }
+      );
+    },
+    [showToast]
   );
 
   const handleCopyCompiledText = useCallback(
@@ -559,6 +800,16 @@ export function App() {
     () => new Set(prompts.map((p) => p.id)),
     [prompts]
   );
+
+  const assetBibleDoneCount = useMemo(
+    () => activeProject.assets.filter((a) => a.status === 'in-engine').length,
+    [activeProject.assets]
+  );
+
+  const customPrompts = useMemo(() => {
+    const seedIds = new Set(SEED_PROMPTS.map((p) => p.id));
+    return prompts.filter((p) => !seedIds.has(p.id));
+  }, [prompts]);
 
   const filterState = useMemo<PromptFilterState>(
     () => ({
@@ -763,12 +1014,14 @@ export function App() {
             onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           />
 
-          {/* Dedicated Per-Domain Studio Tab Bar + Asset Pipelines + SkillHub Switcher */}
+          {/* Dedicated Per-Domain Studio Tab Bar + Asset Pipelines + Asset Bible + SkillHub Switcher */}
           <DomainTabsBar
             activeTab={activeTab}
             activeCategory={activeCategory}
             totalPromptsCount={prompts.length}
             pipelinesCount={PRODUCTION_PIPELINES.length}
+            assetBibleCount={activeProject.assets.length}
+            assetBibleDoneCount={assetBibleDoneCount}
             skillsCount={SKILLS_CATALOG.length}
             categoryCounts={facetCounts.categories}
             onSelectAllDomains={() => {
@@ -780,14 +1033,22 @@ export function App() {
               handleSelectCategory(category);
             }}
             onSelectPipelinesTab={() => setActiveTab('pipelines')}
+            onSelectAssetBibleTab={() => setActiveTab('bible')}
             onSelectSkillsTab={() => setActiveTab('skills')}
           />
 
-          {/* Global Game Project Style DNA Lock (DST / Diablo IV / PoE 2) */}
+          {/* Global Game Project Style DNA Lock + Multi-Project Switcher */}
           {activeTab !== 'skills' && (
             <ProjectStyleDnaBar
               styleDna={projectStyleDna}
-              onChangeStyleDna={setProjectStyleDna}
+              projects={gameProjectsWorkspace.projects}
+              activeProjectId={gameProjectsWorkspace.activeProjectId}
+              assetBibleCount={activeProject.assets.length}
+              assetBibleDoneCount={assetBibleDoneCount}
+              onSelectProject={handleSelectProject}
+              onCreateProject={handleCreateProject}
+              onOpenAssetBible={() => setActiveTab('bible')}
+              onChangeStyleDna={handleChangeActiveProjectStyleDna}
               onNotify={showToast}
             />
           )}
@@ -800,6 +1061,22 @@ export function App() {
               requestedSkillSlug={requestedSkillSlug}
               onRequestedSkillHandled={handleRequestedSkillHandled}
             />
+          ) : activeTab === 'bible' ? (
+            <Suspense
+              fallback={
+                <div className="mx-auto max-w-7xl px-4 py-12 text-center font-mono-code text-xs text-slate-400 sm:px-6 lg:px-8">
+                  Đang mở xưởng Asset Bible &amp; Batch Studio...
+                </div>
+              }
+            >
+              <AssetBibleSection
+                project={activeProject}
+                onUpdateProject={handleUpdateProject}
+                onLaunchAssetInPlayground={handleLaunchAssetInPlayground}
+                onLaunchAssetInPipeline={handleLaunchAssetInPipeline}
+                onNotify={showToast}
+              />
+            </Suspense>
           ) : activeTab === 'pipelines' ? (
             <WorkflowPipelinesSection
               pipelines={PRODUCTION_PIPELINES}
@@ -815,6 +1092,11 @@ export function App() {
               onNotify={showToast}
               requestedPipelineId={requestedPipelineId}
               onRequestedPipelineHandled={handleRequestedPipelineHandled}
+              requestedPipelinePrefill={requestedPipelinePrefill}
+              onRequestedPipelinePrefillHandled={
+                handleRequestedPipelinePrefillHandled
+              }
+              pipelineSyncVersion={pipelineSyncVersion}
             />
           ) : (
             <>
@@ -1034,8 +1316,13 @@ export function App() {
             initialDraftInput={playgroundState.draftInput}
             initialTargetModel={playgroundState.targetModel}
             initialValuesOverride={playgroundState.initialValuesOverride}
+            initialOutputMode={playgroundState.outputMode}
+            initialAiTool={playgroundState.aiTool}
+            initialCriticCategory={playgroundState.criticCategory}
+            initialCriticNote={playgroundState.criticNote}
             onClose={() => setPlaygroundState(null)}
             onCopied={incrementCopies}
+            onNotify={showToast}
           />
         )}
       </AnimatePresence>
@@ -1055,8 +1342,12 @@ export function App() {
             prompts={prompts}
             filteredPrompts={filteredPrompts}
             bookmarkedIds={bookmarkedIds}
+            gameProjectsWorkspace={gameProjectsWorkspace}
+            pipelineState={loadPipelineState(getBrowserStorage())}
+            customPrompts={customPrompts}
             onClose={() => setIsTransferOpen(false)}
             onImportPrompts={handleImportPrompts}
+            onImportProjectKit={handleImportProjectKit}
             onNotify={showToast}
           />
         )}
