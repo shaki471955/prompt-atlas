@@ -103,7 +103,7 @@ describe('seedPrompts & PROMPTS_PART_1..9 integrity (TC-SEED-01..04)', () => {
     }
   });
 
-  it('TC-SEED-02: guarantees strict 1:1 variable parity across 100% of all 150 SEED_PROMPTS', () => {
+  it('TC-SEED-02: guarantees strict 1:1 variable parity across 100% of all 700 SEED_PROMPTS', () => {
     for (const prompt of SEED_PROMPTS) {
       const extracted = extractVariableKeys(prompt.content);
       const declared = prompt.variables.map((v) => v.key);
@@ -134,7 +134,7 @@ describe('seedPrompts & PROMPTS_PART_1..9 integrity (TC-SEED-01..04)', () => {
     }
   });
 
-  it('TC-SEED-03: covers all 8 PromptCategory (>=17 each) and all 5 TargetModel (>=20 each) with 100% framework metadata', () => {
+  it('TC-SEED-03: covers all 9 PromptCategory (>=60 each) and all 5 TargetModel (>=130 each) with 100% framework metadata', () => {
     const totalCatCounts = new Map<PromptCategory, number>();
     const totalModelCounts = new Map<TargetModel, number>();
 

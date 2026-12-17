@@ -763,3 +763,61 @@ export function parseAiParamsResponse(
     ignoredKeys,
   };
 }
+
+export function buildMissingParamsFollowupPrompt(options: {
+  targetTitle: string;
+  missingVariables: readonly ParamVariableDescriptor[];
+  existingValues?: Record<string, string>;
+}): string {
+  const { targetTitle, missingVariables, existingValues } = options;
+  if (missingVariables.length === 0) return '';
+
+  const acceptedEntries = existingValues
+    ? Object.entries(existingValues).filter(
+        ([k, v]) => isSafeJsonKey(k) && typeof v === 'string' && v.trim().length > 0
+      )
+    : [];
+
+  const missingLines = missingVariables
+    .map(
+      (v, idx) =>
+        `${idx + 1}. \`${v.key}\` — **${v.label}** (Gợi ý: ${v.placeholder})`
+    )
+    .join('\n');
+
+  const jsonSkeleton = missingVariables
+    .map(
+      (v, idx) =>
+        `  "${v.key}": "giá trị tối ưu cho ${v.label}"${idx < missingVariables.length - 1 ? ',' : ''}`
+    )
+    .join('\n');
+
+  const lines: string[] = [
+    `Câu trả lời JSON vừa rồi cho "${targetTitle}" vẫn còn thiếu ${missingVariables.length} biến bắt buộc.`,
+    '',
+  ];
+
+  if (acceptedEntries.length > 0) {
+    lines.push(
+      `Các biến đã chốt giữ nguyên (${acceptedEntries.length}): ${acceptedEntries.map(([k]) => `\`${k}\``).join(', ')}.`,
+      ''
+    );
+  }
+
+  lines.push(
+    'Hãy bổ sung ĐÚNG các biến còn thiếu dưới đây (dựa theo ngữ cảnh chúng ta vừa trao đổi):',
+    missingLines,
+    '',
+    'Quy tắc bắt buộc:',
+    '- CHỈ xuất ĐÚNG MỘT block ```json duy nhất chứa toàn bộ key còn thiếu bên dưới.',
+    '- Mọi giá trị phải là chuỗi (string) thuần túy, KHÔNG lồng object con và KHÔNG đổi tên key.',
+    '',
+    '```json',
+    '{',
+    jsonSkeleton,
+    '}',
+    '```'
+  );
+
+  return lines.join('\n');
+}

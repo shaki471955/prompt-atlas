@@ -49,6 +49,11 @@ describe('Google Colab .ipynb Builder (v4.3)', () => {
     expect(reparsed.cells[2].source.join('')).toContain('%%writefile /content/generate_');
     expect(reparsed.cells[2].source.join('')).toContain('bpy.ops.export_scene.gltf');
     expect(reparsed.cells[3].source.join('')).toContain('%%writefile /content/run_qa_turntable.py');
+    const qaScript = reparsed.cells[3].source.join('');
+    expect(qaScript).toContain('bpy.context.scene.render.engine = "CYCLES"');
+    expect(qaScript).toContain('bpy.context.scene.cycles.device = "CPU"');
+    expect(qaScript).not.toContain('BLENDER_EEVEE_NEXT');
+    expect(qaScript).not.toContain('direction =');
     expect(reparsed.cells[4].source.join('')).toContain('turntable_qa.png');
     expect(reparsed.cells[4].source.join('')).toContain('qa_report.json');
     expect(reparsed.cells[4].source.join('')).toContain('google.colab');

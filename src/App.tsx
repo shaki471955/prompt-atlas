@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
 import {
   RotateCcw,
   Sparkles,
@@ -22,6 +22,7 @@ import { CommandPalette } from './components/CommandPalette';
 import { TransferModal } from './components/TransferModal';
 import { IntentStudioPanel } from './components/IntentStudioPanel';
 import { ProjectStyleDnaBar } from './components/ProjectStyleDnaBar';
+import { StudioErrorBoundary } from './components/ui/StudioErrorBoundary';
 import { SEED_PROMPTS } from './data/seedPrompts';
 import { PRODUCTION_PIPELINES } from './data/workflows';
 import { SKILLS_CATALOG } from './data/skillsCatalog';
@@ -110,7 +111,6 @@ interface PlaygroundState {
   aiTool?: AiToolTarget;
   criticCategory?: CriticDefectCategory;
   criticNote?: string;
-  openParamFinder?: boolean;
   paramIdea?: string;
 }
 
@@ -171,10 +171,27 @@ export function App() {
     saveJsonSafe(storage, STORAGE_KEYS.projectStyleDna, activeProject.styleDna);
   }, [gameProjectsWorkspace, activeProject.styleDna]);
 
+  const manualMotionOverrideRef = useRef(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return false;
+    }
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (event: MediaQueryListEvent) => {
+      if (!manualMotionOverrideRef.current) {
+        setReducedMotion(event.matches);
+      }
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('prompts');
   const [searchQuery, setSearchQuery] = useState('');
@@ -535,10 +552,6 @@ export function App() {
     setPlaygroundState({ prompt });
   }, []);
 
-  const handleOpenParamFinder = useCallback((prompt: PromptItem) => {
-    setPlaygroundState({ prompt, openParamFinder: true });
-  }, []);
-
   const handleOpenPlaygroundWithDraft = useCallback(
     (prompt: PromptItem, draftInput: string, targetModel: TargetModel) => {
       setPlaygroundState({ prompt, draftInput, targetModel });
@@ -637,7 +650,7 @@ export function App() {
       mode: PlaygroundOutputMode,
       aiTool?: AiToolTarget,
       criticCategory?: CriticDefectCategory,
-      options?: { openParamFinder?: boolean; initialIdea?: string }
+      initialIdea?: string
     ) => {
       const targetPrompt =
         prompts.find((p) => p.id === item.promptId) ?? prompts[0];
@@ -671,8 +684,7 @@ export function App() {
         aiTool,
         criticCategory,
         criticNote: `[${item.code}] ${item.name} — ${item.brief}`,
-        openParamFinder: options?.openParamFinder,
-        paramIdea: options?.initialIdea,
+        paramIdea: initialIdea,
       });
     },
     [prompts, projectStyleDna]
@@ -972,121 +984,136 @@ export function App() {
     });
   };
 
+  const shaderFallback = (
+    <div
+      className="pointer-events-none fixed inset-0 z-0"
+      style={{
+        background:
+          'radial-gradient(circle at 20% 20%, rgba(245,158,11,0.16), transparent 45%), radial-gradient(circle at 80% 30%, rgba(34,211,238,0.14), transparent 50%), #07080D',
+      }}
+      aria-hidden="true"
+    />
+  );
+
   return (
-    <div className="relative min-h-screen text-[#F4F2EC]">
-      {/* Layer 0 + 1: Lazy-loaded Three.js WebGL GLSL Backdrop */}
-      <Suspense
-        fallback={
-          <div
-            className="pointer-events-none fixed inset-0 z-0 bg-[#05060A]"
-            aria-hidden="true"
-          />
-        }
-      >
-        <ShaderBackdrop mode={graphicsMode} reducedMotion={reducedMotion} />
-      </Suspense>
+    <MotionConfig reducedMotion={reducedMotion ? 'always' : 'user'}>
+      <div className="relative min-h-screen text-[#F4F2EC]">
+        {/* Layer 0 + 1: Lazy-loaded Three.js WebGL GLSL Backdrop */}
+        <StudioErrorBoundary fallback={shaderFallback}>
+          <Suspense fallback={shaderFallback}>
+            <ShaderBackdrop mode={graphicsMode} reducedMotion={reducedMotion} />
+          </Suspense>
+        </StudioErrorBoundary>
 
-      {/* Layer 2: Interactive Studio Shell */}
-      <div className="relative z-20 flex min-h-screen flex-col">
-        <Navbar
-          graphicsMode={graphicsMode}
-          onChangeGraphicsMode={setGraphicsMode}
-          reducedMotion={reducedMotion}
-          onToggleReducedMotion={() => setReducedMotion((v) => !v)}
-          savedCount={bookmarkedIds.length}
-          onlySaved={onlySaved}
-          onToggleOnlySaved={() => {
-            setActiveTab('prompts');
-            setOnlySaved((v) => !v);
-          }}
-          onOpenCompose={() => setIsComposeOpen(true)}
-          onOpenTransfer={() => setIsTransferOpen(true)}
-          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-        />
-
-        <main className="flex-1">
-          <HeroStage
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            totalPrompts={prompts.length}
-            totalSkills={SKILLS_CATALOG.length}
-            totalCopies={totalCopies}
+        {/* Layer 2: Interactive Studio Shell */}
+        <div className="relative z-20 flex min-h-screen flex-col">
+          <Navbar
             graphicsMode={graphicsMode}
             onChangeGraphicsMode={setGraphicsMode}
-            onOpenFeatured={() => {
-              const featured =
-                prompts.find(
-                  (p) => p.id === 'universal-messy-intent-compiler'
-                ) ?? prompts[0];
-              if (featured) handleOpenPlayground(featured);
+            reducedMotion={reducedMotion}
+            onToggleReducedMotion={() => {
+              manualMotionOverrideRef.current = true;
+              setReducedMotion((v) => !v);
             }}
+            savedCount={bookmarkedIds.length}
+            onlySaved={onlySaved}
+            onToggleOnlySaved={() => {
+              setActiveTab('prompts');
+              setOnlySaved((v) => !v);
+            }}
+            onOpenCompose={() => setIsComposeOpen(true)}
+            onOpenTransfer={() => setIsTransferOpen(true)}
             onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           />
 
-          {/* Dedicated Per-Domain Studio Tab Bar + Asset Pipelines + Asset Bible + SkillHub Switcher */}
-          <DomainTabsBar
-            activeTab={activeTab}
-            activeCategory={activeCategory}
-            totalPromptsCount={prompts.length}
-            pipelinesCount={PRODUCTION_PIPELINES.length}
-            assetBibleCount={activeProject.assets.length}
-            assetBibleDoneCount={assetBibleDoneCount}
-            skillsCount={SKILLS_CATALOG.length}
-            categoryCounts={facetCounts.categories}
-            onSelectAllDomains={() => {
-              setActiveTab('prompts');
-              handleSelectCategory('All');
-            }}
-            onSelectDomain={(category) => {
-              setActiveTab('prompts');
-              handleSelectCategory(category);
-            }}
-            onSelectPipelinesTab={() => setActiveTab('pipelines')}
-            onSelectAssetBibleTab={() => setActiveTab('bible')}
-            onSelectSkillsTab={() => setActiveTab('skills')}
-          />
+          <main className="flex-1">
+            <HeroStage
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              totalPrompts={prompts.length}
+              totalSkills={SKILLS_CATALOG.length}
+              totalCopies={totalCopies}
+              graphicsMode={graphicsMode}
+              onChangeGraphicsMode={setGraphicsMode}
+              onOpenFeatured={() => {
+                const featured =
+                  prompts.find(
+                    (p) => p.id === 'universal-messy-intent-compiler'
+                  ) ?? prompts[0];
+                if (featured) handleOpenPlayground(featured);
+              }}
+              onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+            />
 
-          {/* Global Game Project Style DNA Lock + Multi-Project Switcher */}
-          {activeTab !== 'skills' && (
-            <ProjectStyleDnaBar
-              styleDna={projectStyleDna}
-              projects={gameProjectsWorkspace.projects}
-              activeProjectId={gameProjectsWorkspace.activeProjectId}
+            {/* Dedicated Per-Domain Studio Tab Bar + Asset Pipelines + Asset Bible + SkillHub Switcher */}
+            <DomainTabsBar
+              activeTab={activeTab}
+              activeCategory={activeCategory}
+              totalPromptsCount={prompts.length}
+              pipelinesCount={PRODUCTION_PIPELINES.length}
               assetBibleCount={activeProject.assets.length}
               assetBibleDoneCount={assetBibleDoneCount}
-              onSelectProject={handleSelectProject}
-              onCreateProject={handleCreateProject}
-              onOpenAssetBible={() => setActiveTab('bible')}
-              onChangeStyleDna={handleChangeActiveProjectStyleDna}
-              onNotify={showToast}
+              skillsCount={SKILLS_CATALOG.length}
+              categoryCounts={facetCounts.categories}
+              onSelectAllDomains={() => {
+                setActiveTab('prompts');
+                handleSelectCategory('All');
+              }}
+              onSelectDomain={(category) => {
+                setActiveTab('prompts');
+                handleSelectCategory(category);
+              }}
+              onSelectPipelinesTab={() => setActiveTab('pipelines')}
+              onSelectAssetBibleTab={() => setActiveTab('bible')}
+              onSelectSkillsTab={() => setActiveTab('skills')}
             />
-          )}
 
-          {activeTab === 'skills' ? (
-            <SkillsVaultSection
-              skills={SKILLS_CATALOG}
-              searchQuery={searchQuery}
-              onNotify={showToast}
-              requestedSkillSlug={requestedSkillSlug}
-              onRequestedSkillHandled={handleRequestedSkillHandled}
-            />
-          ) : activeTab === 'bible' ? (
-            <Suspense
-              fallback={
-                <div className="mx-auto max-w-7xl px-4 py-12 text-center font-mono-code text-xs text-slate-400 sm:px-6 lg:px-8">
-                  Đang mở xưởng Asset Bible &amp; Batch Studio...
-                </div>
-              }
-            >
-              <AssetBibleSection
-                project={activeProject}
-                onUpdateProject={handleUpdateProject}
-                onLaunchAssetInPlayground={handleLaunchAssetInPlayground}
-                onLaunchAssetInPipeline={handleLaunchAssetInPipeline}
+            {/* Global Game Project Style DNA Lock + Multi-Project Switcher */}
+            {activeTab !== 'skills' && (
+              <ProjectStyleDnaBar
+                styleDna={projectStyleDna}
+                projects={gameProjectsWorkspace.projects}
+                activeProjectId={gameProjectsWorkspace.activeProjectId}
+                assetBibleCount={activeProject.assets.length}
+                assetBibleDoneCount={assetBibleDoneCount}
+                onSelectProject={handleSelectProject}
+                onCreateProject={handleCreateProject}
+                onOpenAssetBible={() => setActiveTab('bible')}
+                onChangeStyleDna={handleChangeActiveProjectStyleDna}
                 onNotify={showToast}
               />
-            </Suspense>
-          ) : activeTab === 'pipelines' ? (
+            )}
+
+            {activeTab === 'skills' ? (
+              <SkillsVaultSection
+                skills={SKILLS_CATALOG}
+                searchQuery={searchQuery}
+                onNotify={showToast}
+                requestedSkillSlug={requestedSkillSlug}
+                onRequestedSkillHandled={handleRequestedSkillHandled}
+              />
+            ) : activeTab === 'bible' ? (
+              <StudioErrorBoundary
+                resetKey={activeProject.id}
+                label="Asset Bible Studio"
+              >
+                <Suspense
+                  fallback={
+                    <div className="mx-auto max-w-7xl px-4 py-12 text-center font-mono-code text-xs text-slate-400 sm:px-6 lg:px-8">
+                      Đang mở xưởng Asset Bible &amp; Batch Studio...
+                    </div>
+                  }
+                >
+                  <AssetBibleSection
+                    project={activeProject}
+                    onUpdateProject={handleUpdateProject}
+                    onLaunchAssetInPlayground={handleLaunchAssetInPlayground}
+                    onLaunchAssetInPipeline={handleLaunchAssetInPipeline}
+                    onNotify={showToast}
+                  />
+                </Suspense>
+              </StudioErrorBoundary>
+            ) : activeTab === 'pipelines' ? (
             <WorkflowPipelinesSection
               pipelines={PRODUCTION_PIPELINES}
               prompts={prompts}
@@ -1201,7 +1228,6 @@ export function App() {
                             onBookmark={handleBookmark}
                             onCopy={handleCopyPrompt}
                             onOpenPlayground={handleOpenPlayground}
-                            onOpenParamFinder={handleOpenParamFinder}
                             selectedTags={selectedTags}
                             onToggleTag={handleToggleTag}
                             collections={collections}
@@ -1330,7 +1356,6 @@ export function App() {
             initialAiTool={playgroundState.aiTool}
             initialCriticCategory={playgroundState.criticCategory}
             initialCriticNote={playgroundState.criticNote}
-            initialOpenParamFinder={playgroundState.openParamFinder}
             initialParamIdea={playgroundState.paramIdea}
             onClose={() => setPlaygroundState(null)}
             onCopied={incrementCopies}
@@ -1405,7 +1430,8 @@ export function App() {
           </div>
         )}
       </AnimatePresence>
-    </div>
+      </div>
+    </MotionConfig>
   );
 }
 

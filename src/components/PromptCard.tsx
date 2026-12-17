@@ -6,7 +6,6 @@ import {
   Check,
   Copy,
   FolderPlus,
-  HelpCircle,
   Plus,
   SlidersHorizontal,
   Sparkles,
@@ -30,7 +29,6 @@ interface PromptCardProps {
   onBookmark: (id: string) => void;
   onCopy: (prompt: PromptItem) => void;
   onOpenPlayground: (prompt: PromptItem) => void;
-  onOpenParamFinder?: (prompt: PromptItem) => void;
   selectedTags?: string[];
   onToggleTag?: (tag: string) => void;
   collections?: PromptCollection[];
@@ -67,7 +65,6 @@ export const PromptCard = memo(function PromptCard({
   onBookmark,
   onCopy,
   onOpenPlayground,
-  onOpenParamFinder,
   selectedTags = [],
   onToggleTag,
   collections = [],
@@ -418,18 +415,6 @@ export const PromptCard = memo(function PromptCard({
             </>
           )}
         </button>
-
-        {prompt.variables.length > 0 && onOpenParamFinder && (
-          <button
-            type="button"
-            onClick={() => onOpenParamFinder(prompt)}
-            title="Mở trợ lý AI hỏi làm rõ giả định & tìm bộ Params tối ưu"
-            className="flex items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-400/10 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 transition-all hover:border-cyan-300/60 hover:bg-cyan-400/20"
-          >
-            <HelpCircle className="h-3.5 w-3.5" />
-            <span>Hỏi Params</span>
-          </button>
-        )}
 
         <button
           type="button"
