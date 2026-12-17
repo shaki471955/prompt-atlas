@@ -6,6 +6,7 @@ import type {
   GameProjectProfile,
   GameProjectsWorkspace,
   GraphicsMode,
+  ParamSnapshot,
   PipelinePersistedState,
   ProductionTrack,
   ProjectStyleDna,
@@ -18,6 +19,7 @@ import type {
   VibeFocus,
 } from '../types/prompt';
 import { buildDefaultGameProjectsWorkspace } from '../data/assetBibleTemplates';
+import { isSafeJsonKey } from './jsonExtractor';
 import { DEFAULT_PROJECT_STYLE_DNA } from './projectStyleDna';
 
 export const STORAGE_KEYS = {
@@ -36,6 +38,7 @@ export const STORAGE_KEYS = {
   pipelineState: 'promptatlas_pipeline_state_v1',
   projectStyleDna: 'promptatlas_project_style_dna_v1',
   gameProjects: 'promptatlas_game_projects_v1',
+  paramSnapshots: 'promptatlas_param_snapshots_v1',
 } as const;
 
 export interface StorageLike {
@@ -793,4 +796,61 @@ export function saveJsonSafe(
         : 'Không thể lưu dữ liệu vào localStorage (có thể đã đầy bộ nhớ).';
     return { ok: false, error: message };
   }
+}
+
+export const MAX_PARAM_SNAPSHOTS = 60;
+
+export function loadParamSnapshots(
+  storage: StorageLike | null | undefined,
+  key: string = STORAGE_KEYS.paramSnapshots
+): ParamSnapshot[] {
+  const parsed = readRawJson(storage, key);
+  if (!Array.isArray(parsed)) return [];
+
+  const result: ParamSnapshot[] = [];
+  const seenIds = new Set<string>();
+
+  for (const entry of parsed) {
+    if (!isRecord(entry)) continue;
+    const id = typeof entry.id === 'string' ? entry.id.trim() : '';
+    const promptId =
+      typeof entry.promptId === 'string' ? entry.promptId.trim() : '';
+    const rawName = typeof entry.name === 'string' ? entry.name.trim() : '';
+    const name = rawName.slice(0, 60);
+    const createdAt =
+      typeof entry.createdAt === 'string' && entry.createdAt.trim()
+        ? entry.createdAt.trim()
+        : new Date().toISOString();
+
+    if (!id || !promptId || !name || seenIds.has(id)) continue;
+    if (!isRecord(entry.values)) continue;
+
+    const cleanValues = Object.create(null) as Record<string, string>;
+    for (const [k, v] of Object.entries(entry.values)) {
+      if (isSafeJsonKey(k) && typeof v === 'string') {
+        cleanValues[k] = v;
+      }
+    }
+
+    seenIds.add(id);
+    result.push({
+      id,
+      promptId,
+      name,
+      values: cleanValues,
+      createdAt,
+    });
+
+    if (result.length >= MAX_PARAM_SNAPSHOTS) break;
+  }
+
+  return result;
+}
+
+export function saveParamSnapshots(
+  storage: StorageLike | null | undefined,
+  snapshots: readonly ParamSnapshot[],
+  key: string = STORAGE_KEYS.paramSnapshots
+): StorageWriteResult {
+  return saveJsonSafe(storage, key, snapshots.slice(0, MAX_PARAM_SNAPSHOTS));
 }

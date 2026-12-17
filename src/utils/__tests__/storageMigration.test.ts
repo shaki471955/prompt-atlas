@@ -3,16 +3,19 @@ import type { PromptItem } from '../../types/prompt';
 import { SEED_PROMPTS } from '../../data/seedPrompts';
 import { PROJECT_STYLE_DNA_PRESETS } from '../projectStyleDna';
 import {
+  MAX_PARAM_SNAPSHOTS,
   STORAGE_KEYS,
   loadCollections,
   loadGameProjectsWorkspace,
   loadGraphicsMode,
   loadInitialPrompts,
+  loadParamSnapshots,
   loadPipelineState,
   loadProjectStyleDna,
   loadStringArray,
   saveCompactPromptState,
   saveJsonSafe,
+  saveParamSnapshots,
   type StorageLike,
 } from '../storageMigration';
 
@@ -431,5 +434,46 @@ describe('storageMigration', () => {
     emptyStorage.setItem(STORAGE_KEYS.gameProjects, '{corrupted_json');
     const safeRecovery = loadGameProjectsWorkspace(emptyStorage);
     expect(safeRecovery.projects).toHaveLength(3);
+  });
+
+  it('TC-MIG-11: round-trips param snapshots, rejects corrupt JSON, strips prototype keys, and caps count', () => {
+    const storage = new MemoryStorage();
+    expect(loadParamSnapshots(storage)).toEqual([]);
+
+    const dirtyList = [
+      {
+        id: 'snap-1',
+        promptId: 'diablo-boss-gen',
+        name: 'Boss Quỷ Băng v1',
+        values: JSON.parse(
+          '{"asset_subject":"Quỷ Băng","__proto__":"evil","constructor":"bad"}'
+        ) as Record<string, string>,
+        createdAt: '2026-12-17T00:00:00.000Z',
+      },
+    ];
+    saveParamSnapshots(storage, dirtyList);
+    const loaded = loadParamSnapshots(storage);
+    expect(loaded).toHaveLength(1);
+    expect(loaded[0].name).toBe('Boss Quỷ Băng v1');
+    expect(loaded[0].values.asset_subject).toBe('Quỷ Băng');
+    expect(
+      Object.prototype.hasOwnProperty.call(loaded[0].values, '__proto__')
+    ).toBe(false);
+    expect(
+      Object.prototype.hasOwnProperty.call(loaded[0].values, 'constructor')
+    ).toBe(false);
+
+    const oversized = Array.from({ length: MAX_PARAM_SNAPSHOTS + 15 }, (_, i) => ({
+      id: `snap-${i}`,
+      promptId: 'p1',
+      name: `Preset ${i}`,
+      values: { k: `v-${i}` },
+      createdAt: '2026-12-17T00:00:00.000Z',
+    }));
+    saveParamSnapshots(storage, oversized);
+    expect(loadParamSnapshots(storage)).toHaveLength(MAX_PARAM_SNAPSHOTS);
+
+    storage.setItem(STORAGE_KEYS.paramSnapshots, '{corrupt');
+    expect(loadParamSnapshots(storage)).toEqual([]);
   });
 });

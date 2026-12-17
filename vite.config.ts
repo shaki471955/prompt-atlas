@@ -88,6 +88,15 @@ export default defineConfig({
           if (id.includes('/src/utils/colabNotebookBuilder')) {
             return 'colab-builder';
           }
+          if (id.includes('/src/data/workflows')) {
+            return 'workflows-data';
+          }
+          if (
+            id.includes('/src/data/skillsCatalog') ||
+            id.includes('/src/data/skillsIndex')
+          ) {
+            return 'skills-data';
+          }
           if (
             id.includes('/src/data/promptsPart') ||
             id.includes('/src/data/seedPrompts')

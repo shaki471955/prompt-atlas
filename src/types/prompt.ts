@@ -206,13 +206,50 @@ export type CommandPaletteItem =
   | { kind: 'skill'; id: string; skill: SkillCatalogItem; score: number }
   | { kind: 'pipeline'; id: string; pipeline: ProductionPipeline; score: number };
 
-export type ParamFinderMode = 'quick-json' | 'interview-3q';
+export type ParamFinderMode =
+  | 'clarify-interview'
+  | 'quick-json'
+  | 'all-in-one'
+  | 'interview-3q';
 
 export interface ParamVariableDescriptor {
   key: string;
   label: string;
   placeholder: string;
   defaultValue: string;
+}
+
+export interface ParamSnapshot {
+  id: string;
+  promptId: string;
+  name: string;
+  values: Record<string, string>;
+  createdAt: string;
+}
+
+export type CompiledInputIssueSeverity = 'warning' | 'error';
+
+export interface CompiledInputLintIssue {
+  id: string;
+  severity: CompiledInputIssueSeverity;
+  fieldKey?: string;
+  code:
+    | 'empty-param'
+    | 'unchanged-default'
+    | 'thin-input'
+    | 'style-dna-conflict';
+  message: string;
+  suggestion: string;
+}
+
+export interface CompiledInputLintReport {
+  readyScore: number;
+  status: 'ready' | 'needs-review' | 'conflict';
+  totalVars: number;
+  customizedCount: number;
+  unchangedDefaultKeys: string[];
+  emptyKeys: string[];
+  issues: CompiledInputLintIssue[];
 }
 
 export type ProjectStyleDnaPresetId =

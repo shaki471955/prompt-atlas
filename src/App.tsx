@@ -110,6 +110,8 @@ interface PlaygroundState {
   aiTool?: AiToolTarget;
   criticCategory?: CriticDefectCategory;
   criticNote?: string;
+  openParamFinder?: boolean;
+  paramIdea?: string;
 }
 
 const PAGE_SIZE = 24;
@@ -533,6 +535,10 @@ export function App() {
     setPlaygroundState({ prompt });
   }, []);
 
+  const handleOpenParamFinder = useCallback((prompt: PromptItem) => {
+    setPlaygroundState({ prompt, openParamFinder: true });
+  }, []);
+
   const handleOpenPlaygroundWithDraft = useCallback(
     (prompt: PromptItem, draftInput: string, targetModel: TargetModel) => {
       setPlaygroundState({ prompt, draftInput, targetModel });
@@ -630,7 +636,8 @@ export function App() {
       item: AssetBibleItem,
       mode: PlaygroundOutputMode,
       aiTool?: AiToolTarget,
-      criticCategory?: CriticDefectCategory
+      criticCategory?: CriticDefectCategory,
+      options?: { openParamFinder?: boolean; initialIdea?: string }
     ) => {
       const targetPrompt =
         prompts.find((p) => p.id === item.promptId) ?? prompts[0];
@@ -664,6 +671,8 @@ export function App() {
         aiTool,
         criticCategory,
         criticNote: `[${item.code}] ${item.name} — ${item.brief}`,
+        openParamFinder: options?.openParamFinder,
+        paramIdea: options?.initialIdea,
       });
     },
     [prompts, projectStyleDna]
@@ -1192,6 +1201,7 @@ export function App() {
                             onBookmark={handleBookmark}
                             onCopy={handleCopyPrompt}
                             onOpenPlayground={handleOpenPlayground}
+                            onOpenParamFinder={handleOpenParamFinder}
                             selectedTags={selectedTags}
                             onToggleTag={handleToggleTag}
                             collections={collections}
@@ -1320,6 +1330,8 @@ export function App() {
             initialAiTool={playgroundState.aiTool}
             initialCriticCategory={playgroundState.criticCategory}
             initialCriticNote={playgroundState.criticNote}
+            initialOpenParamFinder={playgroundState.openParamFinder}
+            initialParamIdea={playgroundState.paramIdea}
             onClose={() => setPlaygroundState(null)}
             onCopied={incrementCopies}
             onNotify={showToast}
