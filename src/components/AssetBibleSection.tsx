@@ -6,7 +6,6 @@ import {
   FileSpreadsheet,
   FolderKanban,
   Globe,
-  HelpCircle,
   Play,
   Plus,
   Search,
@@ -53,7 +52,7 @@ interface AssetBibleSectionProps {
     mode: PlaygroundOutputMode,
     aiTool?: AiToolTarget,
     criticCategory?: CriticDefectCategory,
-    options?: { openParamFinder?: boolean; initialIdea?: string }
+    initialIdea?: string
   ) => void;
   onLaunchAssetInPipeline: (item: AssetBibleItem) => void;
   onNotify: (
@@ -683,77 +682,83 @@ export function AssetBibleSection({
               </div>
 
               {/* Direct Action Buttons */}
-              <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-3">
-                <button
-                  type="button"
-                  onClick={() => onLaunchAssetInPlayground(item, 'llm')}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-400/14 px-3 py-1.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-400/24"
-                >
-                  <Play className="h-3 w-3" />
-                  <span>Mở Prompt</span>
-                </button>
+              {(() => {
+                const assetIdea = `[${item.code}] ${item.name} (${catMeta.shortLabel}): ${item.brief} | Ngân sách: ${item.budget} | Engine: ${project.styleDna.targetEngine}`;
+                return (
+                  <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-white/[0.08] pt-3">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onLaunchAssetInPlayground(
+                          item,
+                          item.status === 'todo' ? 'find-params' : 'llm',
+                          undefined,
+                          undefined,
+                          assetIdea
+                        )
+                      }
+                      title={
+                        item.status === 'todo'
+                          ? 'Mở Studio ở Tab 1 (Tìm Params) để chốt giả định cho asset mới'
+                          : 'Mở Studio biên dịch Prompt cho asset này'
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/45 bg-amber-400/14 px-3 py-1.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-400/24"
+                    >
+                      <Play className="h-3 w-3" />
+                      <span>Mở Studio</span>
+                    </button>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    onLaunchAssetInPlayground(item, 'llm', undefined, undefined, {
-                      openParamFinder: true,
-                      initialIdea: `[${item.code}] ${item.name} (${catMeta.shortLabel}): ${item.brief} | Ngân sách: ${item.budget} | Engine: ${project.styleDna.targetEngine}`,
-                    })
-                  }
-                  title="Mở trợ lý AI hỏi làm rõ giả định & chọn bộ Params cho asset này"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/45 bg-cyan-400/12 px-3 py-1.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-400/22"
-                >
-                  <HelpCircle className="h-3 w-3" />
-                  <span>Hỏi Params (AI)</span>
-                </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onLaunchAssetInPlayground(
+                          item,
+                          'ai-tool',
+                          item.recommendedTool,
+                          undefined,
+                          assetIdea
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/14 px-3 py-1.5 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-500/24"
+                    >
+                      <Terminal className="h-3 w-3" />
+                      <span>
+                        {item.recommendedTool === 'blender-cloud-bpy'
+                          ? 'Colab / Script .py'
+                          : 'Công cụ Web AI'}
+                      </span>
+                    </button>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    onLaunchAssetInPlayground(
-                      item,
-                      'ai-tool',
-                      item.recommendedTool
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/14 px-3 py-1.5 text-xs font-semibold text-emerald-100 transition hover:bg-emerald-500/24"
-                >
-                  <Terminal className="h-3 w-3" />
-                  <span>
-                    {item.recommendedTool === 'blender-cloud-bpy'
-                      ? 'Colab / Script .py'
-                      : 'Công cụ Web AI'}
-                  </span>
-                </button>
+                    {item.pipelineId && (
+                      <button
+                        type="button"
+                        onClick={() => onLaunchAssetInPipeline(item)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-400/45 bg-fuchsia-500/14 px-3 py-1.5 text-xs font-semibold text-fuchsia-100 transition hover:bg-fuchsia-500/24"
+                      >
+                        <Workflow className="h-3 w-3" />
+                        <span>Dây chuyền 5B</span>
+                      </button>
+                    )}
 
-                {item.pipelineId && (
-                  <button
-                    type="button"
-                    onClick={() => onLaunchAssetInPipeline(item)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-400/45 bg-fuchsia-500/14 px-3 py-1.5 text-xs font-semibold text-fuchsia-100 transition hover:bg-fuchsia-500/24"
-                  >
-                    <Workflow className="h-3 w-3" />
-                    <span>Dây chuyền 5B</span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    onLaunchAssetInPlayground(
-                      item,
-                      'critic',
-                      undefined,
-                      inferCriticCategoryForAsset(item)
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/45 bg-rose-500/14 px-3 py-1.5 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/24"
-                >
-                  <Wrench className="h-3 w-3" />
-                  <span>Sửa lỗi (Critic)</span>
-                </button>
-              </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onLaunchAssetInPlayground(
+                          item,
+                          'critic',
+                          undefined,
+                          inferCriticCategoryForAsset(item),
+                          assetIdea
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/45 bg-rose-500/14 px-3 py-1.5 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/24"
+                    >
+                      <Wrench className="h-3 w-3" />
+                      <span>Sửa lỗi (Critic)</span>
+                    </button>
+                  </div>
+                );
+              })()}
             </article>
           );
         })}

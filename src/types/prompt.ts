@@ -278,7 +278,11 @@ export type CriticDefectCategory =
   | 'blender-bpy'
   | 'engine-lookdev';
 
-export type PlaygroundOutputMode = 'llm' | 'ai-tool' | 'critic';
+export type PlaygroundOutputMode =
+  | 'find-params'
+  | 'llm'
+  | 'ai-tool'
+  | 'critic';
 
 export type AssetItemCategory =
   | 'character'

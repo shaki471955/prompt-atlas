@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyStyleDnaPreset } from '../projectStyleDna';
 import {
+  buildMissingParamsFollowupPrompt,
   buildParamFinderPrompt,
   computeParamDiff,
   getQuickPresetsForVariables,
@@ -223,5 +224,27 @@ describe('paramFinder (P0 Param Discovery & Resilient JSON Auto-Fill)', () => {
     ]);
     expect(broken.ok).toBe(false);
     expect(broken.error).toBeDefined();
+  });
+
+  it('builds a clean single-JSON followup prompt for missing variables', () => {
+    const empty = buildMissingParamsFollowupPrompt({
+      targetTitle: 'Boss Mesh Spec',
+      missingVariables: [],
+    });
+    expect(empty).toBe('');
+
+    const followup = buildMissingParamsFollowupPrompt({
+      targetTitle: 'Boss Mesh Spec',
+      missingVariables: [sampleGameVars[1]],
+      existingValues: {
+        diablo_module_type: 'Boss Quỷ Băng Rìu Đá',
+      },
+    });
+    expect(followup).toContain('vẫn còn thiếu 1 biến bắt buộc');
+    expect(followup).toContain('`diablo_module_type`');
+    expect(followup).toContain('`grid_snap_spec`');
+    expect(followup).toContain('Kích thước grid & tiêu chuẩn export');
+    expect(followup).toContain('"grid_snap_spec":');
+    expect(followup).toContain('CHỈ xuất ĐÚNG MỘT block ```json');
   });
 });

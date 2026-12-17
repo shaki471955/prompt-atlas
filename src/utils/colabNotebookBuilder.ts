@@ -161,7 +161,10 @@ def main():
     bpy.context.scene.collection.objects.link(cam)
     bpy.context.scene.camera = cam
 
-    bpy.context.scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items] else "CYCLES"
+    bpy.context.scene.render.engine = "CYCLES"
+    bpy.context.scene.cycles.device = "CPU"
+    bpy.context.scene.cycles.samples = 16
+    bpy.context.scene.cycles.use_denoising = False
     bpy.context.scene.render.resolution_x = 512
     bpy.context.scene.render.resolution_y = 512
 
@@ -171,7 +174,6 @@ def main():
     for idx, deg in enumerate(angles):
         rad = math.radians(deg)
         cam.location = (radius * math.sin(rad), -radius * math.cos(rad), 2.4)
-        direction = (-cam.location[0], -cam.location[1], 0.9 - cam.location[2])
         cam.rotation_euler = (math.radians(64.0), 0.0, rad)
         out_img = os.path.join(args.out_dir, f"angle_{deg}.png")
         bpy.context.scene.render.filepath = out_img

@@ -97,6 +97,8 @@ export function Navbar({
           <button
             type="button"
             onClick={onToggleReducedMotion}
+            aria-label={reducedMotion ? 'Bật chuyển động GPU' : 'Giảm chuyển động'}
+            aria-pressed={reducedMotion}
             title={reducedMotion ? 'Bật chuyển động GPU' : 'Giảm chuyển động'}
             className="ml-0.5 flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
           >

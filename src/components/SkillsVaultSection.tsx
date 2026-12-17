@@ -515,6 +515,9 @@ export function SkillsVaultSection({
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-md sm:p-5"
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Chi tiết Skill: ${inspectSkill.nameVi}`}
               initial={{ opacity: 0, y: 18, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.97 }}
