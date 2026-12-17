@@ -206,3 +206,39 @@ export type CommandPaletteItem =
   | { kind: 'skill'; id: string; skill: SkillCatalogItem; score: number }
   | { kind: 'pipeline'; id: string; pipeline: ProductionPipeline; score: number };
 
+export type ParamFinderMode = 'quick-json' | 'interview-3q';
+
+export interface ParamVariableDescriptor {
+  key: string;
+  label: string;
+  placeholder: string;
+  defaultValue: string;
+}
+
+export type ProjectStyleDnaPresetId =
+  | 'dst-25d-ink'
+  | 'diablo4-grimdark'
+  | 'poe2-vaal-baroque'
+  | 'custom';
+
+export interface ProjectStyleDna {
+  enabled: boolean;
+  presetId: ProjectStyleDnaPresetId;
+  projectName: string;
+  vibeFocus: VibeFocus;
+  targetEngine: string;
+  cameraSpec: string;
+  paletteHex: string;
+  materialAndLineRules: string;
+  polyAndScaleBudget: string;
+  seedOrSrefLock: string;
+  negativeGuardrails: string;
+}
+
+export type CriticDefectCategory =
+  | 'image-2d'
+  | 'mesh-3d'
+  | 'blender-bpy'
+  | 'engine-lookdev';
+
+

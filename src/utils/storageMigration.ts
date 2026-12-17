@@ -2,6 +2,8 @@ import type {
   GraphicsMode,
   PipelinePersistedState,
   ProductionTrack,
+  ProjectStyleDna,
+  ProjectStyleDnaPresetId,
   PromptCategory,
   PromptCollection,
   PromptItem,
@@ -9,6 +11,7 @@ import type {
   TargetModel,
   VibeFocus,
 } from '../types/prompt';
+import { DEFAULT_PROJECT_STYLE_DNA } from './projectStyleDna';
 
 export const STORAGE_KEYS = {
   promptState: 'promptatlas_prompt_state_v7',
@@ -24,6 +27,7 @@ export const STORAGE_KEYS = {
   bookmarked: 'promptatlas_bookmarked_v1',
   mode: 'promptatlas_graphics_mode_v1',
   pipelineState: 'promptatlas_pipeline_state_v1',
+  projectStyleDna: 'promptatlas_project_style_dna_v1',
 } as const;
 
 export interface StorageLike {
@@ -545,6 +549,61 @@ export function loadPipelineState(
     handoffNotesByPipeline,
     trackFilter,
     vibeFilter,
+  };
+}
+
+const VALID_STYLE_PRESETS = new Set<ProjectStyleDnaPresetId>([
+  'dst-25d-ink',
+  'diablo4-grimdark',
+  'poe2-vaal-baroque',
+  'custom',
+]);
+
+export function loadProjectStyleDna(
+  storage: StorageLike | null | undefined,
+  key: string = STORAGE_KEYS.projectStyleDna
+): ProjectStyleDna {
+  const fallback: ProjectStyleDna = { ...DEFAULT_PROJECT_STYLE_DNA };
+  const parsed = readRawJson(storage, key);
+  if (!isRecord(parsed)) return fallback;
+
+  const presetId: ProjectStyleDnaPresetId =
+    typeof parsed.presetId === 'string' &&
+    VALID_STYLE_PRESETS.has(parsed.presetId as ProjectStyleDnaPresetId)
+      ? (parsed.presetId as ProjectStyleDnaPresetId)
+      : fallback.presetId;
+
+  const vibeFocus: VibeFocus =
+    typeof parsed.vibeFocus === 'string' &&
+    VALID_PIPELINE_VIBES.has(parsed.vibeFocus as VibeFocus) &&
+    parsed.vibeFocus !== 'all'
+      ? (parsed.vibeFocus as VibeFocus)
+      : fallback.vibeFocus;
+
+  const readNonEmpty = (raw: unknown, def: string): string =>
+    typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : def;
+
+  return {
+    enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : fallback.enabled,
+    presetId,
+    projectName: readNonEmpty(parsed.projectName, fallback.projectName),
+    vibeFocus,
+    targetEngine: readNonEmpty(parsed.targetEngine, fallback.targetEngine),
+    cameraSpec: readNonEmpty(parsed.cameraSpec, fallback.cameraSpec),
+    paletteHex: readNonEmpty(parsed.paletteHex, fallback.paletteHex),
+    materialAndLineRules: readNonEmpty(
+      parsed.materialAndLineRules,
+      fallback.materialAndLineRules
+    ),
+    polyAndScaleBudget: readNonEmpty(
+      parsed.polyAndScaleBudget,
+      fallback.polyAndScaleBudget
+    ),
+    seedOrSrefLock: readNonEmpty(parsed.seedOrSrefLock, fallback.seedOrSrefLock),
+    negativeGuardrails: readNonEmpty(
+      parsed.negativeGuardrails,
+      fallback.negativeGuardrails
+    ),
   };
 }
 

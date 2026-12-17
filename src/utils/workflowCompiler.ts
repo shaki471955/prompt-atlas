@@ -46,9 +46,12 @@ export function resolvePipelineSteps(
   pipeline: ProductionPipeline,
   sharedValues: Record<string, string>,
   promptsById: ReadonlyMap<string, PromptItem>,
-  stepHandoffNotes?: Readonly<Record<number, string>>
+  stepHandoffNotes?: Readonly<Record<number, string>>,
+  styleDnaBlock?: string
 ): ResolvedPipelineStep[] {
   const effectiveShared = resolveSharedValueMap(pipeline, sharedValues);
+  const cleanDnaBlock =
+    typeof styleDnaBlock === 'string' ? styleDnaBlock.trim() : '';
 
   return pipeline.steps.map((step, index) => {
     const prevStep = index > 0 ? pipeline.steps[index - 1] : null;
@@ -99,10 +102,16 @@ export function resolvePipelineSteps(
     }
 
     const baseCompiled = compilePrompt(prompt.content, resolvedVariables);
-    const compiledPrompt =
-      inheritedFromStep !== null
-        ? `${baseCompiled}\n\n<previous_step_output source_step="Bước ${inheritedFromStep}">\n${cleanedPrevNote}\n</previous_step_output>`
-        : baseCompiled;
+    const sections = [baseCompiled];
+    if (cleanDnaBlock.length > 0) {
+      sections.push(cleanDnaBlock);
+    }
+    if (inheritedFromStep !== null) {
+      sections.push(
+        `<previous_step_output source_step="Bước ${inheritedFromStep}">\n${cleanedPrevNote}\n</previous_step_output>`
+      );
+    }
+    const compiledPrompt = sections.join('\n\n');
 
     return {
       stepNumber: step.stepNumber,
@@ -132,7 +141,8 @@ export function buildPipelineMarkdownFilename(pipeline: ProductionPipeline): str
 export function exportPipelineToMarkdown(
   pipeline: ProductionPipeline,
   sharedValues: Record<string, string>,
-  resolvedSteps: readonly ResolvedPipelineStep[]
+  resolvedSteps: readonly ResolvedPipelineStep[],
+  styleDnaBlock?: string
 ): string {
   const effectiveShared = resolveSharedValueMap(pipeline, sharedValues);
   const trackLabel =
@@ -150,9 +160,21 @@ export function exportPipelineToMarkdown(
     `- **Toolchain Cloud / Web / 0đ:** ${pipeline.zeroCostToolchain.join(' · ')}`,
     `- **Thời lượng dự kiến:** ${pipeline.estimatedTime}`,
     '',
-    '## Bối cảnh Chung (Shared Context)',
-    '',
   ];
+
+  const cleanDna = typeof styleDnaBlock === 'string' ? styleDnaBlock.trim() : '';
+  if (cleanDna.length > 0) {
+    lines.push(
+      '## Project Style DNA (Khóa Đồng Bộ Toàn Game)',
+      '',
+      '```xml',
+      cleanDna,
+      '```',
+      ''
+    );
+  }
+
+  lines.push('## Bối cảnh Chung (Shared Context)', '');
 
   for (const variable of pipeline.sharedVariables) {
     lines.push(

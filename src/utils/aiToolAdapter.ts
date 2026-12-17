@@ -2,6 +2,7 @@ import type {
   AiToolTarget,
   AspectRatioPreset,
   ProductionTrack,
+  ProjectStyleDna,
   PromptItem,
 } from '../types/prompt';
 
@@ -313,8 +314,15 @@ function matchBigThreeVibe(text: string): VibePreset | null {
 
 export function detectVisualVibe(
   prompt: PromptItem,
-  values: Record<string, string>
+  values: Record<string, string>,
+  styleDna?: ProjectStyleDna | null
 ): VibePreset {
+  if (styleDna?.enabled && styleDna.vibeFocus !== 'Multi-Vibe') {
+    if (styleDna.vibeFocus === 'DST') return VIBE_PRESETS[2];
+    if (styleDna.vibeFocus === 'PoE 2') return VIBE_PRESETS[1];
+    if (styleDna.vibeFocus === 'Diablo IV') return VIBE_PRESETS[0];
+  }
+
   const userValuesText = Object.values(values).join(' ');
   const userOverrideVibe = matchBigThreeVibe(userValuesText);
   if (userOverrideVibe) {
@@ -406,7 +414,8 @@ function buildBlenderCloudPythonScript(
   vibe: VibePreset,
   aspectRatio: AspectRatioSpec,
   subjectBrief: string,
-  slug: string
+  slug: string,
+  styleDna?: ProjectStyleDna | null
 ): string {
   const baseRgba = hexToRgbFloatLiteral(vibe.baseColorHex);
   const accentRgba = hexToRgbFloatLiteral(vibe.accentColorHex);
@@ -414,13 +423,16 @@ function buildBlenderCloudPythonScript(
   const safeBrief = subjectBrief.replace(/\\/g, '/').replace(/"/g, "'").slice(0, 140);
   const isDst = vibe.id === 'dont-starve';
   const isPoe2 = vibe.id === 'poe2';
+  const dnaHeaderLine = styleDna?.enabled
+    ? `\nProject Style DNA : ${styleDna.projectName} | Engine: ${styleDna.targetEngine} | Palette: ${styleDna.paletteHex}`
+    : '';
 
   return `#!/usr/bin/env python3
 """
-PromptAtlas v4.1 — Trường phái 1: Headless Blender Cloud / Colab Generator
+PromptAtlas v4.2 — Trường phái 1: Headless Blender Cloud / Colab Generator
 Prompt ID  : ${prompt.id}
 Vibe Style : ${vibe.label}
-Asset Spec : ${safeBrief}
+Asset Spec : ${safeBrief}${dnaHeaderLine}
 Run CLI    : blender --background --python ${slug}_blender_cloud.py -- --out ./out/${slug}
 Zero local AI GPU required — pure parametric bpy + procedural material + PNG/GLB export.
 """
@@ -611,15 +623,19 @@ export function adaptPromptForAiTool(
   prompt: PromptItem,
   values: Record<string, string>,
   tool: AiToolTarget,
-  aspectRatioId: AspectRatioPreset = '1:1'
+  aspectRatioId: AspectRatioPreset = '1:1',
+  styleDna?: ProjectStyleDna | null
 ): AiToolAdaptedResult {
   const toolProfile = AI_TOOL_PROFILES[tool];
   const aspectRatio =
     ASPECT_RATIO_PRESETS.find((r) => r.id === aspectRatioId) ??
     ASPECT_RATIO_PRESETS[0];
-  const vibe = detectVisualVibe(prompt, values);
+  const vibe = detectVisualVibe(prompt, values, styleDna);
   const subjectBrief = summarizeSubjectContext(prompt, values);
   const slug = sanitizeFilenameSlug(prompt.id);
+  const dnaSuffix = styleDna?.enabled
+    ? `\nProject Style DNA Lock (${styleDna.projectName}): Engine ${styleDna.targetEngine} · Palette ${styleDna.paletteHex} · Seed/Ref ${styleDna.seedOrSrefLock}`
+    : '';
 
   if (tool === 'blender-cloud-bpy') {
     const cliCommand = `blender --background --python ${slug}_blender_cloud.py -- --out ./out/${slug} --render`;
@@ -628,7 +644,8 @@ export function adaptPromptForAiTool(
       vibe,
       aspectRatio,
       subjectBrief,
-      slug
+      slug,
+      styleDna
     );
     const scriptFilename = `${slug}_blender_cloud.py`;
     const positivePrompt = [
@@ -643,13 +660,16 @@ export function adaptPromptForAiTool(
     const technicalPreset = [
       `Môi trường chạy: Google Colab / Linux Cloud CPU với Blender 4.2 LTS (--background)`,
       `Độ phân giải Render PNG: ${aspectRatio.canvasResolution} (${aspectRatio.id}) · Nền trong suốt film_transparent = True`,
-      `Đầu ra Engine Ready: ${slug}.glb (Smart UV margin 0.02, Metric 1.0m, Apply Modifiers ON)`,
+      `Đầu ra Engine Ready: ${slug}.glb (Smart UV margin 0.02, Metric 1.0m, Apply Modifiers ON)${dnaSuffix}`,
     ].join('\n');
 
     const fullCopyText = [
       `=== BLENDER CLOUD HEADLESS SCRIPT (${vibe.label}) ===`,
       `# Lưu thành file: ${scriptFilename}`,
       `# Chạy trên Colab / Linux Cloud: ${cliCommand}`,
+      ...(styleDna?.enabled
+        ? [`# Style DNA Lock: ${styleDna.projectName} · ${styleDna.paletteHex}`]
+        : []),
       '',
       blenderScript,
     ].join('\n');
@@ -680,7 +700,7 @@ export function adaptPromptForAiTool(
     const technicalPreset = [
       `Web Tool (Trường phái 2): app.leonardo.ai · Model: Leonardo Phoenix / Concept Art Preset`,
       `Canvas & Guidance: ${aspectRatio.canvasResolution} (${aspectRatio.id}) · Guidance Scale 7.5 · PhotoReal OFF (giữ nét họa sĩ/vật liệu thật)`,
-      `Tách nền & Khóa Seed: Bật Seed Lock sau khi chọn bản ưng ý nhất rồi chạy Background Remover tích hợp trước khi xuất sang Meshy/Tripo hoặc Photopea`,
+      `Tách nền & Khóa Seed: Bật Seed Lock sau khi chọn bản ưng ý nhất rồi chạy Background Remover tích hợp trước khi xuất sang Meshy/Tripo hoặc Photopea${dnaSuffix}`,
     ].join('\n');
 
     const fullCopyText = [
@@ -719,7 +739,7 @@ export function adaptPromptForAiTool(
     const technicalPreset = [
       `Platform (Trường phái 2): Meshy.ai Web (Image-to-3D / Quad Remesh) hoặc Tripo3D.ai Web (Smart Low Poly)`,
       `Poly & Texture Target: Quad Topology · Polygon Count 10,000–15,000 tris · PBR 2K (giảm Roughness specular giả nhựa nếu AI render quá bóng)`,
-      `Rigging Tip: Tách vũ khí thành prop riêng, xuất A-pose cân đối để chạy Meshy Auto-Rig hoặc upload Mixamo Web miễn phí rồi chạy QC scale trong Blender`,
+      `Rigging Tip: Tách vũ khí thành prop riêng, xuất A-pose cân đối để chạy Meshy Auto-Rig hoặc upload Mixamo Web miễn phí rồi chạy QC scale trong Blender${dnaSuffix}`,
     ].join('\n');
 
     const fullCopyText = [
@@ -763,7 +783,7 @@ export function adaptPromptForAiTool(
     const technicalPreset = [
       `Midjourney Web (${aspectRatio.id}): ${aspectRatio.midjourneyFlag} · --v 6.1 · --stylize ${vibe.stylizeWeight}`,
       `Khóa Style nhất quán (--sref): Lấy URL ảnh chuẩn mood đầu tiên gắn --sref <URL_ANH_BIBLE> --sw 250 để mọi quái/giáp cùng tông màu`,
-      `Seamless Tile / Turnaround: Thêm --tile nếu làm sàn đá hầm ngục, hoặc "orthographic front and side sheet" nếu làm concept giáp/vũ khí`,
+      `Seamless Tile / Turnaround: Thêm --tile nếu làm sàn đá hầm ngục, hoặc "orthographic front and side sheet" nếu làm concept giáp/vũ khí${dnaSuffix}`,
     ].join('\n');
 
     const fullCopyText = [
@@ -799,7 +819,7 @@ export function adaptPromptForAiTool(
   const technicalPreset = [
     `Step 1 (2D Concept Seed ${aspectRatio.canvasResolution}): Tạo ảnh trên Leonardo/Midjourney nền xám phẳng #808080, KHÔNG bóng đổ gắt`,
     `Step 2 (HuggingFace Hunyuan3D-2 Cloud Space — 0đ ZeroGPU): Remove Background ON · Guidance 5.5 · Inference Steps 35 · Xuất .GLB`,
-    `Step 3 (Blender Cloud Cleanup .py): Import GLB → Delete Loose Parts → Origin to Bottom (z=0) → Decimate < 5k tris → Smart UV Pack Margin 0.02 → Bake Normal/AO`,
+    `Step 3 (Blender Cloud Cleanup .py): Import GLB → Delete Loose Parts → Origin to Bottom (z=0) → Decimate < 5k tris → Smart UV Pack Margin 0.02 → Bake Normal/AO${dnaSuffix}`,
   ].join('\n');
 
   const fullCopyText = [

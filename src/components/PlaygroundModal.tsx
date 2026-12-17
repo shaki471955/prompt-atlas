@@ -11,16 +11,20 @@ import {
   FileCode2,
   Globe,
   Image as ImageIcon,
+  Lock,
   RotateCcw,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Terminal,
+  Wrench,
   X,
 } from 'lucide-react';
 import type {
   AiToolTarget,
   AspectRatioPreset,
+  CriticDefectCategory,
+  ProjectStyleDna,
   PromptItem,
   TargetModel,
 } from '../types/prompt';
@@ -30,18 +34,25 @@ import {
   adaptPromptForAiTool,
 } from '../utils/aiToolAdapter';
 import {
+  CRITIC_DEFECT_PROFILES,
+  buildAssetCriticPrompt,
+} from '../utils/assetCriticBuilder';
+import {
   adaptPromptForModel,
   hasBuiltInMessyInputGuard,
 } from '../utils/modelAdapter';
+import { formatProjectStyleDnaBlock } from '../utils/projectStyleDna';
 import {
   compilePrompt,
   estimateTokens,
   extractVariableKeys,
 } from '../utils/promptParser';
 import { evaluatePromptQuality } from '../utils/promptQuality';
+import { ParamFinderDrawer } from './ParamFinderDrawer';
 
 interface PlaygroundModalProps {
   prompt: PromptItem;
+  projectStyleDna?: ProjectStyleDna | null;
   onClose: () => void;
   onCopied: (promptId: string) => void;
   initialDraftInput?: string;
@@ -74,6 +85,7 @@ const GRADE_BADGE_STYLE: Record<'S' | 'A' | 'B' | 'C', string> = {
 
 export function PlaygroundModal({
   prompt,
+  projectStyleDna,
   onClose,
   onCopied,
   initialDraftInput,
@@ -137,21 +149,42 @@ export function PlaygroundModal({
   const [enableMessyGuard, setEnableMessyGuard] = useState<boolean>(
     () => !builtInGuard
   );
-  const [outputMode, setOutputMode] = useState<'llm' | 'ai-tool'>('llm');
+  const [outputMode, setOutputMode] = useState<'llm' | 'ai-tool' | 'critic'>(
+    'llm'
+  );
   const [aiTool, setAiTool] = useState<AiToolTarget>('blender-cloud-bpy');
   const [aspectRatio, setAspectRatio] = useState<AspectRatioPreset>('1:1');
+  const [applyStyleDna, setApplyStyleDna] = useState<boolean>(() =>
+    Boolean(projectStyleDna?.enabled)
+  );
+  const [criticCategory, setCriticCategory] =
+    useState<CriticDefectCategory>('image-2d');
+  const [criticSymptoms, setCriticSymptoms] = useState<string[]>([]);
+  const [criticNote, setCriticNote] = useState('');
+  const [criticErrorLog, setCriticErrorLog] = useState('');
   const [showScorecard, setShowScorecard] = useState(false);
   const [copiedMode, setCopiedMode] = useState<
-    'compiled' | 'raw' | 'ai-full' | 'ai-positive' | null
+    'compiled' | 'raw' | 'ai-full' | 'ai-positive' | 'critic' | null
   >(null);
 
   useEffect(() => {
     setValues(initialValues);
     setTargetModel(initialTargetModel ?? prompt.model);
     setEnableMessyGuard(!builtInGuard);
+    setApplyStyleDna(Boolean(projectStyleDna?.enabled));
+    setCriticSymptoms([]);
+    setCriticNote('');
+    setCriticErrorLog('');
     setShowScorecard(false);
     setOutputMode('llm');
-  }, [initialValues, initialTargetModel, prompt.id, prompt.model, builtInGuard]);
+  }, [
+    initialValues,
+    initialTargetModel,
+    prompt.id,
+    prompt.model,
+    builtInGuard,
+    projectStyleDna?.enabled,
+  ]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -160,6 +193,16 @@ export function PlaygroundModal({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
+
+  const effectiveStyleDna = useMemo(
+    () => (applyStyleDna && projectStyleDna?.enabled ? projectStyleDna : null),
+    [applyStyleDna, projectStyleDna]
+  );
+
+  const styleDnaBlock = useMemo(
+    () => formatProjectStyleDnaBlock(effectiveStyleDna),
+    [effectiveStyleDna]
+  );
 
   const compiledBase = useMemo(
     () => compilePrompt(prompt.content, values),
@@ -176,23 +219,80 @@ export function PlaygroundModal({
     [compiledBase, targetModel, builtInGuard, enableMessyGuard, prompt.title, prompt.framework]
   );
 
+  const compiledLlmOutput = useMemo(
+    () =>
+      styleDnaBlock
+        ? `${adapted.adaptedPrompt}\n\n${styleDnaBlock}`
+        : adapted.adaptedPrompt,
+    [adapted.adaptedPrompt, styleDnaBlock]
+  );
+
   const aiAdapted = useMemo(
-    () => adaptPromptForAiTool(prompt, values, aiTool, aspectRatio),
-    [prompt, values, aiTool, aspectRatio]
+    () =>
+      adaptPromptForAiTool(
+        prompt,
+        values,
+        aiTool,
+        aspectRatio,
+        effectiveStyleDna
+      ),
+    [prompt, values, aiTool, aspectRatio, effectiveStyleDna]
+  );
+
+  const criticResult = useMemo(
+    () =>
+      buildAssetCriticPrompt({
+        prompt,
+        values,
+        category: criticCategory,
+        selectedSymptoms: criticSymptoms,
+        userNote: criticNote,
+        errorLog: criticErrorLog,
+        styleDna: effectiveStyleDna,
+      }),
+    [
+      prompt,
+      values,
+      criticCategory,
+      criticSymptoms,
+      criticNote,
+      criticErrorLog,
+      effectiveStyleDna,
+    ]
   );
 
   const qualityReport = useMemo(() => evaluatePromptQuality(prompt), [prompt]);
 
   const activeOutputText =
-    outputMode === 'ai-tool' ? aiAdapted.fullCopyText : adapted.adaptedPrompt;
+    outputMode === 'ai-tool'
+      ? aiAdapted.fullCopyText
+      : outputMode === 'critic'
+        ? criticResult.criticPrompt
+        : compiledLlmOutput;
 
   const tokenCount = useMemo(
     () => estimateTokens(activeOutputText),
     [activeOutputText]
   );
 
+  const handleApplyFoundParams = (incoming: Record<string, string>) => {
+    setValues((prev) => {
+      const next = Object.create(null) as Record<string, string>;
+      Object.assign(next, prev, incoming);
+      return next;
+    });
+  };
+
+  const toggleCriticSymptom = (symptom: string) => {
+    setCriticSymptoms((prev) =>
+      prev.includes(symptom)
+        ? prev.filter((item) => item !== symptom)
+        : [...prev, symptom]
+    );
+  };
+
   const handleCopy = async (
-    mode: 'compiled' | 'raw' | 'ai-full' | 'ai-positive'
+    mode: 'compiled' | 'raw' | 'ai-full' | 'ai-positive' | 'critic'
   ) => {
     const text =
       mode === 'raw'
@@ -201,7 +301,9 @@ export function PlaygroundModal({
           ? aiAdapted.positivePrompt
           : mode === 'ai-full'
             ? aiAdapted.fullCopyText
-            : adapted.adaptedPrompt;
+            : mode === 'critic'
+              ? criticResult.criticPrompt
+              : compiledLlmOutput;
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -369,6 +471,18 @@ export function PlaygroundModal({
               )}
             </div>
 
+            {variableList.length > 0 && (
+              <ParamFinderDrawer
+                targetTitle={prompt.title}
+                targetSummary={prompt.summary}
+                targetCategory={prompt.category}
+                variables={variableList}
+                styleDna={effectiveStyleDna}
+                onApplyValues={handleApplyFoundParams}
+                onCopiedHelper={() => onCopied(prompt.id)}
+              />
+            )}
+
             {variableList.length === 0 ? (
               <div className="mt-4 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-4 text-xs text-slate-400">
                 Prompt này không có biến động{' '}
@@ -416,8 +530,34 @@ export function PlaygroundModal({
               </div>
             )}
 
+            {/* Style DNA Lock Toggle when Global DNA active */}
+            {projectStyleDna?.enabled && (
+              <div className="mt-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/[0.06] p-3 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setApplyStyleDna((v) => !v)}
+                  aria-pressed={applyStyleDna}
+                  className="flex w-full items-center justify-between gap-2 text-left"
+                >
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-200">
+                    <Lock className="h-3.5 w-3.5 text-emerald-300" />
+                    <span>Áp dụng Khóa Style DNA ({projectStyleDna.vibeFocus})</span>
+                  </span>
+                  <span
+                    className={`rounded-md px-2 py-0.5 font-mono-code text-[10px] ${
+                      applyStyleDna
+                        ? 'bg-emerald-400/25 text-emerald-100'
+                        : 'bg-white/10 text-slate-400'
+                    }`}
+                  >
+                    {applyStyleDna ? 'BẬT' : 'TẮT'}
+                  </span>
+                </button>
+              </div>
+            )}
+
             {/* Messy-Input Guard Toggle / Indicator */}
-            <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 text-xs">
+            <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 text-xs">
               {builtInGuard ? (
                 <div className="flex items-start gap-2 text-emerald-200">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
@@ -465,14 +605,14 @@ export function PlaygroundModal({
             <div
               role="tablist"
               aria-label="Chế độ đầu ra Playground"
-              className="mb-3 grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-[#06080F] p-1.5"
+              className="mb-3 grid grid-cols-1 gap-2 rounded-2xl border border-white/10 bg-[#06080F] p-1.5 sm:grid-cols-3"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={outputMode === 'llm'}
                 onClick={() => setOutputMode('llm')}
-                className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold transition-all ${
                   outputMode === 'llm'
                     ? 'border border-amber-400/45 bg-amber-400/15 text-amber-100 shadow-[0_0_16px_-6px_rgba(245,158,11,0.5)]'
                     : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-white'
@@ -487,14 +627,29 @@ export function PlaygroundModal({
                 role="tab"
                 aria-selected={outputMode === 'ai-tool'}
                 onClick={() => setOutputMode('ai-tool')}
-                className={`inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold transition-all ${
                   outputMode === 'ai-tool'
                     ? 'border border-fuchsia-400/50 bg-fuchsia-500/18 text-fuchsia-100 shadow-[0_0_16px_-6px_rgba(232,121,249,0.55)]'
                     : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-white'
                 }`}
               >
                 <ImageIcon className="h-3.5 w-3.5 text-fuchsia-300" />
-                <span>Công cụ Cloud &amp; Script (2 Trường phái)</span>
+                <span>Cloud &amp; Script (2 T.Phái)</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={outputMode === 'critic'}
+                onClick={() => setOutputMode('critic')}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-semibold transition-all ${
+                  outputMode === 'critic'
+                    ? 'border border-rose-400/50 bg-rose-500/18 text-rose-100 shadow-[0_0_16px_-6px_rgba(251,113,133,0.5)]'
+                    : 'border border-transparent text-slate-400 hover:bg-white/[0.04] hover:text-white'
+                }`}
+              >
+                <Wrench className="h-3.5 w-3.5 text-rose-300" />
+                <span>Sửa lỗi &amp; Tinh chỉnh (Critic)</span>
               </button>
             </div>
 
@@ -534,7 +689,7 @@ export function PlaygroundModal({
                   ))}
                 </div>
               </div>
-            ) : (
+            ) : outputMode === 'ai-tool' ? (
               <div className="mb-3 rounded-2xl border border-fuchsia-400/25 bg-[#0A0C16]/95 p-3.5">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -633,6 +788,92 @@ export function PlaygroundModal({
                   </span>
                 </div>
               </div>
+            ) : (
+              <div className="mb-3 rounded-2xl border border-rose-400/25 bg-[#100A10]/95 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-rose-200">
+                    <Wrench className="h-3.5 w-3.5 text-rose-300" />
+                    <span>Loại lỗi đang gặp (Critic &amp; Repair):</span>
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      Object.keys(CRITIC_DEFECT_PROFILES) as CriticDefectCategory[]
+                    ).map((catKey) => {
+                      const cat = CRITIC_DEFECT_PROFILES[catKey];
+                      const active = criticCategory === catKey;
+                      return (
+                        <button
+                          key={catKey}
+                          type="button"
+                          onClick={() => {
+                            setCriticCategory(catKey);
+                            setCriticSymptoms([]);
+                          }}
+                          aria-pressed={active}
+                          className={`rounded-lg border px-2.5 py-1 font-mono-code text-[11px] transition-all ${
+                            active
+                              ? 'border-rose-400/60 bg-rose-500/20 text-rose-100'
+                              : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25 hover:text-white'
+                          }`}
+                        >
+                          {cat.shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <p className="mt-2 text-[11px] text-slate-300">
+                  {CRITIC_DEFECT_PROFILES[criticCategory].description}
+                </p>
+
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {CRITIC_DEFECT_PROFILES[criticCategory].symptoms.map(
+                    (symptom) => {
+                      const picked = criticSymptoms.includes(symptom);
+                      return (
+                        <button
+                          key={symptom}
+                          type="button"
+                          onClick={() => toggleCriticSymptom(symptom)}
+                          aria-pressed={picked}
+                          className={`rounded-lg border px-2.5 py-1 text-left text-[11px] transition-all ${
+                            picked
+                              ? 'border-amber-400/60 bg-amber-400/18 text-amber-100'
+                              : 'border-white/10 bg-black/30 text-slate-300 hover:border-white/25'
+                          }`}
+                        >
+                          {picked ? '✓ ' : '+ '}
+                          {symptom}
+                        </button>
+                      );
+                    }
+                  )}
+                </div>
+
+                <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                  <textarea
+                    rows={2}
+                    value={criticNote}
+                    onChange={(e) => setCriticNote(e.target.value)}
+                    placeholder="Ghi chú thêm (VD: tay cầm rìu dính vào giáp ngực, cần tách riêng)..."
+                    aria-label="Mô tả điểm lỗi cần sửa"
+                    className="w-full resize-none rounded-xl border border-white/10 bg-[#05060B] px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-rose-400/50 focus:outline-none"
+                  />
+                  {CRITIC_DEFECT_PROFILES[criticCategory].needsLogInput && (
+                    <textarea
+                      rows={2}
+                      value={criticErrorLog}
+                      onChange={(e) => setCriticErrorLog(e.target.value)}
+                      placeholder={
+                        CRITIC_DEFECT_PROFILES[criticCategory].logPlaceholder
+                      }
+                      aria-label="Dán log lỗi Traceback hoặc Console"
+                      className="w-full resize-none rounded-xl border border-white/10 bg-[#05060B] px-3 py-2 font-mono-code text-[11px] text-rose-100 placeholder-slate-500 focus:border-rose-400/50 focus:outline-none"
+                    />
+                  )}
+                </div>
+              </div>
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -641,7 +882,9 @@ export function PlaygroundModal({
                 <span>
                   {outputMode === 'ai-tool'
                     ? `Preset ${aiAdapted.tool.shortLabel} (${aiAdapted.aspectRatio.id})`
-                    : `Prompt đã biên dịch (${targetModel})`}
+                    : outputMode === 'critic'
+                      ? `Chẩn đoán & Sửa lỗi (${CRITIC_DEFECT_PROFILES[criticCategory].shortLabel})`
+                      : `Prompt đã biên dịch (${targetModel})`}
                 </span>
               </div>
               <div className="flex items-center gap-3 font-mono-code text-[11px] text-slate-400">
@@ -694,7 +937,7 @@ export function PlaygroundModal({
                   )}
                 </button>
               </div>
-            ) : (
+            ) : outputMode === 'ai-tool' ? (
               <div className="mt-4 flex flex-wrap items-center justify-end gap-2.5">
                 {aiAdapted.blenderScript && (
                   <button
@@ -739,6 +982,26 @@ export function PlaygroundModal({
                     <>
                       <Copy className="h-4 w-4 stroke-[2.2]" />
                       <span>Chép Toàn bộ Preset ({aiAdapted.tool.shortLabel})</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            ) : (
+              <div className="mt-4 flex flex-wrap items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleCopy('critic')}
+                  className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-400 to-amber-400 px-5 py-2.5 text-xs font-semibold text-slate-950 shadow-[0_10px_28px_-8px_rgba(251,113,133,0.55)] transition-all hover:brightness-110"
+                >
+                  {copiedMode === 'critic' ? (
+                    <>
+                      <Check className="h-4 w-4 stroke-[2.5]" />
+                      <span>Đã chép Prompt Sửa Lỗi!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-4 w-4 stroke-[2.2]" />
+                      <span>Chép Prompt Sửa Lỗi</span>
                     </>
                   )}
                 </button>

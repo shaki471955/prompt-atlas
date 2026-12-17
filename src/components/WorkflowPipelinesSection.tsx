@@ -12,6 +12,7 @@ import {
   GitMerge,
   Globe,
   Layers,
+  Lock,
   RotateCcw,
   Sparkles,
   Terminal,
@@ -20,9 +21,11 @@ import {
 import type {
   ProductionPipeline,
   ProductionTrack,
+  ProjectStyleDna,
   PromptItem,
   VibeFocus,
 } from '../types/prompt';
+import { formatProjectStyleDnaBlock } from '../utils/projectStyleDna';
 import { evaluatePromptQuality } from '../utils/promptQuality';
 import {
   STORAGE_KEYS,
@@ -35,10 +38,12 @@ import {
   exportPipelineToMarkdown,
   resolvePipelineSteps,
 } from '../utils/workflowCompiler';
+import { ParamFinderDrawer } from './ParamFinderDrawer';
 
 interface WorkflowPipelinesSectionProps {
   pipelines: readonly ProductionPipeline[];
   prompts: readonly PromptItem[];
+  projectStyleDna?: ProjectStyleDna | null;
   onOpenStepInPlayground: (
     prompt: PromptItem,
     prefilledValues?: Record<string, string>
@@ -81,6 +86,7 @@ function getBrowserStorage(): Storage | null {
 export function WorkflowPipelinesSection({
   pipelines,
   prompts,
+  projectStyleDna,
   onOpenStepInPlayground,
   onCopyCompiled,
   onNotify,
@@ -223,15 +229,27 @@ export function WorkflowPipelinesSection({
     return handoffNotesByPipeline[activePipeline.id] ?? {};
   }, [activePipeline, handoffNotesByPipeline]);
 
+  const styleDnaBlock = useMemo(
+    () => formatProjectStyleDnaBlock(projectStyleDna),
+    [projectStyleDna]
+  );
+
   const resolvedSteps = useMemo(() => {
     if (!activePipeline) return [];
     return resolvePipelineSteps(
       activePipeline,
       currentSharedValues,
       promptsById,
-      currentHandoffNotes
+      currentHandoffNotes,
+      styleDnaBlock
     );
-  }, [activePipeline, currentSharedValues, promptsById, currentHandoffNotes]);
+  }, [
+    activePipeline,
+    currentSharedValues,
+    promptsById,
+    currentHandoffNotes,
+    styleDnaBlock,
+  ]);
 
   if (!activePipeline) {
     return null;
@@ -288,6 +306,16 @@ export function WorkflowPipelinesSection({
     });
   };
 
+  const handleApplySharedVarsBulk = (incoming: Record<string, string>) => {
+    setSharedValuesByPipeline((prev) => ({
+      ...prev,
+      [activePipeline.id]: {
+        ...(prev[activePipeline.id] ?? buildDefaultSharedValues(activePipeline)),
+        ...incoming,
+      },
+    }));
+  };
+
   const handleResetSharedVars = () => {
     setSharedValuesByPipeline((prev) => ({
       ...prev,
@@ -324,7 +352,8 @@ export function WorkflowPipelinesSection({
     const markdown = exportPipelineToMarkdown(
       activePipeline,
       currentSharedValues,
-      resolvedSteps
+      resolvedSteps,
+      styleDnaBlock
     );
     await onCopyCompiled(markdown);
     markCopied('full-md');
@@ -334,7 +363,8 @@ export function WorkflowPipelinesSection({
     const markdown = exportPipelineToMarkdown(
       activePipeline,
       currentSharedValues,
-      resolvedSteps
+      resolvedSteps,
+      styleDnaBlock
     );
     const filename = buildPipelineMarkdownFilename(activePipeline);
     const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
@@ -580,6 +610,29 @@ export function WorkflowPipelinesSection({
               Chỉnh sửa các ô dưới đây để tự động đồng bộ toàn bộ{' '}
               {resolvedSteps.length} bước và lưu vào trình duyệt.
             </p>
+
+            {projectStyleDna?.enabled && (
+              <div className="mt-2.5 flex items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-[11px] font-medium text-emerald-200">
+                <Lock className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                <span className="truncate">
+                  Đang khóa Style DNA: {projectStyleDna.projectName}
+                </span>
+              </div>
+            )}
+
+            <ParamFinderDrawer
+              targetTitle={activePipeline.title}
+              targetSummary={activePipeline.summary}
+              targetCategory="Game & 3D Art"
+              variables={activePipeline.sharedVariables}
+              styleDna={projectStyleDna}
+              onApplyValues={handleApplySharedVarsBulk}
+              onCopiedHelper={() =>
+                onNotify('Đã chép Prompt Tìm Params cho Dây chuyền!', {
+                  variant: 'success',
+                })
+              }
+            />
 
             <div className="mt-4 space-y-3.5">
               {activePipeline.sharedVariables.map((variable) => (

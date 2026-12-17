@@ -7,6 +7,7 @@ import {
   adaptPromptForAiTool,
   detectVisualVibe,
 } from '../aiToolAdapter';
+import { applyStyleDnaPreset } from '../projectStyleDna';
 
 function getPromptOrThrow(id: string) {
   const found = SEED_PROMPTS.find((p) => p.id === id);
@@ -95,5 +96,17 @@ describe('aiToolAdapter (Dual-Track Cloud & External Web Plugins)', () => {
     expect(hunyuan.positivePrompt).toContain('neutral diffuse');
     expect(hunyuan.technicalPreset).toContain('Hunyuan3D-2 Cloud Space');
     expect(hunyuan.technicalPreset).toContain('Decimate');
+
+    const dstDna = applyStyleDnaPreset('dst-25d-ink', true);
+    const dnaLocked = adaptPromptForAiTool(
+      diablo,
+      values,
+      'blender-cloud-bpy',
+      '1:1',
+      dstDna
+    );
+    expect(dnaLocked.vibeDetected).toContain("Don't Starve");
+    expect(dnaLocked.blenderScript).toContain('Project Style DNA');
+    expect(dnaLocked.technicalPreset).toContain('#18181A');
   });
 });

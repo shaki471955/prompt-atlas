@@ -18,6 +18,7 @@ import { BulkSelectionBar } from './components/BulkSelectionBar';
 import { CommandPalette } from './components/CommandPalette';
 import { TransferModal } from './components/TransferModal';
 import { IntentStudioPanel } from './components/IntentStudioPanel';
+import { ProjectStyleDnaBar } from './components/ProjectStyleDnaBar';
 import { SEED_PROMPTS } from './data/seedPrompts';
 import { PRODUCTION_PIPELINES } from './data/workflows';
 import { SKILLS_CATALOG } from './data/skillsCatalog';
@@ -26,6 +27,7 @@ import {
   loadCollections,
   loadGraphicsMode,
   loadInitialPrompts,
+  loadProjectStyleDna,
   loadStringArray,
   saveCompactPromptState,
   saveJsonSafe,
@@ -51,6 +53,7 @@ import {
 import type {
   GraphicsMode,
   ImportValidationResult,
+  ProjectStyleDna,
   PromptCategory,
   PromptCollection,
   PromptItem,
@@ -108,6 +111,17 @@ export function App() {
   const [graphicsMode, setGraphicsMode] = useState<GraphicsMode>(() =>
     loadGraphicsMode(getBrowserStorage(), STORAGE_KEYS.mode)
   );
+  const [projectStyleDna, setProjectStyleDna] = useState<ProjectStyleDna>(() =>
+    loadProjectStyleDna(getBrowserStorage(), STORAGE_KEYS.projectStyleDna)
+  );
+
+  useEffect(() => {
+    saveJsonSafe(
+      getBrowserStorage(),
+      STORAGE_KEYS.projectStyleDna,
+      projectStyleDna
+    );
+  }, [projectStyleDna]);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -769,6 +783,15 @@ export function App() {
             onSelectSkillsTab={() => setActiveTab('skills')}
           />
 
+          {/* Global Game Project Style DNA Lock (DST / Diablo IV / PoE 2) */}
+          {activeTab !== 'skills' && (
+            <ProjectStyleDnaBar
+              styleDna={projectStyleDna}
+              onChangeStyleDna={setProjectStyleDna}
+              onNotify={showToast}
+            />
+          )}
+
           {activeTab === 'skills' ? (
             <SkillsVaultSection
               skills={SKILLS_CATALOG}
@@ -781,6 +804,7 @@ export function App() {
             <WorkflowPipelinesSection
               pipelines={PRODUCTION_PIPELINES}
               prompts={prompts}
+              projectStyleDna={projectStyleDna}
               onOpenStepInPlayground={handleOpenPipelineStepInPlayground}
               onCopyCompiled={async (text, prompt) => {
                 await handleCopyCompiledText(
@@ -1006,6 +1030,7 @@ export function App() {
         {playgroundState && (
           <PlaygroundModal
             prompt={playgroundState.prompt}
+            projectStyleDna={projectStyleDna}
             initialDraftInput={playgroundState.draftInput}
             initialTargetModel={playgroundState.targetModel}
             initialValuesOverride={playgroundState.initialValuesOverride}
