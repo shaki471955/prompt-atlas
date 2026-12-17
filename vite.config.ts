@@ -70,6 +70,9 @@ export default defineConfig({
           if (id.includes('/src/data/packs/gameVfxAnimCharPack')) {
             return 'pack-game-vfx-anim';
           }
+          if (id.includes('/src/data/packs/gameCloudDualTrackPack')) {
+            return 'pack-game-cloud-dual';
+          }
           if (
             id.includes('/src/data/promptsPart1') ||
             id.includes('/src/data/promptsPart2') ||

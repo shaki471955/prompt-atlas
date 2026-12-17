@@ -6,12 +6,14 @@ import {
   Copy,
   CornerDownLeft,
   Cpu,
+  Layers,
   Search,
   Sparkles,
   X,
 } from 'lucide-react';
 import type {
   CommandPaletteItem,
+  ProductionPipeline,
   PromptItem,
   SkillCatalogItem,
 } from '../types/prompt';
@@ -23,9 +25,11 @@ import {
 interface CommandPaletteProps {
   isOpen: boolean;
   prompts: PromptItem[];
+  pipelines?: readonly ProductionPipeline[];
   skills: SkillCatalogItem[];
   onClose: () => void;
   onSelectPrompt: (prompt: PromptItem) => void;
+  onSelectPipeline?: (pipeline: ProductionPipeline) => void;
   onSelectSkill: (skill: SkillCatalogItem) => void;
   onCopyPrompt: (prompt: PromptItem) => void;
   onCopySkill: (skill: SkillCatalogItem) => void;
@@ -34,9 +38,11 @@ interface CommandPaletteProps {
 export function CommandPalette({
   isOpen,
   prompts,
+  pipelines = [],
   skills,
   onClose,
   onSelectPrompt,
+  onSelectPipeline,
   onSelectSkill,
   onCopyPrompt,
   onCopySkill,
@@ -48,12 +54,16 @@ export function CommandPalette({
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const items = useMemo<CommandPaletteItem[]>(
-    () => searchCommandPalette(query, prompts, skills),
-    [query, prompts, skills]
+    () => searchCommandPalette(query, prompts, skills, {}, pipelines),
+    [query, prompts, skills, pipelines]
   );
 
   const promptItems = useMemo(
     () => items.filter((item) => item.kind === 'prompt'),
+    [items]
+  );
+  const pipelineItems = useMemo(
+    () => items.filter((item) => item.kind === 'pipeline'),
     [items]
   );
   const skillItems = useMemo(
@@ -122,6 +132,8 @@ export function CommandPalette({
         const selected = items[activeIndex];
         if (selected.kind === 'prompt') {
           onSelectPrompt(selected.prompt);
+        } else if (selected.kind === 'pipeline') {
+          onSelectPipeline?.(selected.pipeline);
         } else {
           onSelectSkill(selected.skill);
         }
@@ -130,11 +142,27 @@ export function CommandPalette({
 
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [isOpen, items, activeIndex, onClose, onSelectPrompt, onSelectSkill]);
+  }, [
+    isOpen,
+    items,
+    activeIndex,
+    onClose,
+    onSelectPrompt,
+    onSelectPipeline,
+    onSelectSkill,
+  ]);
 
   const handleQuickCopy = (item: CommandPaletteItem) => {
     if (item.kind === 'prompt') {
       onCopyPrompt(item.prompt);
+    } else if (item.kind === 'pipeline') {
+      const summary = [
+        `Dây chuyền: ${item.pipeline.title}`,
+        `Vibe: ${item.pipeline.vibeFocus} · ${item.pipeline.vibeStyle}`,
+        `Toolchain: ${item.pipeline.zeroCostToolchain.join(' · ')}`,
+        `Mô tả: ${item.pipeline.summary}`,
+      ].join('\n');
+      void navigator.clipboard?.writeText(summary).catch(() => {});
     } else {
       onCopySkill(item.skill);
     }
@@ -160,6 +188,8 @@ export function CommandPalette({
         onClick={() => {
           if (item.kind === 'prompt') {
             onSelectPrompt(item.prompt);
+          } else if (item.kind === 'pipeline') {
+            onSelectPipeline?.(item.pipeline);
           } else {
             onSelectSkill(item.skill);
           }
@@ -174,15 +204,25 @@ export function CommandPalette({
           <div className="flex flex-wrap items-center gap-2">
             {item.kind === 'prompt' ? (
               <BookOpen className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+            ) : item.kind === 'pipeline' ? (
+              <Layers className="h-3.5 w-3.5 shrink-0 text-fuchsia-300" />
             ) : (
               <Cpu className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
             )}
             <span className="truncate font-display text-sm font-semibold text-[#F4F2EC]">
-              {item.kind === 'prompt' ? item.prompt.title : item.skill.nameVi}
+              {item.kind === 'prompt'
+                ? item.prompt.title
+                : item.kind === 'pipeline'
+                  ? item.pipeline.title
+                  : item.skill.nameVi}
             </span>
           </div>
           <p className="mt-0.5 truncate text-[11.5px] text-slate-400">
-            {item.kind === 'prompt' ? item.prompt.summary : item.skill.summary}
+            {item.kind === 'prompt'
+              ? item.prompt.summary
+              : item.kind === 'pipeline'
+                ? item.pipeline.summary
+                : item.skill.summary}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono-code text-[10px]">
             {item.kind === 'prompt' ? (
@@ -198,6 +238,20 @@ export function CommandPalette({
                     #{tag}
                   </span>
                 ))}
+              </>
+            ) : item.kind === 'pipeline' ? (
+              <>
+                <span className="rounded bg-fuchsia-400/15 px-1.5 py-0.5 text-fuchsia-200">
+                  Dây chuyền 5 Bước
+                </span>
+                <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-slate-200">
+                  {item.pipeline.productionTrack === 'free-cloud-code'
+                    ? 'T.Phái 1 · Cloud/Code'
+                    : 'T.Phái 2 · Plugin Web'}
+                </span>
+                <span className="rounded bg-amber-400/12 px-1.5 py-0.5 text-amber-200">
+                  {item.pipeline.vibeFocus}
+                </span>
               </>
             ) : (
               <>
@@ -222,7 +276,9 @@ export function CommandPalette({
             title={
               item.kind === 'prompt'
                 ? 'Sao chép nhanh nội dung prompt'
-                : 'Sao chép lệnh kích hoạt skill'
+                : item.kind === 'pipeline'
+                  ? 'Sao chép tóm tắt dây chuyền'
+                  : 'Sao chép lệnh kích hoạt skill'
             }
             className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 transition-colors hover:border-amber-400/40 hover:bg-amber-400/15 hover:text-amber-100"
           >
@@ -266,7 +322,7 @@ export function CommandPalette({
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            aria-label="Command Palette tìm kiếm nhanh Prompt và Skill"
+            aria-label="Command Palette tìm kiếm nhanh Prompt, Dây chuyền và Skill"
             className="glass-panel flex max-h-[78vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0A0D16]/96 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.95)]"
           >
             {/* Search Input Bar */}
@@ -277,7 +333,7 @@ export function CommandPalette({
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Tìm nhanh Prompt hoặc Skill (vd: sql, terraform, legal, dev-god-vi)..."
+                placeholder="Tìm nhanh Prompt, Dây chuyền hoặc Skill (vd: diablo 4, dst, poe2, blender cloud, meshy)..."
                 className="w-full bg-transparent text-sm text-[#F4F2EC] placeholder:text-slate-500 focus:outline-none"
               />
               {query && (
@@ -310,11 +366,10 @@ export function CommandPalette({
                 <div className="flex flex-col items-center justify-center py-12 text-center">
                   <Sparkles className="h-6 w-6 text-amber-300/60" />
                   <p className="mt-3 text-sm font-medium text-slate-200">
-                    Không tìm thấy Prompt hoặc Skill khớp &ldquo;{query}&rdquo;
+                    Không tìm thấy Prompt, Dây chuyền hoặc Skill khớp &ldquo;{query}&rdquo;
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    Thử tìm theo lĩnh vực (marketing, sql, devops, ielts) hoặc tên
-                    skill (ui-ux, pm-master).
+                    Thử tìm theo vibe (dst, diablo, poe2), công cụ (blender, meshy, leonardo) hoặc skill (ui-ux, pm-master).
                   </p>
                 </div>
               ) : (
@@ -331,6 +386,20 @@ export function CommandPalette({
                     </div>
                   )}
 
+                  {pipelineItems.length > 0 && (
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between px-2 font-mono-code text-[10px] uppercase tracking-wider text-fuchsia-300/90">
+                        <span>Dây chuyền Sản xuất ({pipelineItems.length})</span>
+                        <span>Enter mở Dây chuyền</span>
+                      </div>
+                      <div className="space-y-1">
+                        {pipelineItems.map((item, idx) =>
+                          renderRow(item, promptItems.length + idx)
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {skillItems.length > 0 && (
                     <div>
                       <div className="mb-1.5 flex items-center justify-between px-2 font-mono-code text-[10px] uppercase tracking-wider text-cyan-300/80">
@@ -339,7 +408,10 @@ export function CommandPalette({
                       </div>
                       <div className="space-y-1">
                         {skillItems.map((item, idx) =>
-                          renderRow(item, promptItems.length + idx)
+                          renderRow(
+                            item,
+                            promptItems.length + pipelineItems.length + idx
+                          )
                         )}
                       </div>
                     </div>

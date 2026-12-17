@@ -148,11 +148,16 @@ export interface ImportValidationResult {
   fatalError?: string;
 }
 
-export type CommandPaletteItem =
-  | { kind: 'prompt'; id: string; prompt: PromptItem; score: number }
-  | { kind: 'skill'; id: string; skill: SkillCatalogItem; score: number };
+export type ProductionTrack = 'free-cloud-code' | 'external-web-plugins';
 
-export type AiToolTarget = 'comfyui-flux' | 'midjourney' | 'hunyuan3d-trellis';
+export type VibeFocus = 'DST' | 'Diablo IV' | 'PoE 2' | 'Multi-Vibe';
+
+export type AiToolTarget =
+  | 'blender-cloud-bpy'
+  | 'leonardo-web'
+  | 'meshy-tripo-web'
+  | 'midjourney'
+  | 'hunyuan3d-space';
 
 export type AspectRatioPreset = '1:1' | '16:9' | '4:5' | '3:2';
 
@@ -176,6 +181,8 @@ export interface ProductionPipeline {
   id: string;
   title: string;
   badge: string;
+  productionTrack: ProductionTrack;
+  vibeFocus: VibeFocus;
   vibeStyle: string;
   summary: string;
   targetEngineOrChannel: string;
@@ -184,4 +191,18 @@ export interface ProductionPipeline {
   sharedVariables: PipelineSharedVariable[];
   steps: PipelineStepSpec[];
 }
+
+export interface PipelinePersistedState {
+  activePipelineId: string;
+  completedByPipeline: Record<string, number[]>;
+  valuesByPipeline: Record<string, Record<string, string>>;
+  handoffNotesByPipeline: Record<string, Record<number, string>>;
+  trackFilter: ProductionTrack | 'all';
+  vibeFilter: VibeFocus | 'all';
+}
+
+export type CommandPaletteItem =
+  | { kind: 'prompt'; id: string; prompt: PromptItem; score: number }
+  | { kind: 'skill'; id: string; skill: SkillCatalogItem; score: number }
+  | { kind: 'pipeline'; id: string; pipeline: ProductionPipeline; score: number };
 

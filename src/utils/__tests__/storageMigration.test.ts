@@ -6,6 +6,7 @@ import {
   loadCollections,
   loadGraphicsMode,
   loadInitialPrompts,
+  loadPipelineState,
   loadStringArray,
   saveCompactPromptState,
   saveJsonSafe,
@@ -304,5 +305,62 @@ describe('storageMigration', () => {
     expect(hydrated[1].id).toBe('custom-from-v5');
     expect(storage.has(STORAGE_KEYS.legacyV6)).toBe(true);
     expect(storage.has(STORAGE_KEYS.legacyV5)).toBe(true);
+  });
+
+  it('TC-MIG-08: round-trips loadPipelineState and falls back safely on corrupt or invalid values', () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      STORAGE_KEYS.pipelineState,
+      JSON.stringify({
+        activePipelineId: 'pipeline-dst-school1-cloud-bpy-ink',
+        completedByPipeline: {
+          'pipeline-dst-school1-cloud-bpy-ink': [2, 1, 2, -5],
+          broken: 'not-array',
+        },
+        valuesByPipeline: {
+          'pipeline-dst-school1-cloud-bpy-ink': {
+            dst_world: 'Swamp Fog',
+            ignored: 123,
+          },
+        },
+        handoffNotesByPipeline: {
+          'pipeline-dst-school1-cloud-bpy-ink': {
+            '1': 'HEX #18181A locked',
+            bad: 'ignore',
+          },
+        },
+        trackFilter: 'free-cloud-code',
+        vibeFilter: 'DST',
+      })
+    );
+
+    const hydrated = loadPipelineState(storage);
+    expect(hydrated.activePipelineId).toBe(
+      'pipeline-dst-school1-cloud-bpy-ink'
+    );
+    expect(
+      hydrated.completedByPipeline['pipeline-dst-school1-cloud-bpy-ink']
+    ).toEqual([1, 2]);
+    expect(hydrated.valuesByPipeline['pipeline-dst-school1-cloud-bpy-ink']).toEqual({
+      dst_world: 'Swamp Fog',
+    });
+    expect(
+      hydrated.handoffNotesByPipeline['pipeline-dst-school1-cloud-bpy-ink']
+    ).toEqual({ 1: 'HEX #18181A locked' });
+    expect(hydrated.trackFilter).toBe('free-cloud-code');
+    expect(hydrated.vibeFilter).toBe('DST');
+
+    storage.setItem(
+      STORAGE_KEYS.pipelineState,
+      JSON.stringify({ trackFilter: 'bogus', vibeFilter: 'invalid' })
+    );
+    const sanitized = loadPipelineState(storage);
+    expect(sanitized.trackFilter).toBe('all');
+    expect(sanitized.vibeFilter).toBe('all');
+
+    storage.setItem(STORAGE_KEYS.pipelineState, '{corrupt');
+    const safeFallback = loadPipelineState(storage);
+    expect(safeFallback.activePipelineId).toBe('');
+    expect(safeFallback.completedByPipeline).toEqual({});
   });
 });

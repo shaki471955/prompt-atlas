@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { SEED_PROMPTS } from '../../data/seedPrompts';
 import { SKILLS_CATALOG } from '../../data/skillsCatalog';
+import { PRODUCTION_PIPELINES } from '../../data/workflows';
 import type { PromptItem } from '../../types/prompt';
 import {
   getNextActiveIndex,
@@ -117,6 +118,52 @@ describe('commandPalette pure logic (TC-CMD-01..02)', () => {
         (i) =>
           i.kind === 'prompt' &&
           i.prompt.id === 'devops-terraform-k8s-hardening'
+      )
+    ).toBe(true);
+  });
+
+  it('TC-CMD-04: searches Dual-Track pipelines, enforces maxPipelines, and surfaces top pipelines when query is empty', () => {
+    const emptyWithPipelines = searchCommandPalette(
+      '',
+      SEED_PROMPTS,
+      SKILLS_CATALOG,
+      {},
+      PRODUCTION_PIPELINES
+    );
+    const defaultPipelines = emptyWithPipelines.filter(
+      (i) => i.kind === 'pipeline'
+    );
+    expect(defaultPipelines).toHaveLength(3);
+
+    const diabloPipelines = searchCommandPalette(
+      'diablo 4',
+      SEED_PROMPTS,
+      SKILLS_CATALOG,
+      { maxPipelines: 2 },
+      PRODUCTION_PIPELINES
+    ).filter((i) => i.kind === 'pipeline');
+    expect(diabloPipelines.length).toBeGreaterThanOrEqual(1);
+    expect(diabloPipelines.length).toBeLessThanOrEqual(2);
+    expect(
+      diabloPipelines.some(
+        (i) =>
+          i.kind === 'pipeline' &&
+          i.pipeline.vibeFocus === 'Diablo IV'
+      )
+    ).toBe(true);
+
+    const cloudPipelines = searchCommandPalette(
+      'blender cloud',
+      SEED_PROMPTS,
+      SKILLS_CATALOG,
+      { maxPipelines: 4 },
+      PRODUCTION_PIPELINES
+    ).filter((i) => i.kind === 'pipeline');
+    expect(
+      cloudPipelines.some(
+        (i) =>
+          i.kind === 'pipeline' &&
+          i.pipeline.productionTrack === 'free-cloud-code'
       )
     ).toBe(true);
   });

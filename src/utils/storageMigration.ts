@@ -1,10 +1,13 @@
 import type {
   GraphicsMode,
+  PipelinePersistedState,
+  ProductionTrack,
   PromptCategory,
   PromptCollection,
   PromptItem,
   PromptVariable,
   TargetModel,
+  VibeFocus,
 } from '../types/prompt';
 
 export const STORAGE_KEYS = {
@@ -20,6 +23,7 @@ export const STORAGE_KEYS = {
   upvoted: 'promptatlas_upvoted_v1',
   bookmarked: 'promptatlas_bookmarked_v1',
   mode: 'promptatlas_graphics_mode_v1',
+  pipelineState: 'promptatlas_pipeline_state_v1',
 } as const;
 
 export interface StorageLike {
@@ -430,6 +434,118 @@ export function loadCollections(
   }
 
   return result;
+}
+
+const VALID_PIPELINE_TRACKS = new Set<ProductionTrack | 'all'>([
+  'all',
+  'free-cloud-code',
+  'external-web-plugins',
+]);
+
+const VALID_PIPELINE_VIBES = new Set<VibeFocus | 'all'>([
+  'all',
+  'DST',
+  'Diablo IV',
+  'PoE 2',
+  'Multi-Vibe',
+]);
+
+export function loadPipelineState(
+  storage: StorageLike | null | undefined,
+  key: string = STORAGE_KEYS.pipelineState
+): PipelinePersistedState {
+  const fallback: PipelinePersistedState = {
+    activePipelineId: '',
+    completedByPipeline: {},
+    valuesByPipeline: {},
+    handoffNotesByPipeline: {},
+    trackFilter: 'all',
+    vibeFilter: 'all',
+  };
+  const parsed = readRawJson(storage, key);
+  if (!isRecord(parsed)) return fallback;
+
+  const activePipelineId =
+    typeof parsed.activePipelineId === 'string' ? parsed.activePipelineId : '';
+
+  const trackFilter: ProductionTrack | 'all' =
+    typeof parsed.trackFilter === 'string' &&
+    VALID_PIPELINE_TRACKS.has(parsed.trackFilter as ProductionTrack | 'all')
+      ? (parsed.trackFilter as ProductionTrack | 'all')
+      : 'all';
+
+  const vibeFilter: VibeFocus | 'all' =
+    typeof parsed.vibeFilter === 'string' &&
+    VALID_PIPELINE_VIBES.has(parsed.vibeFilter as VibeFocus | 'all')
+      ? (parsed.vibeFilter as VibeFocus | 'all')
+      : 'all';
+
+  const completedByPipeline: Record<string, number[]> = {};
+  if (isRecord(parsed.completedByPipeline)) {
+    for (const [pipelineId, rawSteps] of Object.entries(
+      parsed.completedByPipeline
+    )) {
+      if (!Array.isArray(rawSteps)) continue;
+      const cleanSteps = Array.from(
+        new Set(
+          rawSteps.filter(
+            (n): n is number =>
+              typeof n === 'number' && Number.isInteger(n) && n >= 1
+          )
+        )
+      ).sort((a, b) => a - b);
+      if (cleanSteps.length > 0) {
+        completedByPipeline[pipelineId] = cleanSteps;
+      }
+    }
+  }
+
+  const valuesByPipeline: Record<string, Record<string, string>> = {};
+  if (isRecord(parsed.valuesByPipeline)) {
+    for (const [pipelineId, rawVars] of Object.entries(parsed.valuesByPipeline)) {
+      if (!isRecord(rawVars)) continue;
+      const varMap: Record<string, string> = {};
+      for (const [varKey, rawVal] of Object.entries(rawVars)) {
+        if (typeof rawVal === 'string') {
+          varMap[varKey] = rawVal;
+        }
+      }
+      valuesByPipeline[pipelineId] = varMap;
+    }
+  }
+
+  const handoffNotesByPipeline: Record<string, Record<number, string>> = {};
+  if (isRecord(parsed.handoffNotesByPipeline)) {
+    for (const [pipelineId, rawNotes] of Object.entries(
+      parsed.handoffNotesByPipeline
+    )) {
+      if (!isRecord(rawNotes)) continue;
+      const notesMap: Record<number, string> = {};
+      for (const [stepKey, rawNote] of Object.entries(rawNotes)) {
+        const stepNum = Number(stepKey);
+        if (
+          Number.isInteger(stepNum) &&
+          stepNum >= 1 &&
+          typeof rawNote === 'string' &&
+          rawNote.trim().length > 0
+        ) {
+          notesMap[stepNum] = rawNote;
+        }
+      }
+      if (Object.keys(notesMap).length > 0) {
+        handoffNotesByPipeline[pipelineId] = notesMap;
+      }
+    }
+  }
+
+  return {
+    activePipelineId,
+    completedByPipeline,
+    valuesByPipeline,
+    handoffNotesByPipeline,
+    trackFilter,
+    vibeFilter,
+  };
 }
 
 export function saveJsonSafe(

@@ -41,7 +41,7 @@ const PROTOTYPE_KEYS = new Set([
 ]);
 
 describe('seedPrompts & PROMPTS_PART_1..9 integrity (TC-SEED-01..04)', () => {
-  it('TC-SEED-01: expands seed library across Parts 1..9 and 14 domain packs to 680 unique curated prompts', () => {
+  it('TC-SEED-01: expands seed library across Parts 1..9 and 15 domain packs to 700 unique curated prompts', () => {
     expect(PROMPTS_PART_1.length).toBe(14);
     expect(PROMPTS_PART_2.length).toBe(16);
     expect(PROMPTS_PART_3.length).toBe(24);
@@ -51,7 +51,7 @@ describe('seedPrompts & PROMPTS_PART_1..9 integrity (TC-SEED-01..04)', () => {
     expect(PROMPTS_PART_7.length).toBe(16);
     expect(PROMPTS_PART_8.length).toBe(16);
     expect(PROMPTS_PART_9.length).toBe(16);
-    expect(SEED_PROMPTS.length).toBe(680);
+    expect(SEED_PROMPTS.length).toBe(700);
 
     const categoryCounts = new Map<string, number>();
     const modelCounts = new Map<string, number>();
@@ -70,8 +70,8 @@ describe('seedPrompts & PROMPTS_PART_1..9 integrity (TC-SEED-01..04)', () => {
 
     const titles = SEED_PROMPTS.map((p) => p.title);
     const contents = SEED_PROMPTS.map((p) => p.content);
-    expect(new Set(titles).size).toBe(680);
-    expect(new Set(contents).size).toBe(680);
+    expect(new Set(titles).size).toBe(700);
+    expect(new Set(contents).size).toBe(700);
 
     const refDisclaimerIds = [
       'pii-redaction-privacy-gateway-agent',

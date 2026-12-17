@@ -1,6 +1,7 @@
 import type {
   AiToolTarget,
   AspectRatioPreset,
+  ProductionTrack,
   PromptItem,
 } from '../types/prompt';
 
@@ -8,6 +9,8 @@ export interface AiToolProfile {
   id: AiToolTarget;
   name: string;
   shortLabel: string;
+  track: ProductionTrack;
+  trackLabel: string;
   badge: string;
   description: string;
 }
@@ -15,8 +18,9 @@ export interface AiToolProfile {
 export interface AspectRatioSpec {
   id: AspectRatioPreset;
   label: string;
-  fluxResolution: string;
+  canvasResolution: string;
   midjourneyFlag: string;
+  ratioTuple: [number, number];
 }
 
 export interface AiToolAdaptedResult {
@@ -27,32 +31,60 @@ export interface AiToolAdaptedResult {
   negativePrompt: string;
   technicalPreset: string;
   fullCopyText: string;
+  blenderScript?: string;
+  scriptFilename?: string;
 }
 
 export const AI_TOOL_PROFILES: Record<AiToolTarget, AiToolProfile> = {
-  'comfyui-flux': {
-    id: 'comfyui-flux',
-    name: 'ComfyUI / Flux.1 Dev',
-    shortLabel: 'ComfyUI / Flux',
-    badge: 'Miễn phí Local / Colab · Kiểm soát IP-Adapter',
+  'blender-cloud-bpy': {
+    id: 'blender-cloud-bpy',
+    name: 'Blender Cloud / Colab (bpy .py)',
+    shortLabel: 'Blender Cloud (.py)',
+    track: 'free-cloud-code',
+    trackLabel: 'Trường phái 1 · Free/Cloud Code',
+    badge: 'Trường phái 1 · Zero Local GPU · Xuất .py Headless',
     description:
-      'Tách riêng Positive Prompt, Negative Prompt, độ phân giải khuyến nghị, Steps/CFG và gợi ý ControlNet/IP-Adapter.',
+      'Sinh script Blender 4.2+ Python (bpy) chạy headless trên Google Colab / Blender Cloud để dựng mesh, Freestyle ink outline, bake & xuất GLB/PNG không cần GPU tại máy.',
+  },
+  'leonardo-web': {
+    id: 'leonardo-web',
+    name: 'Leonardo.ai Web',
+    shortLabel: 'Leonardo.ai',
+    track: 'external-web-plugins',
+    trackLabel: 'Trường phái 2 · Plugin Web Ngoài',
+    badge: 'Trường phái 2 · Concept Sạch Nền & Orthographic Sheet',
+    description:
+      'Tối ưu prompt Phoenix / Concept Art & Negative Prompt chuẩn chỉnh trên Leonardo.ai Web để tạo concept A-pose tách nền sạch trước khi dựng 3D.',
+  },
+  'meshy-tripo-web': {
+    id: 'meshy-tripo-web',
+    name: 'Meshy.ai / Tripo3D Web',
+    shortLabel: 'Meshy / Tripo 3D',
+    track: 'external-web-plugins',
+    trackLabel: 'Trường phái 2 · Plugin Web Ngoài',
+    badge: 'Trường phái 2 · Image-to-3D + Quad Remesh & Auto-Rig',
+    description:
+      'Chuẩn hóa ảnh Unlit seed, tham số Quad Remesh (5k–15k tris), Auto-Rig & hậu kỳ tránh dính vũ khí/bệt màu nhựa trên Meshy.ai & Tripo3D Web.',
   },
   midjourney: {
     id: 'midjourney',
-    name: 'Midjourney v6.1',
+    name: 'Midjourney Web',
     shortLabel: 'Midjourney',
-    badge: '/imagine Ready · --ar & --sref',
+    track: 'external-web-plugins',
+    trackLabel: 'Trường phái 2 · Plugin Web Ngoài',
+    badge: 'Trường phái 2 · /imagine Ready · --ar & --sref',
     description:
-      'Xuất dòng lệnh /imagine prompt chuẩn cú pháp Midjourney v6.1 kèm --ar, --stylize, --no và hướng dẫn khóa style --sref.',
+      'Xuất dòng lệnh /imagine prompt chuẩn Midjourney Web v6.1 kèm --ar, --stylize, --no và chiến lược khóa style đồng bộ với --sref.',
   },
-  'hunyuan3d-trellis': {
-    id: 'hunyuan3d-trellis',
-    name: 'Hunyuan3D / TRELLIS',
-    shortLabel: 'Hunyuan3D / TRELLIS',
-    badge: 'Image-to-3D 0đ · Chuẩn Unlit Seed',
+  'hunyuan3d-space': {
+    id: 'hunyuan3d-space',
+    name: 'Hunyuan3D Cloud Space',
+    shortLabel: 'Hunyuan3D Space',
+    track: 'external-web-plugins',
+    trackLabel: 'Trường phái 2 · Plugin Web Ngoài',
+    badge: 'Trường phái 2 · Zero-Cost HF Cloud 3D + Blender QC',
     description:
-      'Sinh 2D Concept Seed ánh sáng trung tính không bóng gắt (Unlit Neutral) tối ưu dựng mesh 3D + Preset sạch hóa hậu kỳ Blender.',
+      'Pipeline 0đ trên HuggingFace Hunyuan3D Cloud Space + bước chuẩn hóa ảnh nền phẳng #808080 và script Blender Cloud dọn lưới về dưới 5k tris.',
   },
 };
 
@@ -60,60 +92,95 @@ export const ASPECT_RATIO_PRESETS: AspectRatioSpec[] = [
   {
     id: '1:1',
     label: '1:1 Vuông (Asset / Icon / Character)',
-    fluxResolution: '1024 x 1024 px',
+    canvasResolution: '1024 x 1024 px',
     midjourneyFlag: '--ar 1:1',
+    ratioTuple: [1024, 1024],
   },
   {
     id: '16:9',
     label: '16:9 Ngang (Key Art / Diorama / Scene)',
-    fluxResolution: '1344 x 768 px',
+    canvasResolution: '1344 x 768 px',
     midjourneyFlag: '--ar 16:9',
+    ratioTuple: [1344, 768],
   },
   {
     id: '4:5',
     label: '4:5 Dọc (Social / Portrait / Hero Card)',
-    fluxResolution: '896 x 1152 px',
+    canvasResolution: '896 x 1152 px',
     midjourneyFlag: '--ar 4:5',
+    ratioTuple: [896, 1152],
   },
   {
     id: '3:2',
     label: '3:2 Turnaround (Sheet / Props / Print)',
-    fluxResolution: '1216 x 832 px',
+    canvasResolution: '1216 x 832 px',
     midjourneyFlag: '--ar 3:2',
+    ratioTuple: [1216, 832],
   },
 ];
 
 interface VibePreset {
-  id: string;
+  id: 'diablo4' | 'poe2' | 'dont-starve' | 'hades-bold-ink' | 'stylized-anime' | 'cyberpunk-scifi' | 'graphic-brand-print' | 'blender-3d-asset' | 'studio-editorial';
   label: string;
   styleTokens: string;
   lightingTokens: string;
   negativeTokens: string;
   stylizeWeight: number;
+  baseColorHex: string;
+  accentColorHex: string;
+  roughnessDefault: number;
+  metallicDefault: number;
+  useFreestyleInk: boolean;
 }
 
 const VIBE_PRESETS: VibePreset[] = [
   {
-    id: 'diablo-poe2',
-    label: 'Dark Fantasy Grimdark (Diablo IV / PoE 2)',
+    id: 'diablo4',
+    label: 'Dark Fantasy Gothic (Diablo IV)',
     styleTokens:
-      'dark fantasy grimdark isometric ARPG game concept art, weathered blackened steel armor with worn leather straps, tarnished bronze runes, gritty realistic PBR materials',
+      'Diablo IV dark gothic cathedral ARPG aesthetic, weathered blackened bone-steel armor, dried blood iron patina, worn leather straps, cracked basalt stone silhouette',
     lightingTokens:
-      'overcast ash-grey atmospheric depth, subtle cold slate rim-light isolating foreground silhouette, muted earthy ground values with restrained glowing rune focal point',
+      'bleak cold cathedral ash overcast light contrasting against warm dying amber hearth rim-light, grounded grimdark atmosphere',
     negativeTokens:
-      'cartoonish anime eyes, neon rainbow glow, overly bright saturated plastic, clean sci-fi polish, text watermark, blurry limbs, extra fingers',
-    stylizeWeight: 220,
+      'bright anime eyes, neon cyan/pink glow, glossy plastic shaders, sci-fi chrome, cheerful saturation, watermark, cropped limbs, extra fingers',
+    stylizeWeight: 225,
+    baseColorHex: '#2A2524',
+    accentColorHex: '#B93822',
+    roughnessDefault: 0.72,
+    metallicDefault: 0.35,
+    useFreestyleInk: false,
+  },
+  {
+    id: 'poe2',
+    label: 'Baroque Vaal Dark Fantasy (PoE 2)',
+    styleTokens:
+      'Path of Exile 2 dark baroque Vaal & Oriath grim fantasy art, oxidized verdigris bronze filigree, chipped obsidian carving, crimson skill gem inlays, gritty visceral detail',
+    lightingTokens:
+      'claustrophobic torchlit chiaroscuro rim-light biting wet stone surfaces, high micro-roughness specular breakups tuned for isometric combat clarity',
+    negativeTokens:
+      'clean sterile cartoon surfaces, flat plastic metal, glowing neon cyberpunk, modern concrete, anime chibi face, watermark, extra digits',
+    stylizeWeight: 240,
+    baseColorHex: '#23201E',
+    accentColorHex: '#C2934B',
+    roughnessDefault: 0.56,
+    metallicDefault: 0.72,
+    useFreestyleInk: false,
   },
   {
     id: 'dont-starve',
-    label: "2.5D Hand-Drawn Gothic Ink (Don't Starve)",
+    label: "2.5D Hand-Drawn Charcoal Ink (Don't Starve Together)",
     styleTokens:
-      '2.5D Tim Burton gothic whimsical survival game art, shaky hand-drawn charcoal dry-ink linework, cross-hatched shading, muted parchment sepia and soot-charcoal color wash',
+      '2.5D Don\'t Starve Together Klei gothic whimsical survival game art, shaky dip-pen charcoal crosshatching #18181A, eccentric asymmetric silhouette, warm sepia parchment grain #D9C7A3',
     lightingTokens:
-      'warm campfire amber rim contrast against moody ink shadow, paper grain texture overlay, eccentric elongated silhouette',
+      'flat cel-parchment value bands with warm campfire amber rim accent and rough ink hatch shadow, 2.5D upright billboard presentation',
     negativeTokens:
-      'smooth 3D glossy PBR render, straight sterile vector shapes, photorealistic photography, neon cyberpunk, text UI, watermark',
-    stylizeWeight: 180,
+      'smooth 3D glossy PBR render, straight vector CAD geometry, photorealistic lighting, neon sci-fi glow, text UI frames, watermark',
+    stylizeWeight: 185,
+    baseColorHex: '#D9C7A3',
+    accentColorHex: '#D4762C',
+    roughnessDefault: 0.92,
+    metallicDefault: 0.0,
+    useFreestyleInk: true,
   },
   {
     id: 'hades-bold-ink',
@@ -125,6 +192,11 @@ const VIBE_PRESETS: VibePreset[] = [
     negativeTokens:
       'muddy desaturated realism, soft blurred edges, noisy photo grain, cluttered background, watermark, anatomy defects',
     stylizeWeight: 250,
+    baseColorHex: '#1D1829',
+    accentColorHex: '#2ED3C6',
+    roughnessDefault: 0.78,
+    metallicDefault: 0.2,
+    useFreestyleInk: true,
   },
   {
     id: 'stylized-anime',
@@ -136,6 +208,11 @@ const VIBE_PRESETS: VibePreset[] = [
     negativeTokens:
       'muddy dark grimdark grit, photorealistic pores, messy sketchy noise, extra limbs, distorted face symmetry, watermark',
     stylizeWeight: 200,
+    baseColorHex: '#4F77AA',
+    accentColorHex: '#F3B65B',
+    roughnessDefault: 0.85,
+    metallicDefault: 0.05,
+    useFreestyleInk: true,
   },
   {
     id: 'cyberpunk-scifi',
@@ -147,6 +224,11 @@ const VIBE_PRESETS: VibePreset[] = [
     negativeTokens:
       'medieval rust fantasy, melted asymmetrical greebles, unreadable chaotic wires, blurry soft focus, watermark, distorted text',
     stylizeWeight: 190,
+    baseColorHex: '#2B313C',
+    accentColorHex: '#38BDF8',
+    roughnessDefault: 0.35,
+    metallicDefault: 0.85,
+    useFreestyleInk: false,
   },
   {
     id: 'graphic-brand-print',
@@ -158,6 +240,11 @@ const VIBE_PRESETS: VibePreset[] = [
     negativeTokens:
       'garbled pseudo-text gibberish, cheap clipart gradients, messy background clutter, distorted packaging creases, low-res JPEG artifacts',
     stylizeWeight: 120,
+    baseColorHex: '#EAE5DA',
+    accentColorHex: '#D97706',
+    roughnessDefault: 0.8,
+    metallicDefault: 0.0,
+    useFreestyleInk: false,
   },
   {
     id: 'blender-3d-asset',
@@ -169,6 +256,11 @@ const VIBE_PRESETS: VibePreset[] = [
     negativeTokens:
       'extreme harsh pitch-black cast shadows, lens flare obscuring details, floating disconnected parts, messy sketch scribbles, watermark',
     stylizeWeight: 100,
+    baseColorHex: '#505662',
+    accentColorHex: '#F59E0B',
+    roughnessDefault: 0.55,
+    metallicDefault: 0.4,
+    useFreestyleInk: false,
   },
   {
     id: 'studio-editorial',
@@ -180,48 +272,95 @@ const VIBE_PRESETS: VibePreset[] = [
     negativeTokens:
       'generic glossy AI plastic skin, oversaturated neon purple-blue glow, cluttered noise, deformed anatomy, blurry text artifacts',
     stylizeWeight: 160,
+    baseColorHex: '#3A4150',
+    accentColorHex: '#F59E0B',
+    roughnessDefault: 0.65,
+    metallicDefault: 0.2,
+    useFreestyleInk: false,
   },
 ];
+
+function matchBigThreeVibe(text: string): VibePreset | null {
+  const lower = text.toLowerCase();
+  const isDst = /(dst|dont-starve|don't starve|klei|line boil|parchment|charcoal ink)/.test(
+    lower
+  );
+  if (isDst) {
+    return VIBE_PRESETS[2];
+  }
+
+  const hasPoe2 = /(poe2|poe 2|path of exile|vaal|wraeclast|oriath|skill tree)/.test(
+    lower
+  );
+  const hasDiablo = /(diablo|sanctuary|cathedral crypt|gothic crypt|necromancer|butcher|brimstone)/.test(
+    lower
+  );
+
+  if (hasPoe2 && !hasDiablo) {
+    return VIBE_PRESETS[1];
+  }
+  if (hasDiablo && !hasPoe2) {
+    return VIBE_PRESETS[0];
+  }
+  if (hasPoe2 && hasDiablo) {
+    return lower.indexOf('poe') >= 0 &&
+      lower.indexOf('poe') < Math.max(lower.indexOf('diablo'), 0)
+      ? VIBE_PRESETS[1]
+      : VIBE_PRESETS[0];
+  }
+  return null;
+}
 
 export function detectVisualVibe(
   prompt: PromptItem,
   values: Record<string, string>
 ): VibePreset {
+  const userValuesText = Object.values(values).join(' ');
+  const userOverrideVibe = matchBigThreeVibe(userValuesText);
+  if (userOverrideVibe) {
+    return userOverrideVibe;
+  }
+
   const joined = [
     prompt.id,
     prompt.title,
     prompt.summary,
     prompt.tags.join(' '),
-    ...Object.values(values),
+    userValuesText,
   ]
     .join(' ')
     .toLowerCase();
 
-  if (/(diablo|poe2|poe 2|grimdark|necromancer|catacomb|crypt)/.test(joined)) {
-    return VIBE_PRESETS[0];
+  const metaVibe = matchBigThreeVibe(joined);
+  if (metaVibe) {
+    return metaVibe;
   }
-  if (/(dst|dont-starve|don't starve|parchment|line boil|victoria)/.test(joined)) {
-    return VIBE_PRESETS[1];
-  }
+
   if (/(hades|supergiant|bold-ink|darkest-dungeon)/.test(joined)) {
-    return VIBE_PRESETS[2];
-  }
-  if (/(anime|genshin|ghibli|cel-shaded|chibi)/.test(joined)) {
     return VIBE_PRESETS[3];
   }
-  if (/(cyberpunk|sci-fi|scifi|hardsurface|hard-surface|mech)/.test(joined)) {
+  if (/(anime|genshin|ghibli|cel-shaded|chibi)/.test(joined)) {
     return VIBE_PRESETS[4];
   }
-  if (/(graphic|logo|brand|wordmark|cmyk|packaging|poster|social-media|editorial)/.test(joined)) {
+  if (/(cyberpunk|sci-fi|scifi|hardsurface|hard-surface|mech)/.test(joined)) {
     return VIBE_PRESETS[5];
   }
   if (
-    prompt.category === 'Game & 3D Art' ||
-    /(blender|3d|hunyuan|trellis|retopo|sculpt|armor|dungeon|weapon|prop)/.test(joined)
+    /(graphic|logo|brand|wordmark|cmyk|packaging|poster|social-media|editorial)/.test(
+      joined
+    )
   ) {
     return VIBE_PRESETS[6];
   }
-  return VIBE_PRESETS[7];
+  if (
+    prompt.category === 'Game & 3D Art' ||
+    /(blender|3d|hunyuan|tripo|meshy|retopo|sculpt|armor|dungeon|weapon|prop|bpy)/.test(
+      joined
+    )
+  ) {
+    return VIBE_PRESETS[7];
+  }
+  return VIBE_PRESETS[8];
 }
 
 function summarizeSubjectContext(
@@ -231,7 +370,10 @@ function summarizeSubjectContext(
   const pieces = prompt.variables
     .map((v) => {
       const candidate = values[v.key];
-      const val = typeof candidate === 'string' && candidate.trim() ? candidate.trim() : v.defaultValue.trim();
+      const val =
+        typeof candidate === 'string' && candidate.trim()
+          ? candidate.trim()
+          : v.defaultValue.trim();
       return val;
     })
     .filter(Boolean);
@@ -242,6 +384,229 @@ function summarizeSubjectContext(
   return pieces.join(' | ');
 }
 
+function sanitizeFilenameSlug(id: string): string {
+  return (
+    id
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'promptatlas_asset'
+  );
+}
+
+function hexToRgbFloatLiteral(hex: string): string {
+  const clean = hex.replace('#', '');
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  return `(${r.toFixed(3)}, ${g.toFixed(3)}, ${b.toFixed(3)}, 1.0)`;
+}
+
+function buildBlenderCloudPythonScript(
+  prompt: PromptItem,
+  vibe: VibePreset,
+  aspectRatio: AspectRatioSpec,
+  subjectBrief: string,
+  slug: string
+): string {
+  const baseRgba = hexToRgbFloatLiteral(vibe.baseColorHex);
+  const accentRgba = hexToRgbFloatLiteral(vibe.accentColorHex);
+  const [resW, resH] = aspectRatio.ratioTuple;
+  const safeBrief = subjectBrief.replace(/\\/g, '/').replace(/"/g, "'").slice(0, 140);
+  const isDst = vibe.id === 'dont-starve';
+  const isPoe2 = vibe.id === 'poe2';
+
+  return `#!/usr/bin/env python3
+"""
+PromptAtlas v4.1 — Trường phái 1: Headless Blender Cloud / Colab Generator
+Prompt ID  : ${prompt.id}
+Vibe Style : ${vibe.label}
+Asset Spec : ${safeBrief}
+Run CLI    : blender --background --python ${slug}_blender_cloud.py -- --out ./out/${slug}
+Zero local AI GPU required — pure parametric bpy + procedural material + PNG/GLB export.
+"""
+
+import argparse
+import math
+import os
+import sys
+import bpy
+
+
+def parse_cli_args():
+    argv = sys.argv
+    if "--" in argv:
+        argv = argv[argv.index("--") + 1 :]
+    else:
+        argv = []
+    parser = argparse.ArgumentParser(description="PromptAtlas Headless Blender Asset Builder")
+    parser.add_argument("--out", default="./out/${slug}", help="Output path prefix without extension")
+    parser.add_argument("--render", action="store_true", help="Render preview PNG in addition to GLB export")
+    return parser.parse_args(argv)
+
+
+def reset_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.unit_settings.system = "METRIC"
+    scene.unit_settings.scale_length = 1.0
+    return scene
+
+
+def create_material(name: str, rgba, metallic: float, roughness: float, emission_strength: float = 0.0):
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    bsdf = nodes.get("Principled BSDF")
+    if bsdf is not None:
+        bsdf.inputs["Base Color"].default_value = rgba
+        bsdf.inputs["Metallic"].default_value = metallic
+        bsdf.inputs["Roughness"].default_value = roughness
+        if "Emission Color" in bsdf.inputs:
+            bsdf.inputs["Emission Color"].default_value = rgba
+            bsdf.inputs["Emission Strength"].default_value = emission_strength
+    return mat
+
+
+def add_procedural_hero_asset(scene, base_mat, accent_mat):
+    created = []
+${
+  isDst
+    ? `    # DST 2.5D Stylized Asymmetric Plinth + Bowed Obelisk Silhouette
+    bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.45, depth=2.1, location=(0.0, 0.0, 1.05))
+    body = bpy.context.active_object
+    body.name = "${slug}_dst_body"
+    body.rotation_euler = (math.radians(5.0), math.radians(-8.5), math.radians(12.0))
+    body.data.materials.append(base_mat)
+    taper = body.modifiers.new(name="AsymmetricBevel", type="BEVEL")
+    taper.width = 0.04
+    taper.segments = 2
+    created.append(body)
+
+    bpy.ops.mesh.primitive_cone_add(vertices=7, radius1=0.62, depth=0.65, location=(0.08, 0.0, 1.95))
+    crown = bpy.context.active_object
+    crown.name = "${slug}_dst_crown"
+    crown.rotation_euler = (math.radians(-7.0), math.radians(11.0), 0.0)
+    crown.data.materials.append(accent_mat)
+    created.append(crown)`
+    : isPoe2
+      ? `    # PoE 2 Baroque Stepped Vaal Pedestal + Oxidized Trim Collar
+    for idx, (scale_xy, z_pos, height) in enumerate([(0.9, 0.16, 0.32), (0.68, 0.44, 0.24), (0.48, 1.05, 1.0)]):
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, z_pos))
+        tier = bpy.context.active_object
+        tier.name = f"${slug}_vaal_tier_{idx}"
+        tier.scale = (scale_xy, scale_xy, height)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        bev = tier.modifiers.new(name="VaalChamfer", type="BEVEL")
+        bev.width = 0.025
+        bev.segments = 2
+        tier.data.materials.append(base_mat if idx != 1 else accent_mat)
+        created.append(tier)
+
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.22, location=(0.0, 0.0, 1.82))
+    core = bpy.context.active_object
+    core.name = "${slug}_vaal_rune_core"
+    core.data.materials.append(accent_mat)
+    created.append(core)`
+      : `    # Diablo IV / Studio Gothic Chipped Monolith + Heavy Base
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, 0.2))
+    plinth = bpy.context.active_object
+    plinth.name = "${slug}_plinth"
+    plinth.scale = (1.1, 1.1, 0.4)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bev_plinth = plinth.modifiers.new(name="StoneWear", type="BEVEL")
+    bev_plinth.width = 0.03
+    bev_plinth.segments = 2
+    plinth.data.materials.append(base_mat)
+    created.append(plinth)
+
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0.0, 0.0, 1.25))
+    column = bpy.context.active_object
+    column.name = "${slug}_gothic_body"
+    column.scale = (0.62, 0.62, 1.7)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bev_col = column.modifiers.new(name="EdgeBevel", type="BEVEL")
+    bev_col.width = 0.025
+    bev_col.segments = 2
+    column.data.materials.append(base_mat)
+    created.append(column)
+
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.38, minor_radius=0.055, location=(0.0, 0.0, 1.65))
+    seal = bpy.context.active_object
+    seal.name = "${slug}_accent_seal"
+    seal.data.materials.append(accent_mat)
+    created.append(seal)`
+}
+
+    if ${vibe.useFreestyleInk ? 'True' : 'False'}:
+        scene.render.use_freestyle = True
+        scene.render.line_thickness = 2.2
+
+    # Ensure ground-zero pivot & Smart UV projection across all generated parts
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in created:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = created[0]
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66.0), island_margin=0.02)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return created
+
+
+def setup_camera_and_lighting(scene):
+    cam_data = bpy.data.cameras.new(name="StudioCam")
+    cam_data.type = "ORTHO" if ${isDst ? 'True' : 'False'} else "PERSP"
+    cam_data.ortho_scale = 3.6
+    cam_data.lens = 50.0
+    cam = bpy.data.objects.new("StudioCam", cam_data)
+    scene.collection.objects.link(cam)
+    cam.location = (3.4, -3.4, 2.8)
+    cam.rotation_euler = (math.radians(62.0), 0.0, math.radians(45.0))
+    scene.camera = cam
+
+    key_data = bpy.data.lights.new(name="KeyLight", type="AREA")
+    key_data.energy = 180.0
+    key_light = bpy.data.objects.new("KeyLight", key_data)
+    scene.collection.objects.link(key_light)
+    key_light.location = (2.8, -2.5, 4.2)
+
+    rim_data = bpy.data.lights.new(name="RimLight", type="POINT")
+    rim_data.energy = 120.0
+    rim_light = bpy.data.objects.new("RimLight", rim_data)
+    scene.collection.objects.link(rim_light)
+    rim_light.location = (-2.6, 2.8, 3.0)
+
+
+def main():
+    args = parse_cli_args()
+    out_dir = os.path.dirname(os.path.abspath(args.out))
+    os.makedirs(out_dir, exist_ok=True)
+
+    scene = reset_scene()
+    base_mat = create_material("PromptAtlas_Base", ${baseRgba}, ${vibe.metallicDefault}, ${vibe.roughnessDefault}, 0.0)
+    accent_mat = create_material("PromptAtlas_Accent", ${accentRgba}, ${isDst ? 0.0 : 0.78}, ${isDst ? 0.88 : 0.34}, ${isDst ? 0.0 : 1.4})
+
+    add_procedural_hero_asset(scene, base_mat, accent_mat)
+    setup_camera_and_lighting(scene)
+
+    glb_path = f"{args.out}.glb"
+    bpy.ops.export_scene.gltf(filepath=glb_path, export_format="GLB", use_selection=False, export_apply=True)
+    print(f"[PromptAtlas] Exported GLB -> {glb_path}")
+
+    if args.render:
+        scene.render.resolution_x = ${resW}
+        scene.render.resolution_y = ${resH}
+        scene.render.film_transparent = True
+        scene.render.filepath = f"{args.out}.png"
+        bpy.ops.render.render(write_still=True)
+        print(f"[PromptAtlas] Rendered PNG -> {scene.render.filepath}")
+
+
+if __name__ == "__main__":
+    main()
+`;
+}
+
 export function adaptPromptForAiTool(
   prompt: PromptItem,
   values: Record<string, string>,
@@ -250,36 +615,123 @@ export function adaptPromptForAiTool(
 ): AiToolAdaptedResult {
   const toolProfile = AI_TOOL_PROFILES[tool];
   const aspectRatio =
-    ASPECT_RATIO_PRESETS.find((r) => r.id === aspectRatioId) ?? ASPECT_RATIO_PRESETS[0];
+    ASPECT_RATIO_PRESETS.find((r) => r.id === aspectRatioId) ??
+    ASPECT_RATIO_PRESETS[0];
   const vibe = detectVisualVibe(prompt, values);
   const subjectBrief = summarizeSubjectContext(prompt, values);
+  const slug = sanitizeFilenameSlug(prompt.id);
 
-  if (tool === 'comfyui-flux') {
+  if (tool === 'blender-cloud-bpy') {
+    const cliCommand = `blender --background --python ${slug}_blender_cloud.py -- --out ./out/${slug} --render`;
+    const blenderScript = buildBlenderCloudPythonScript(
+      prompt,
+      vibe,
+      aspectRatio,
+      subjectBrief,
+      slug
+    );
+    const scriptFilename = `${slug}_blender_cloud.py`;
     const positivePrompt = [
-      `Concept subject focus (translate crisp details cleanly): ${subjectBrief}`,
-      vibe.styleTokens,
-      vibe.lightingTokens,
-      'ultra-clean readable silhouette, disciplined color hierarchy, no embedded watermark or gibberish text',
-    ].join(', ');
+      `# Trường phái 1 — Free Cloud / Colab Headless Blender CLI (${vibe.label})`,
+      cliCommand,
+      `# Subject Spec: ${subjectBrief}`,
+    ].join('\n');
 
-    const negativePrompt = vibe.negativeTokens;
+    const negativePrompt =
+      'Zero local AI GPU inference; sử dụng blender --background trên Google Colab / Cloud CPU; không bỏ bước bpy.ops.object.transform_apply trước khi xuất GLB.';
+
     const technicalPreset = [
-      `Model: Flux.1 Dev (fp8/NF4 cho 8GB VRAM) hoặc SDXL + IP-Adapter Style Lock`,
-      `Resolution: ${aspectRatio.fluxResolution} (${aspectRatio.id})`,
-      `Sampler & Steps: Euler / DPM++ 2M · 24–28 steps · Flux Guidance 3.2 (SDXL CFG 5.5–6.5)`,
-      `Consistency Tip: Nối IP-Adapter (Weight 0.65) từ ảnh Key Bible đầu tiên + Canny/Depth ControlNet nhẹ 0.45 khi tạo hàng loạt prop/biến thể`,
+      `Môi trường chạy: Google Colab / Linux Cloud CPU với Blender 4.2 LTS (--background)`,
+      `Độ phân giải Render PNG: ${aspectRatio.canvasResolution} (${aspectRatio.id}) · Nền trong suốt film_transparent = True`,
+      `Đầu ra Engine Ready: ${slug}.glb (Smart UV margin 0.02, Metric 1.0m, Apply Modifiers ON)`,
     ].join('\n');
 
     const fullCopyText = [
-      `=== COMFYUI / FLUX.1 PROMPT PACK (${vibe.label}) ===`,
+      `=== BLENDER CLOUD HEADLESS SCRIPT (${vibe.label}) ===`,
+      `# Lưu thành file: ${scriptFilename}`,
+      `# Chạy trên Colab / Linux Cloud: ${cliCommand}`,
       '',
-      '[POSITIVE PROMPT]',
+      blenderScript,
+    ].join('\n');
+
+    return {
+      tool: toolProfile,
+      aspectRatio,
+      vibeDetected: vibe.label,
+      positivePrompt,
+      negativePrompt,
+      technicalPreset,
+      fullCopyText,
+      blenderScript,
+      scriptFilename,
+    };
+  }
+
+  if (tool === 'leonardo-web') {
+    const positivePrompt = [
+      `Full-frame game production concept sheet of (${subjectBrief})`,
+      vibe.styleTokens,
+      vibe.lightingTokens,
+      'clean uncropped silhouette inside frame margins, neutral studio grey #787D85 backdrop, isolated figure suitable for clean layer cutout or 3D conversion, zero text artifacts',
+    ].join(', ');
+
+    const negativePrompt = `${vibe.negativeTokens}, blurry background clutter, cut-off boots or head, weapon fused into torso, lens flare fog`;
+
+    const technicalPreset = [
+      `Web Tool (Trường phái 2): app.leonardo.ai · Model: Leonardo Phoenix / Concept Art Preset`,
+      `Canvas & Guidance: ${aspectRatio.canvasResolution} (${aspectRatio.id}) · Guidance Scale 7.5 · PhotoReal OFF (giữ nét họa sĩ/vật liệu thật)`,
+      `Tách nền & Khóa Seed: Bật Seed Lock sau khi chọn bản ưng ý nhất rồi chạy Background Remover tích hợp trước khi xuất sang Meshy/Tripo hoặc Photopea`,
+    ].join('\n');
+
+    const fullCopyText = [
+      `=== LEONARDO.AI WEB CONCEPT PACK (${vibe.label}) ===`,
+      '',
+      '[POSITIVE PROMPT (Dán vào Leonardo Prompt)]',
       positivePrompt,
       '',
-      '[NEGATIVE PROMPT (dùng cho SDXL / Guidance)]',
+      '[NEGATIVE PROMPT (Bật mục Negative Prompt)]',
       negativePrompt,
       '',
-      '[NODE & SAMPLER PRESET]',
+      '[THIẾT LẬP WEB STUDIO]',
+      technicalPreset,
+    ].join('\n');
+
+    return {
+      tool: toolProfile,
+      aspectRatio,
+      vibeDetected: vibe.label,
+      positivePrompt,
+      negativePrompt,
+      technicalPreset,
+      fullCopyText,
+    };
+  }
+
+  if (tool === 'meshy-tripo-web') {
+    const positivePrompt = [
+      `Watertight game-ready 3D hero asset turnaround A-pose of (${subjectBrief})`,
+      vibe.styleTokens,
+      'full body visible head to feet with generous arms-away-from-torso pose, even diffuse neutral albedo lighting, solid flat #808080 background, distinct plate seams',
+    ].join(', ');
+
+    const negativePrompt = `${vibe.negativeTokens}, weapons crossing chest, fused cape geometry, heavy pitch-black shadows baked into albedo, plinth base attached to shoes`;
+
+    const technicalPreset = [
+      `Platform (Trường phái 2): Meshy.ai Web (Image-to-3D / Quad Remesh) hoặc Tripo3D.ai Web (Smart Low Poly)`,
+      `Poly & Texture Target: Quad Topology · Polygon Count 10,000–15,000 tris · PBR 2K (giảm Roughness specular giả nhựa nếu AI render quá bóng)`,
+      `Rigging Tip: Tách vũ khí thành prop riêng, xuất A-pose cân đối để chạy Meshy Auto-Rig hoặc upload Mixamo Web miễn phí rồi chạy QC scale trong Blender`,
+    ].join('\n');
+
+    const fullCopyText = [
+      `=== MESHY.AI & TRIPO3D WEB 3D PACK (${vibe.label}) ===`,
+      '',
+      '[1. IMAGE/TEXT SEED PROMPT (Tạo ảnh A-pose sạch trước khi Image-to-3D)]',
+      positivePrompt,
+      '',
+      '[2. NEGATIVE CONSTRAINTS (Tránh dính lưới khớp)]',
+      negativePrompt,
+      '',
+      '[3. THIẾT LẬP REMESH & HẬU KỲ]',
       technicalPreset,
     ].join('\n');
 
@@ -295,7 +747,10 @@ export function adaptPromptForAiTool(
   }
 
   if (tool === 'midjourney') {
-    const cleanSubject = subjectBrief.replace(/--/g, '—').replace(/\s+/g, ' ').trim();
+    const cleanSubject = subjectBrief
+      .replace(/--/g, '—')
+      .replace(/\s+/g, ' ')
+      .trim();
     const corePrompt = `${cleanSubject}, ${vibe.styleTokens}, ${vibe.lightingTokens}`;
     const negativeClean = vibe.negativeTokens
       .split(',')
@@ -306,13 +761,13 @@ export function adaptPromptForAiTool(
     const positivePrompt = `/imagine prompt: ${corePrompt} ${aspectRatio.midjourneyFlag} --v 6.1 --stylize ${vibe.stylizeWeight} --no ${negativeClean}`;
     const negativePrompt = `--no ${negativeClean}`;
     const technicalPreset = [
-      `Version & Aspect: Midjourney v6.1 · ${aspectRatio.midjourneyFlag} · --stylize ${vibe.stylizeWeight}`,
-      `Style & Character Lock: Sau khi chọn được 1 ảnh gốc ưng ý, thêm --sref <URL_ANH_BIBLE> --sw 250 để giữ 100% cùng nét vẽ/bảng màu giữa mọi asset`,
-      `Orthographic / Turnaround Tip: Thêm cụm "orthographic front and side turnaround sheet, neutral flat background" trước ${aspectRatio.midjourneyFlag} khi vẽ giáp hoặc vũ khí`,
+      `Midjourney Web (${aspectRatio.id}): ${aspectRatio.midjourneyFlag} · --v 6.1 · --stylize ${vibe.stylizeWeight}`,
+      `Khóa Style nhất quán (--sref): Lấy URL ảnh chuẩn mood đầu tiên gắn --sref <URL_ANH_BIBLE> --sw 250 để mọi quái/giáp cùng tông màu`,
+      `Seamless Tile / Turnaround: Thêm --tile nếu làm sàn đá hầm ngục, hoặc "orthographic front and side sheet" nếu làm concept giáp/vũ khí`,
     ].join('\n');
 
     const fullCopyText = [
-      `=== MIDJOURNEY v6.1 COMMAND (${vibe.label}) ===`,
+      `=== MIDJOURNEY WEB COMMAND (${vibe.label}) ===`,
       '',
       positivePrompt,
       '',
@@ -331,33 +786,32 @@ export function adaptPromptForAiTool(
     };
   }
 
-  // hunyuan3d-trellis
+  // hunyuan3d-space
   const positivePrompt = [
-    `Isolated single 3D hero asset concept seed of (${subjectBrief})`,
+    `Isolated single 3D prop/character unlit seed of (${subjectBrief})`,
     `${vibe.styleTokens}`,
-    'front-facing three-quarter or orthographic T-pose/A-pose hero framing, centered full object inside frame margins',
-    'even neutral diffuse studio lighting, unlit soft albedo clarity, solid flat mid-grey #808080 seamless background',
-    'watertight solid silhouette with clear part separation for armor plates, straps, and trim',
+    'front three-quarter or orthographic A-pose, centered full object inside frame margins, flat mid-grey #808080 seamless background',
+    'even neutral diffuse studio lighting, clean silhouette separation without cast floor shadows',
   ].join(', ');
 
   const negativePrompt = `${vibe.negativeTokens}, cast ground shadow, dramatic pitch-black vignette, busy background props, cropped edges, depth-of-field bokeh blur, floating detached parts`;
 
   const technicalPreset = [
-    `Step 1 (2D Seed ${aspectRatio.fluxResolution}): Tạo ảnh vật thể đơn lẻ nền xám phẳng #808080, KHÔNG bóng đổ gắt để AI không nặn bóng đen thành cục lồi trên mesh`,
-    `Step 2 (Hunyuan3D-2 / TRELLIS.2 Space 0đ): Remove Background ON · Guidance 5.5 · Inference Steps 30–50 · Texture Resolution 1024–2048px · Xuất .GLB`,
-    `Step 3 (Blender Post-Cleanup): Import GLB → Merge by Distance (0.0005m) → Recalculate Normals → Voxel Remesh / Quad Retopo → Smart UV Pack Margin 0.02 → Bake Albedo/Normal/Roughness về mesh Low-Poly`,
+    `Step 1 (2D Concept Seed ${aspectRatio.canvasResolution}): Tạo ảnh trên Leonardo/Midjourney nền xám phẳng #808080, KHÔNG bóng đổ gắt`,
+    `Step 2 (HuggingFace Hunyuan3D-2 Cloud Space — 0đ ZeroGPU): Remove Background ON · Guidance 5.5 · Inference Steps 35 · Xuất .GLB`,
+    `Step 3 (Blender Cloud Cleanup .py): Import GLB → Delete Loose Parts → Origin to Bottom (z=0) → Decimate < 5k tris → Smart UV Pack Margin 0.02 → Bake Normal/AO`,
   ].join('\n');
 
   const fullCopyText = [
-    `=== HUNYUAN3D-2 / TRELLIS IMAGE-TO-3D PIPELINE (${vibe.label}) ===`,
+    `=== HUNYUAN3D CLOUD SPACE + BLENDER QC (${vibe.label}) ===`,
     '',
-    '[1. UNLIT 2D CONCEPT SEED PROMPT (Dán vào Flux/ComfyUI/MJ trước)]',
+    '[1. UNLIT 2D CONCEPT SEED PROMPT]',
     positivePrompt,
     '',
     '[2. NEGATIVE CONSTRAINTS (Tránh hỏng hình khối 3D)]',
     negativePrompt,
     '',
-    '[3. HUNYUAN3D / TRELLIS + BLENDER CLEANUP PRESET]',
+    '[3. CLOUD SPACE & BLENDER CLEANUP PRESET]',
     technicalPreset,
   ].join('\n');
 

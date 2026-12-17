@@ -13,6 +13,8 @@ export interface ResolvedPipelineStep {
   prompt: PromptItem | null;
   missingPrompt: boolean;
   resolvedVariables: Record<string, string>;
+  inheritedFromStep: number | null;
+  handoffNoteForNext: string;
   compiledPrompt: string;
   estimatedTokens: number;
 }
@@ -43,11 +45,26 @@ function resolveSharedValueMap(
 export function resolvePipelineSteps(
   pipeline: ProductionPipeline,
   sharedValues: Record<string, string>,
-  promptsById: ReadonlyMap<string, PromptItem>
+  promptsById: ReadonlyMap<string, PromptItem>,
+  stepHandoffNotes?: Readonly<Record<number, string>>
 ): ResolvedPipelineStep[] {
   const effectiveShared = resolveSharedValueMap(pipeline, sharedValues);
 
-  return pipeline.steps.map((step) => {
+  return pipeline.steps.map((step, index) => {
+    const prevStep = index > 0 ? pipeline.steps[index - 1] : null;
+    const rawPrevNote =
+      prevStep && stepHandoffNotes ? stepHandoffNotes[prevStep.stepNumber] : undefined;
+    const cleanedPrevNote =
+      typeof rawPrevNote === 'string' ? rawPrevNote.trim() : '';
+    const inheritedFromStep =
+      prevStep && cleanedPrevNote.length > 0 ? prevStep.stepNumber : null;
+
+    const rawOwnNote = stepHandoffNotes
+      ? stepHandoffNotes[step.stepNumber]
+      : undefined;
+    const handoffNoteForNext =
+      typeof rawOwnNote === 'string' ? rawOwnNote.trim() : '';
+
     const prompt = promptsById.get(step.promptId) ?? null;
     if (!prompt) {
       return {
@@ -59,6 +76,8 @@ export function resolvePipelineSteps(
         prompt: null,
         missingPrompt: true,
         resolvedVariables: {},
+        inheritedFromStep,
+        handoffNoteForNext,
         compiledPrompt: '',
         estimatedTokens: 0,
       };
@@ -68,7 +87,10 @@ export function resolvePipelineSteps(
     for (const variable of prompt.variables) {
       const bindingTemplate = step.variableBindings[variable.key];
       if (bindingTemplate && bindingTemplate.trim().length > 0) {
-        const compiledBinding = compilePrompt(bindingTemplate, effectiveShared).trim();
+        const compiledBinding = compilePrompt(
+          bindingTemplate,
+          effectiveShared
+        ).trim();
         resolvedVariables[variable.key] =
           compiledBinding.length > 0 ? compiledBinding : variable.defaultValue;
       } else {
@@ -76,7 +98,12 @@ export function resolvePipelineSteps(
       }
     }
 
-    const compiledPrompt = compilePrompt(prompt.content, resolvedVariables);
+    const baseCompiled = compilePrompt(prompt.content, resolvedVariables);
+    const compiledPrompt =
+      inheritedFromStep !== null
+        ? `${baseCompiled}\n\n<previous_step_output source_step="Bước ${inheritedFromStep}">\n${cleanedPrevNote}\n</previous_step_output>`
+        : baseCompiled;
+
     return {
       stepNumber: step.stepNumber,
       stageLabel: step.stageLabel,
@@ -86,6 +113,8 @@ export function resolvePipelineSteps(
       prompt,
       missingPrompt: false,
       resolvedVariables,
+      inheritedFromStep,
+      handoffNoteForNext,
       compiledPrompt,
       estimatedTokens: estimateTokens(compiledPrompt),
     };
@@ -106,14 +135,19 @@ export function exportPipelineToMarkdown(
   resolvedSteps: readonly ResolvedPipelineStep[]
 ): string {
   const effectiveShared = resolveSharedValueMap(pipeline, sharedValues);
+  const trackLabel =
+    pipeline.productionTrack === 'free-cloud-code'
+      ? 'Trường phái 1 · AI Điều khiển Công cụ Free / Cloud Code'
+      : 'Trường phái 2 · AI + Plugin & Nền tảng Web Ngoài';
 
   const lines: string[] = [
     `# Dây chuyền Sản xuất: ${pipeline.title}`,
     '',
     `- **Mã Pipeline:** \`${pipeline.id}\``,
-    `- **Vibe / Phong cách:** ${pipeline.vibeStyle}`,
+    `- **Trường phái:** ${trackLabel}`,
+    `- **Vibe Game / Trọng tâm:** ${pipeline.vibeFocus} (${pipeline.vibeStyle})`,
     `- **Đích triển khai / Engine:** ${pipeline.targetEngineOrChannel}`,
-    `- **Công cụ 0đ gợi ý:** ${pipeline.zeroCostToolchain.join(' · ')}`,
+    `- **Toolchain Cloud / Web / 0đ:** ${pipeline.zeroCostToolchain.join(' · ')}`,
     `- **Thời lượng dự kiến:** ${pipeline.estimatedTime}`,
     '',
     '## Bối cảnh Chung (Shared Context)',
@@ -121,7 +155,9 @@ export function exportPipelineToMarkdown(
   ];
 
   for (const variable of pipeline.sharedVariables) {
-    lines.push(`- **${variable.label}** (\`${variable.key}\`): ${effectiveShared[variable.key]}`);
+    lines.push(
+      `- **${variable.label}** (\`${variable.key}\`): ${effectiveShared[variable.key]}`
+    );
   }
 
   lines.push('', '---', '');
@@ -132,7 +168,17 @@ export function exportPipelineToMarkdown(
       `- **Đầu ra kỳ vọng (Deliverable):** ${step.deliverable}`,
       `- **Công cụ sử dụng:** ${step.freeToolNote}`,
       `- **Prompt gốc:** \`${step.promptId}\`${step.prompt ? ` — ${step.prompt.title}` : ''}`,
-      `- **Ước lượng token:** ~${step.estimatedTokens} tokens`,
+      `- **Ước lượng token:** ~${step.estimatedTokens} tokens`
+    );
+    if (step.inheritedFromStep !== null) {
+      lines.push(`- **Kế thừa output từ:** Bước ${step.inheritedFromStep}`);
+    }
+    if (step.handoffNoteForNext.length > 0) {
+      lines.push(
+        `> **Ghi chú / Kết quả chuyển sang Bước ${step.stepNumber + 1}:** ${step.handoffNoteForNext}`
+      );
+    }
+    lines.push(
       '',
       '```markdown',
       step.compiledPrompt || '[KHÔNG TÌM THẤY PROMPT]',

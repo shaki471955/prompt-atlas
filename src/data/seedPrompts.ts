@@ -21,6 +21,7 @@ import { GRAPHIC_DESIGN_PACK } from './packs/graphicDesignPack';
 import { GAME_ASSET_AI_FREE_PACK } from './packs/gameAssetAiFreePack';
 import { GAME_VIBES_STYLES_PACK } from './packs/gameVibesStylesPack';
 import { GAME_VFX_ANIM_CHAR_PACK } from './packs/gameVfxAnimCharPack';
+import { GAME_CLOUD_DUAL_TRACK_PACK } from './packs/gameCloudDualTrackPack';
 import type { PromptItem } from '../types/prompt';
 
 export const SEED_PROMPTS: PromptItem[] = [
@@ -47,4 +48,5 @@ export const SEED_PROMPTS: PromptItem[] = [
   ...GAME_ASSET_AI_FREE_PACK,
   ...GAME_VIBES_STYLES_PACK,
   ...GAME_VFX_ANIM_CHAR_PACK,
+  ...GAME_CLOUD_DUAL_TRACK_PACK,
 ];
