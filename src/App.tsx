@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import {
   RotateCcw,
   Sparkles,
   X,
 } from 'lucide-react';
-import { ShaderBackdrop } from './graphics/ShaderBackdrop';
 import { Navbar } from './components/Navbar';
 import { HeroStage } from './components/HeroStage';
 import { DomainTabsBar } from './components/DomainTabsBar';
@@ -13,12 +12,14 @@ import { PromptCard } from './components/PromptCard';
 import { PlaygroundModal } from './components/PlaygroundModal';
 import { ComposeModal } from './components/ComposeModal';
 import { SkillsVaultSection } from './components/SkillsVaultSection';
+import { WorkflowPipelinesSection } from './components/WorkflowPipelinesSection';
 import { FilterWorkbench } from './components/FilterWorkbench';
 import { BulkSelectionBar } from './components/BulkSelectionBar';
 import { CommandPalette } from './components/CommandPalette';
 import { TransferModal } from './components/TransferModal';
 import { IntentStudioPanel } from './components/IntentStudioPanel';
 import { SEED_PROMPTS } from './data/seedPrompts';
+import { PRODUCTION_PIPELINES } from './data/workflows';
 import { SKILLS_CATALOG } from './data/skillsCatalog';
 import {
   STORAGE_KEYS,
@@ -62,6 +63,12 @@ import type {
   WorkspaceTab,
 } from './types/prompt';
 
+const ShaderBackdrop = lazy(() =>
+  import('./graphics/ShaderBackdrop').then((m) => ({
+    default: m.ShaderBackdrop,
+  }))
+);
+
 interface ToastState {
   message: string;
   variant: 'info' | 'success' | 'error';
@@ -71,6 +78,7 @@ interface PlaygroundState {
   prompt: PromptItem;
   draftInput?: string;
   targetModel?: TargetModel;
+  initialValuesOverride?: Record<string, string>;
 }
 
 const PAGE_SIZE = 24;
@@ -464,6 +472,16 @@ export function App() {
     []
   );
 
+  const handleOpenPipelineStepInPlayground = useCallback(
+    (prompt: PromptItem, prefilledValues?: Record<string, string>) => {
+      setPlaygroundState({
+        prompt,
+        initialValuesOverride: prefilledValues,
+      });
+    },
+    []
+  );
+
   const handleCopyCompiledText = useCallback(
     async (compiledText: string, label: string) => {
       await copyRawText(compiledText);
@@ -668,8 +686,17 @@ export function App() {
 
   return (
     <div className="relative min-h-screen text-[#F4F2EC]">
-      {/* Layer 0 + 1: Real-time Three.js WebGL GLSL Backdrop */}
-      <ShaderBackdrop mode={graphicsMode} reducedMotion={reducedMotion} />
+      {/* Layer 0 + 1: Lazy-loaded Three.js WebGL GLSL Backdrop */}
+      <Suspense
+        fallback={
+          <div
+            className="pointer-events-none fixed inset-0 z-0 bg-[#05060A]"
+            aria-hidden="true"
+          />
+        }
+      >
+        <ShaderBackdrop mode={graphicsMode} reducedMotion={reducedMotion} />
+      </Suspense>
 
       {/* Layer 2: Interactive Studio Shell */}
       <div className="relative z-20 flex min-h-screen flex-col">
@@ -708,11 +735,12 @@ export function App() {
             onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           />
 
-          {/* Dedicated Per-Domain Studio Tab Bar + SkillHub Switcher */}
+          {/* Dedicated Per-Domain Studio Tab Bar + Asset Pipelines + SkillHub Switcher */}
           <DomainTabsBar
             activeTab={activeTab}
             activeCategory={activeCategory}
             totalPromptsCount={prompts.length}
+            pipelinesCount={PRODUCTION_PIPELINES.length}
             skillsCount={SKILLS_CATALOG.length}
             categoryCounts={facetCounts.categories}
             onSelectAllDomains={() => {
@@ -723,6 +751,7 @@ export function App() {
               setActiveTab('prompts');
               handleSelectCategory(category);
             }}
+            onSelectPipelinesTab={() => setActiveTab('pipelines')}
             onSelectSkillsTab={() => setActiveTab('skills')}
           />
 
@@ -733,6 +762,19 @@ export function App() {
               onNotify={showToast}
               requestedSkillSlug={requestedSkillSlug}
               onRequestedSkillHandled={handleRequestedSkillHandled}
+            />
+          ) : activeTab === 'pipelines' ? (
+            <WorkflowPipelinesSection
+              pipelines={PRODUCTION_PIPELINES}
+              prompts={prompts}
+              onOpenStepInPlayground={handleOpenPipelineStepInPlayground}
+              onCopyCompiled={async (text, prompt) => {
+                await handleCopyCompiledText(
+                  text,
+                  prompt ? prompt.title : 'Trọn bộ SOP Dây chuyền'
+                );
+              }}
+              onNotify={showToast}
             />
           ) : (
             <>
@@ -948,6 +990,7 @@ export function App() {
             prompt={playgroundState.prompt}
             initialDraftInput={playgroundState.draftInput}
             initialTargetModel={playgroundState.targetModel}
+            initialValuesOverride={playgroundState.initialValuesOverride}
             onClose={() => setPlaygroundState(null)}
             onCopied={incrementCopies}
           />

@@ -138,26 +138,41 @@ Tự kiểm định checklist các trường hợp biên (edge cases) trước k
     expect(report.unusedDeclaredVariables).toEqual(['unused_var']);
   });
 
-  it('verifies v3.3 quality gates across the full 680-prompt SEED_PROMPTS library', () => {
+  it('verifies v4.0 100% Grade S quality gates across the full 680-prompt SEED_PROMPTS library', () => {
     const summary = benchmarkPromptLibrary(SEED_PROMPTS);
 
     expect(summary.totalPrompts).toBe(680);
-    expect(summary.averageScore).toBeGreaterThanOrEqual(92);
+    expect(summary.gradeCounts.S).toBe(680);
+    expect(summary.gradeCounts.A).toBe(0);
+    expect(summary.gradeCounts.B).toBe(0);
+    expect(summary.gradeCounts.C).toBe(0);
+    expect(summary.averageScore).toBeGreaterThanOrEqual(97);
     expect(summary.frameworkCoveragePct).toBe(100);
     expect(summary.variableParityPct).toBe(100);
+    expect(summary.messyResiliencePct).toBe(100);
+    expect(summary.selfVerifyPct).toBe(100);
+
+    for (const report of summary.reports) {
+      expect(
+        report.grade,
+        `Prompt "${report.promptId}" should be Grade S (got ${report.grade} at ${report.totalScore}/100)`
+      ).toBe('S');
+      expect(report.totalScore).toBeGreaterThanOrEqual(88);
+      expect(report.variableParityOk).toBe(true);
+    }
 
     const packReports = summary.reports.slice(150);
     expect(packReports).toHaveLength(530);
     for (const report of packReports) {
       expect(
         report.totalScore,
-        `Pack prompt "${report.promptId}" scored ${report.totalScore}/100 (< 90 Grade S)`
+        `Pack prompt "${report.promptId}" scored ${report.totalScore}/100 (< 90)`
       ).toBeGreaterThanOrEqual(90);
-      expect(report.grade).toBe('S');
     }
 
-    // Every prompt in PROMPTS_PART_5..9 must be Grade S (>= 88)
     for (const p of [
+      ...PROMPTS_PART_1,
+      ...PROMPTS_PART_2,
       ...PROMPTS_PART_5,
       ...PROMPTS_PART_6,
       ...PROMPTS_PART_7,
@@ -165,19 +180,8 @@ Tự kiểm định checklist các trường hợp biên (edge cases) trước k
       ...PROMPTS_PART_9,
     ]) {
       const report = evaluatePromptQuality(p);
-      expect(report.totalScore, `${p.id} must be Grade S`).toBeGreaterThanOrEqual(
-        88
-      );
+      expect(report.grade, `${p.id} must be Grade S`).toBe('S');
       expect(report.variableParityOk).toBe(true);
-    }
-
-    // Every prompt in upgraded Parts 1 & 2 must be Grade A/S (>= 80)
-    for (const p of [...PROMPTS_PART_1, ...PROMPTS_PART_2]) {
-      const report = evaluatePromptQuality(p);
-      expect(
-        report.totalScore,
-        `${p.id} must be >= 80 after Batch 1 upgrade`
-      ).toBeGreaterThanOrEqual(80);
     }
   });
 });

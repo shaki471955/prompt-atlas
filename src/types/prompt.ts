@@ -26,7 +26,7 @@ export type TagMatchMode = 'and' | 'or';
 
 export type QualityGradeFilter = 'All' | 'S' | 'A';
 
-export type WorkspaceTab = 'prompts' | 'skills';
+export type WorkspaceTab = 'prompts' | 'pipelines' | 'skills';
 
 export interface PromptVariable {
   key: string;
@@ -151,4 +151,37 @@ export interface ImportValidationResult {
 export type CommandPaletteItem =
   | { kind: 'prompt'; id: string; prompt: PromptItem; score: number }
   | { kind: 'skill'; id: string; skill: SkillCatalogItem; score: number };
+
+export type AiToolTarget = 'comfyui-flux' | 'midjourney' | 'hunyuan3d-trellis';
+
+export type AspectRatioPreset = '1:1' | '16:9' | '4:5' | '3:2';
+
+export interface PipelineSharedVariable {
+  key: string;
+  label: string;
+  placeholder: string;
+  defaultValue: string;
+}
+
+export interface PipelineStepSpec {
+  stepNumber: number;
+  promptId: string;
+  stageLabel: string;
+  deliverable: string;
+  freeToolNote: string;
+  variableBindings: Record<string, string>;
+}
+
+export interface ProductionPipeline {
+  id: string;
+  title: string;
+  badge: string;
+  vibeStyle: string;
+  summary: string;
+  targetEngineOrChannel: string;
+  zeroCostToolchain: string[];
+  estimatedTime: string;
+  sharedVariables: PipelineSharedVariable[];
+  steps: PipelineStepSpec[];
+}
 

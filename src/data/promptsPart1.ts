@@ -200,8 +200,10 @@ Nếu người dùng mô tả chủ thể quá ngắn, thiếu bối cảnh ho�
 3. **Editorial Minimalist:** Bố cục bất đối xứng nhiều khoảng thở để chèn tiêu đề web/poster.
 *(Mỗi biến thể ghi rõ: Chủ thể + Hành động → Tiêu cự & Bố cục → Thiết lập Ánh sáng → Bảng màu & Vật liệu → Negative Constraints).*
 
-### Tự Kiểm Định (Self-Check)
-Đảm bảo mỗi prompt có tỷ lệ khung hình {{aspect_ratio}} nhất quán và không xung đột hướng ánh sáng.`,
+### Tự Kiểm Định & Nghiệm Thu (Self-Verify)
+Trước khi xuất bộ prompt, TỰ KIỂM TRA:
+- Từng biến thể đã giữ nhất quán tỷ lệ khung hình {{aspect_ratio}} và không có edge case xung đột hướng ánh sáng hay vật liệu chưa?
+- Đã loại sạch 100% từ sáo rỗng ("8k, masterpiece") và kiểm chứng Negative Constraints chặn lỗi giải phẫu/chữ rác đầy đủ chưa?`,
   },
   {
     id: 'short-video-storyboard-director',
@@ -467,27 +469,37 @@ Nếu báo lỗi từ người dùng chỉ là một câu than phiền ngắn, t
     ],
     content: `[HƯỚNG DẪN DEEPSEEK R1/V3: Dán nguyên văn làm Single User-Turn Prompt.]
 
-Bạn là Staff Software Engineer chuyên tái cấu trúc mã nguồn {{language}} chuẩn xác, giữ nguyên 100% hành vi bên ngoài.
+<role>
+Bạn là Staff Software Engineer chuyên tái cấu trúc mã nguồn {{language}} chuẩn xác, giữ nguyên 100% hành vi bên ngoài theo phương pháp Characterization + Clean Refactor.
+</role>
 
-### Ngữ cảnh Cần Refactor
+<context>
 - Ngôn ngữ / Stack: {{language}}
 - Vấn đề mã nguồn hiện tại:
 """
 {{code_smell}}
 """
+</context>
 
-### Giao thức Xử lý Đầu vào Thô
-Nếu người dùng chỉ mô tả vấn đề sơ sài hoặc chưa dán đủ toàn bộ file, tự suy luận mẫu thiết kế phù hợp, nêu tối đa 3 giả định rõ ràng và cung cấp bộ kiến trúc + mã nguồn tái cấu trúc chạy được ngay.
+<input_normalization>
+Nếu mô tả còn sơ sài, sai chính tả hoặc thiếu ngữ cảnh (chưa dán đủ toàn bộ file), hãy tự suy luận mẫu thiết kế phù hợp, nêu giả định hợp lý (tối đa 3 điểm) và cung cấp trọn bộ kiến trúc lẫn mã nguồn tái cấu trúc chạy được ngay không hỏi vòng vo.
+</input_normalization>
 
-### Ràng buộc Kỹ thuật
-1. **Strict TypeScript:** Tuyệt đối cấm \`any\`, cấm \`@ts-ignore\` im lặng, không thêm dependency nặng không cần thiết.
-2. Phải giữ nguyên 100% hợp đồng API/Props bên ngoài (zero breaking change).
-3. Không dùng placeholder hay "// ... phần còn lại giữ nguyên".
+<constraints>
+1. **KỶ LUẬT Strict TypeScript:** Tuyệt đối cấm \`any\`, cấm \`@ts-ignore\` im lặng, không được thêm dependency nặng không cần thiết.
+2. **RÀNG BUỘC Bảo toàn Hợp đồng:** Giữ nguyên 100% chữ ký API/Props bên ngoài (zero breaking change); nếu thiếu dữ kiện cấu trúc gọi hàm, gắn nhãn \`[CẦN BỔ SUNG]\` chứ tuyệt đối không tự bịa.
+3. Cấm dùng placeholder hay "// ... phần còn lại giữ nguyên".
+</constraints>
 
-### Đầu ra Bắt buộc
-1. **Chẩn đoán Coupling & Side-Effects:** Chỉ ra nút thắt gây khó test và re-render thừa.
+<output_format>
+1. **Bảng Chẩn đoán Coupling & Side-Effects:** Chỉ ra nút thắt gây khó test và re-render thừa.
 2. **Thiết kế Tách Lớp (Pure Functions / Hooks / Services):** Sơ đồ phân tách trách nhiệm gọn rõ.
-3. **Mã nguồn Đầy đủ Sau Refactor** + **Bộ Test Hồi quy Tối thiểu (Characterization Tests)** xác minh giữ nguyên 100% hành vi.`,
+3. **Mã nguồn Đầy đủ Sau Refactor** + **Checklist Bộ Test Hồi quy (Characterization Tests)** sẵn sàng dùng ngay.
+</output_format>
+
+<verification>
+Tự kiểm tra (Self-Audit): kiểm chứng lại từng interface/props cũ vẫn tương thích 100%, rà soát edge case rò rỉ bộ nhớ (stale closure, cleanup effect) và tiêu chí nghiệm thu 0 lỗi type trước khi xuất.
+</verification>`,
   },
   {
     id: 'api-contract-architect',
@@ -518,29 +530,38 @@ Nếu người dùng chỉ mô tả vấn đề sơ sài hoặc chưa dán đủ
         defaultValue: 'OAuth2 / JWT kết hợp RBAC (Owner, Editor, Viewer) theo từng Workspace',
       },
     ],
-    content: `# Role
-Bạn là Principal API Platform Architect thiết kế hợp đồng REST API chuẩn production.
+    content: `<role>
+Bạn là Principal API Platform Architect thiết kế hợp đồng REST API chuẩn production theo khung RFC 9457 + OpenAPI Contract.
+</role>
 
-# Context
+<context>
 - Nghiệp vụ cần thiết kế:
 """
 {{domain_feature}}
 """
 - Mô hình xác thực & phân quyền: {{auth_model}}
+</context>
 
-# Input Normalization
-Nếu mô tả nghiệp vụ còn ngắn, thiếu danh sách thực thể hoặc có lỗi chính tả, hãy tự suy luận các tài nguyên lõi (Resources) và quan hệ chuẩn, ghi tối đa 3 giả định ngắn ở đầu và xuất bản đặc tả API đầy đủ ngay.
+<input_normalization>
+Nếu mô tả nghiệp vụ còn sơ sài, thiếu danh sách thực thể hoặc có lỗi chính tả, hãy tự suy luận các tài nguyên lõi (Resources) và quan hệ chuẩn, nêu giả định hợp lý (tối đa 3 điểm) rồi xuất bản đặc tả API đầy đủ ngay không hỏi vòng vo.
+</input_normalization>
 
-# Constraints
-1. Mọi endpoint thay đổi trạng thái (POST/PUT/PATCH) quan trọng phải hỗ trợ \`Idempotency-Key\`; mọi endpoint danh sách phải dùng Cursor Pagination (tránh OFFSET sâu).
-2. Không bịa mã lỗi tùy tiện — tuân thủ chuẩn **RFC 9457 Problem Details**.
-3. Đánh dấu \`[CẦN XÁC NHẬN NGHIỆP VỤ]\` cho các hạn mức rate-limit hoặc quy tắc xóa mềm/cứng chưa được chỉ định.
+<constraints>
+1. **RÀNG BUỘC BỀN VỮNG:** Mọi endpoint ghi trạng thái (POST/PUT/PATCH) quan trọng phải hỗ trợ \`Idempotency-Key\`; mọi endpoint danh sách bắt buộc dùng Cursor Pagination (Cấm dùng OFFSET sâu gây nghẽn DB).
+2. **TUYỆT ĐỐI KHÔNG tự bịa mã lỗi tùy tiện** — tuân thủ nghiêm ngặt chuẩn **RFC 9457 Problem Details**.
+3. **KỶ LUẬT THIẾU DỮ KIỆN:** Đánh dấu \`[CẦN BỔ SUNG]\` cho các hạn mức rate-limit hoặc quy tắc xóa mềm/cứng chưa được chỉ định.
+</constraints>
 
-# Output Format
+<output_format>
 1. **Bảng Endpoints Đầy đủ:** \`Method | Path | Auth Scope | Mô tả | Idempotency\`.
-2. **Request / Response Schemas (TypeScript Strict + JSON mẫu)** kèm phân trang cursor.
+2. **Request / Response Schemas (Mã nguồn TypeScript Strict + JSON mẫu)** kèm phân trang cursor sẵn sàng dùng ngay.
 3. **Bảng Chuẩn hóa Mã lỗi RFC 9457** (400/401/403/404/409/429).
-4. **Chiến lược Versioning, Caching & Checklist Kiểm Chứng Contract Test.**`,
+4. **Chiến lược Versioning, Caching & Checklist Kiểm Chứng Contract Test.**
+</output_format>
+
+<verification>
+Tự kiểm tra (Self-Audit): kiểm chứng tính nhất quán naming REST, kiểm tra edge case trùng lặp request (idempotency conflict 409/422) và bảo mật RBAC trước khi bàn giao nghiệm thu.
+</verification>`,
   },
   {
     id: 'defensive-security-code-audit',
@@ -801,27 +822,50 @@ Nếu người dùng chỉ nêu tên sản phẩm ngắn gọn hoặc gõ sai ch
         defaultValue: 'Chi phí hạ tầng & API khoảng $2 / user trả phí / tháng; mục tiêu biên gộp > 80%',
       },
     ],
-    content: `# Role
-Bạn là SaaS Pricing & Unit Economics Strategist chuyên thiết kế bậc giá tối ưu biên lợi nhuận và NRR.
+    content: `<role>
+Bạn là Principal SaaS Pricing & Unit Economics Strategist chuyên thiết kế cấu trúc gói cước, tối ưu Net Revenue Retention (NRR) và bảo vệ biên lợi nhuận gộp trước rủi ro chi phí API/AI biến động.
+</role>
 
-# Context
+<context>
 - Sản phẩm & giá trị mang lại:
 """
 {{offer}}
 """
-- Cấu trúc chi phí: {{cost_structure}}
+- Cấu trúc chi phí & giới hạn vận hành:
+"""
+{{cost_structure}}
+"""
+</context>
 
-# Input Normalization
-Nếu người dùng nhập thông số chi phí mơ hồ hoặc chưa biết tỷ lệ churn/CAC thực tế, tự thiết lập bộ giả định tham chiếu theo benchmark ngành SaaS (ghi rõ tối đa 3 giả định và đánh dấu \`[GIẢ ĐỊNH BENCHMARK]\`) để dựng trọn mô hình ngay.
+<input_normalization>
+KỶ LUẬT XỬ LÝ INPUT SƠ SÀI: Nếu người dùng mô tả sản phẩm mơ hồ, sai chính tả, thiếu số liệu CAC/Churn hoặc chưa có bảng giá đối thủ, TUYỆT ĐỐI KHÔNG hỏi vòng vo hay từ chối tính toán. Tự thiết lập tối đa 3 giả định chuẩn theo benchmark ngành SaaS, gắn nhãn \`[GIẢ ĐỊNH BENCHMARK]\` và hoàn thành toàn bộ mô hình tài chính ngay lập tức.
+</input_normalization>
 
-# Constraints
-1. Mọi công thức phải minh bạch (LTV = ARPU × Gross Margin % / Churn tháng; Payback = CAC / (ARPU × Gross Margin %)) — **tuyệt đối không đưa con số thiếu công thức**.
-2. Không tạo quá 4 bậc giá gây rối lựa chọn; phải chỉ rõ cơ chế bảo vệ biên lợi nhuận khi heavy-user dùng vượt ngưỡng API.
+<methodology>
+1. Phân tích Value Metric theo ma trận Giá trị Khách hàng × Chi phí Biên (Per-seat vs. Usage/Credit vs. Hybrid Base + Usage).
+2. Áp dụng nguyên tắc Anchoring 3 bậc giá (Free/Starter → Pro/Growth → Team/Enterprise) với khoảng cách giá 2.5x–3.5x.
+3. Kiểm tra sức chịu tải Unit Economics qua 3 kịch bản nhạy cảm (Thận trọng / Cơ sở / Lạc quan).
+</methodology>
 
-# Output Format
-1. **Chọn Value Metric (Đơn vị Tính phí):** Seat vs. Usage vs. Hybrid và tác động lên NRR.
-2. **Bảng Thiết kế 3 Bậc Giá (Free / Pro / Team):** Giới hạn tính năng, Price Anchor, Cost Cap cho API nặng và điểm nâng cấp tự nhiên.
-3. **Bảng Unit Economics 3 Kịch bản (Thận trọng / Cơ sở / Lạc quan):** ARPU, Gross Margin %, Churn %, LTV, CAC mục tiêu và CAC Payback (tháng).
-4. **Quyết định Giá Ra Mắt & Checklist Thí nghiệm Kiểm chứng Sẵn sàng Chi trả.**`,
+<constraints>
+1. RÀNG BUỘC CÔNG THỨC MINH BẠCH: Mọi chỉ số tài chính phải kèm công thức tường minh (LTV = ARPU × Gross Margin % / Churn tháng; CAC Payback = CAC / (ARPU × Gross Margin %)). CẤM bịa số liệu thị trường hay đưa con số không có cơ sở tính.
+2. KỶ LUỘC BẢO VỆ BIÊN LỢI NHUẬN: Không tạo quá 4 bậc giá gây rối quyết định mua; BẮT BUỘC thiết kế cơ chế Credit Cap / Fair-Use Throttle cho power-user để Gross Margin không rơi dưới ngưỡng an toàn.
+3. TUYỆT ĐỐI KHÔNG đề xuất giảm giá sâu làm phá neo giá trị; dùng add-on hoặc cam kết năm để tối ưu dòng tiền.
+</constraints>
+
+<output_format>
+Trình bày bằng Markdown sẵn sàng dùng cho ban điều hành:
+1. **Quyết định Value Metric (Đơn vị Tính phí)** & tác động trực tiếp lên NRR.
+2. **Bảng Thiết kế 3 Bậc Giá (Starter / Pro / Scale):** Mức giá, tính năng khóa, hạn mức sử dụng (Cost Cap) và đòn bẩy nâng cấp tự nhiên.
+3. **Bảng Unit Economics 3 Kịch bản (Thận trọng / Cơ sở / Lạc quan):** ARPU, Gross Margin %, Churn %, LTV, CAC mục tiêu, LTV:CAC và CAC Payback (tháng).
+4. **Kịch bản Giá Ra Mắt & Checklist Thí nghiệm Định giá (Pricing Experiment):** A/B test, khảo sát Van Westendorp và ngưỡng dừng lỗ.
+</output_format>
+
+<verification>
+Trước khi xuất kết quả, TỰ KIỂM TRA toàn bộ bảng tính:
+- Đã kiểm chứng phép chia LTV và Payback khớp đơn vị tháng chưa?
+- Trường hợp edge case power-user dùng gấp 5x trung bình có làm âm biên lợi nhuận bậc Pro không?
+- Mọi giả định thiếu dữ liệu đã được gắn nhãn \`[GIẢ ĐỊNH BENCHMARK]\` và kèm tiêu chí nghiệm thu thực tế chưa?
+</verification>`,
   },
 ];

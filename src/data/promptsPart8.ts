@@ -918,7 +918,7 @@ Bạn là Principal Analytics Engineer chuyên viết SQL phân tích cấp prod
 </context>
 
 <input_normalization>
-Nếu schema người dùng ghi tắt, sai tên cột hoặc thiếu kiểu dữ liệu thời gian/khóa ngoại, hãy đặt tên chuẩn trong khối \`-- ASSUMED SCHEMA\` ở đầu query, nêu 2 giả định về múi giờ và trạng thái hợp lệ, rồi xuất SQL chạy được ngay không hỏi thêm.
+Kỷ luật chuẩn hóa yêu cầu: Dù schema người dùng nhập sơ sài, mơ hồ, sai chính tả hoặc thiếu kiểu dữ liệu thời gian/khóa ngoại, tự suy luận tên cột chuẩn trong khối \`-- ASSUMED SCHEMA\` ở đầu query, nêu giả định hợp lý (múi giờ UTC/+7 và trạng thái hợp lệ) rồi xuất SQL chạy được ngay, không hỏi vòng vo.
 </input_normalization>
 
 <constraints>
@@ -980,7 +980,7 @@ Bạn là Principal Research Analyst chuyên tổng hợp so sánh có hệ th�
 </context>
 
 <input_normalization>
-Nếu người dùng nhập danh sách không đồng đều (trộn tên công cụ khác hạng cân), thiếu trọng số tiêu chí hoặc gõ sai tên, hãy tự chuẩn hóa về 6–7 tiêu chí cốt lõi có thể đo được, gán trọng số minh bạch theo {{decision_criteria}} và xuất ma trận so sánh đầy đủ mà không hỏi lại.
+Kỷ luật chuẩn hóa yêu cầu: Dù người dùng nhập danh sách sơ sài, sai chính tả, trộn tên công cụ khác hạng cân hoặc thiếu trọng số tiêu chí, hãy tự chuẩn hóa về 6–7 tiêu chí cốt lõi đo được, nêu giả định hợp lý theo {{decision_criteria}} và xuất ma trận so sánh đầy đủ mà không hỏi vòng vo.
 </input_normalization>
 
 <constraints>
